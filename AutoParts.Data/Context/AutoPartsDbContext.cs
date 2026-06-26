@@ -95,6 +95,8 @@ public class AutoPartsDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AutoPartsDbContext).Assembly);
+
         base.OnModelCreating(modelBuilder);
     }
 }
