@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/AutoParts.Api/">
+    <Project Path="AutoParts.Api/AutoParts.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/AutoParts.Business/">
+    <Project Path="AutoParts.Business/AutoParts.Business.csproj" />
+  </Folder>
+  <Folder Name="/src/AutoParts.Core/">
+    <Project Path="AutoParts.Core/AutoParts.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/AutoParts.Data/">
+    <Project Path="AutoParts.Data/AutoParts.Data.csproj" />
+  </Folder>
+</Solution>
