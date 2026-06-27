@@ -1,3 +1,4 @@
+using AutoParts.Core.Common;
 using AutoParts.Core.Entities.Admin;
 using AutoParts.Core.Entities.Common;
 using AutoParts.Core.Entities.Identity;
@@ -10,15 +11,26 @@ using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Requests;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
+using AutoParts.Data.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace AutoParts.Data.Context;
 
 public class AutoPartsDbContext : DbContext
 {
+    private readonly IAuditUserProvider? _auditUserProvider;
+
     public AutoPartsDbContext(DbContextOptions<AutoPartsDbContext> options)
         : base(options)
     {
+    }
+
+    public AutoPartsDbContext(
+        DbContextOptions<AutoPartsDbContext> options,
+        IAuditUserProvider auditUserProvider)
+        : base(options)
+    {
+        _auditUserProvider = auditUserProvider;
     }
 
     public DbSet<AppUser> AppUsers { get; set; }
@@ -93,10 +105,81 @@ public class AutoPartsDbContext : DbContext
     public DbSet<StaticContentTranslation> StaticContentTranslations { get; set; }
     public DbSet<SeoMetadata> SeoMetadata { get; set; }
 
+    public override int SaveChanges()
+    {
+        ApplyAuditInformation();
+
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        ApplyAuditInformation();
+
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AutoPartsDbContext).Assembly);
 
         base.OnModelCreating(modelBuilder);
+    }
+
+    private void ApplyAuditInformation()
+    {
+        var now = DateTime.UtcNow;
+        var userId = _auditUserProvider?.UserId;
+
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State == EntityState.Deleted && entry.Entity is SoftDeleteEntity softDeleteEntity)
+            {
+                entry.State = EntityState.Modified;
+
+                softDeleteEntity.IsDeleted = true;
+                softDeleteEntity.DeletedAt = now;
+                softDeleteEntity.UpdatedAt = now;
+
+                if (userId.HasValue)
+                {
+                    softDeleteEntity.DeletedByUserId = userId.Value;
+                    softDeleteEntity.UpdatedByUserId = userId.Value;
+                }
+
+                PreventCreatedAuditModification(entry);
+                continue;
+            }
+
+            if (entry.Entity is not AuditableEntity auditableEntity)
+                continue;
+
+            if (entry.State == EntityState.Added)
+            {
+                auditableEntity.CreatedAt = now;
+                auditableEntity.UpdatedAt = now;
+
+                if (userId.HasValue)
+                {
+                    auditableEntity.CreatedByUserId = userId.Value;
+                    auditableEntity.UpdatedByUserId = userId.Value;
+                }
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                auditableEntity.UpdatedAt = now;
+
+                if (userId.HasValue)
+                    auditableEntity.UpdatedByUserId = userId.Value;
+
+                PreventCreatedAuditModification(entry);
+            }
+        }
+    }
+
+    private static void PreventCreatedAuditModification(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+    {
+        entry.Property(nameof(AuditableEntity.CreatedAt)).IsModified = false;
+        entry.Property(nameof(AuditableEntity.CreatedByUserId)).IsModified = false;
     }
 }

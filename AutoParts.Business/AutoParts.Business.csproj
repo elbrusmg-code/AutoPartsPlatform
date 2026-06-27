@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\AutoParts.Core\AutoParts.Core.csproj" />
+    <ProjectReference Include="..\AutoParts.Data\AutoParts.Data.csproj" />
+  </ItemGroup>
+
 </Project>
