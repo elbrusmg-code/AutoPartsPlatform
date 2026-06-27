@@ -10,7 +10,7 @@ public static class DataServiceRegistration
     public static IServiceCollection AddDataServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<AutoPartsDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
 
         return services;
     }
