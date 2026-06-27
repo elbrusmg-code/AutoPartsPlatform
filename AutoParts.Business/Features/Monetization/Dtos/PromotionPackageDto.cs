@@ -1,0 +1,26 @@
+namespace AutoParts.Business.Features.Monetization.Dtos;
+
+public class PromotionPackageDto
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+
+    public string? TargetType { get; set; }
+    public int DurationDays { get; set; }
+
+    public decimal Price { get; set; }
+    public int? CurrencyId { get; set; }
+    public string? CurrencyCode { get; set; }
+    public string? CurrencySymbol { get; set; }
+
+    public bool MakesVip { get; set; }
+    public bool MakesFeatured { get; set; }
+    public bool MovesToTop { get; set; }
+    public bool HighlightsListing { get; set; }
+    public bool AllowsStatistics { get; set; }
+    public bool AllowsPartRequestOffers { get; set; }
+
+    public int? ListingLimit { get; set; }
+}

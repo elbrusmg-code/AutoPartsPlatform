@@ -19,6 +19,7 @@ public class Listing : SoftDeleteEntity
     public string Title { get; set; } = null!;
     public string Slug { get; set; } = null!;
     public string? Description { get; set; }
+    public string PartName { get; set; } = string.Empty;
 
     public decimal Price { get; set; }
 

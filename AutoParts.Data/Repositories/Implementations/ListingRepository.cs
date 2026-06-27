@@ -82,6 +82,7 @@ public class ListingRepository : IListingRepository
         {
             listings = listings.Where(listing =>
                 listing.Title.Contains(keyword) ||
+                listing.PartName.Contains(keyword) ||
                 (listing.Description != null && listing.Description.Contains(keyword)) ||
                 listing.Slug.Contains(keyword) ||
                 (listing.ConditionName != null && listing.ConditionName.Contains(keyword)) ||

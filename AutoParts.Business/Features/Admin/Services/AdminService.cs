@@ -1,0 +1,1125 @@
+using AutoParts.Business.Common.Localization;
+using AutoParts.Business.Common.Models;
+using AutoParts.Business.Features.Admin.Dtos;
+using AutoParts.Business.Features.Admin.Dtos.Dashboard;
+using AutoParts.Business.Features.Admin.Dtos.Users;
+using AutoParts.Business.Features.Admin.Interfaces;
+using AutoParts.Business.Features.Admin.Mappings;
+using AutoParts.Core.Entities.Admin;
+using AutoParts.Core.Entities.Identity;
+using AutoParts.Core.Entities.Listings;
+using AutoParts.Core.Entities.Payments;
+using AutoParts.Core.Entities.Requests;
+using AutoParts.Core.Entities.Sellers;
+using AutoParts.Core.Enums;
+using AutoParts.Data.Repositories.Interfaces;
+using AutoParts.Data.UnitOfWork.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace AutoParts.Business.Features.Admin.Services;
+
+public class AdminService : IAdminService
+{
+    private static readonly Dictionary<string, ModerationStatus> ReportStatusMap =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["pending"] = ModerationStatus.Pending,
+            ["reviewing"] = ModerationStatus.Pending,
+            ["resolved"] = ModerationStatus.Approved,
+            ["approved"] = ModerationStatus.Approved,
+            ["rejected"] = ModerationStatus.Rejected,
+            ["closed"] = ModerationStatus.Blocked,
+            ["blocked"] = ModerationStatus.Blocked
+        };
+
+    private static readonly Dictionary<string, ModerationStatus> ModerationStatusMap =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["pending"] = ModerationStatus.Pending,
+            ["approved"] = ModerationStatus.Approved,
+            ["rejected"] = ModerationStatus.Rejected,
+            ["blocked"] = ModerationStatus.Blocked
+        };
+
+    private static readonly Dictionary<string, ListingStatus> ListingModerationStatusMap =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["pending"] = ListingStatus.PendingApproval,
+            ["pendingapproval"] = ListingStatus.PendingApproval,
+            ["approved"] = ListingStatus.Approved,
+            ["rejected"] = ListingStatus.Rejected,
+            ["blocked"] = ListingStatus.Blocked
+        };
+
+    private readonly IAdminRepository _adminRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IBusinessLocalizer _localizer;
+
+    public AdminService(
+        IAdminRepository adminRepository,
+        IUnitOfWork unitOfWork,
+        IBusinessLocalizer localizer)
+    {
+        _adminRepository = adminRepository;
+        _unitOfWork = unitOfWork;
+        _localizer = localizer;
+    }
+
+    public async Task<ServiceResult<List<ReportDto>>> GetPendingReportsAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var reports = await _adminRepository.GetPendingReportsAsync(take, cancellationToken);
+
+        return ServiceResult<List<ReportDto>>.Success(
+            reports.Select(report => report.ToDto()).ToList(),
+            _localizer["Admin.ReportsLoaded"]);
+    }
+
+    public async Task<ServiceResult<ReportDetailDto>> GetReportDetailAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var report = await _adminRepository.GetReportDetailAsync(id, cancellationToken);
+        if (report is null)
+            return ServiceResult<ReportDetailDto>.Failure(_localizer["Admin.ReportNotFound"]);
+
+        return ServiceResult<ReportDetailDto>.Success(
+            report.ToDetailDto(),
+            _localizer["Admin.ReportLoaded"]);
+    }
+
+    public async Task<ServiceResult<ReportDetailDto>> ChangeReportStatusAsync(
+        int reportId,
+        ChangeReportStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (reportId <= 0)
+            return ServiceResult<ReportDetailDto>.Failure(_localizer["Admin.ReportNotFound"]);
+
+        if (request is null ||
+            request.AdminUserId <= 0 ||
+            string.IsNullOrWhiteSpace(request.NewStatusCode) ||
+            !TryParseReportStatus(request.NewStatusCode, out var newStatus))
+        {
+            return ServiceResult<ReportDetailDto>.Failure(_localizer["Admin.InvalidReportStatus"]);
+        }
+
+        var report = await _unitOfWork.Repository<Report>()
+            .Query()
+            .Include(item => item.ReportReasonType)
+            .Include(item => item.StatusHistories)
+            .FirstOrDefaultAsync(item => item.Id == reportId, cancellationToken);
+
+        if (report is null)
+            return ServiceResult<ReportDetailDto>.Failure(_localizer["Admin.ReportNotFound"]);
+
+        var oldStatus = report.Status;
+        var now = DateTime.UtcNow;
+
+        report.Status = newStatus;
+        report.ReviewedByUserId = request.AdminUserId;
+        report.ReviewedAt = now;
+        report.ReviewNote = request.Note?.Trim();
+        report.UpdatedAt = now;
+        report.UpdatedByUserId = request.AdminUserId;
+
+        report.StatusHistories.Add(new ReportStatusHistory
+        {
+            ReportId = report.Id,
+            OldStatus = oldStatus,
+            NewStatus = newStatus,
+            Reason = request.Note?.Trim(),
+            ChangedByUserId = request.AdminUserId,
+            ChangedAt = now
+        });
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "report_status_changed",
+            nameof(Report),
+            report.Id,
+            request.Note,
+            cancellationToken);
+
+        _unitOfWork.Repository<Report>().Update(report);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<ReportDetailDto>.Success(
+            report.ToDetailDto(),
+            _localizer["Admin.ReportStatusChanged"]);
+    }
+
+    public async Task<ServiceResult<List<SystemSettingDto>>> GetPublicSettingsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var settings = await _adminRepository.GetPublicSettingsAsync(cancellationToken);
+
+        return ServiceResult<List<SystemSettingDto>>.Success(
+            settings.Select(setting => setting.ToDto()).ToList(),
+            _localizer["Admin.SettingsLoaded"]);
+    }
+
+    public async Task<ServiceResult<SystemSettingDto>> GetSettingByKeyAsync(
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return ServiceResult<SystemSettingDto>.Failure(_localizer["Admin.SettingKeyRequired"]);
+
+        var setting = await _adminRepository.GetSettingByKeyAsync(key.Trim(), cancellationToken);
+        if (setting is null)
+            return ServiceResult<SystemSettingDto>.Failure(_localizer["Admin.SettingNotFound"]);
+
+        return ServiceResult<SystemSettingDto>.Success(
+            setting.ToDto(),
+            _localizer["Admin.SettingLoaded"]);
+    }
+
+    public async Task<ServiceResult<SystemSettingDto>> UpdateSettingAsync(
+        string key,
+        UpdateSystemSettingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return ServiceResult<SystemSettingDto>.Failure(_localizer["Admin.SettingKeyRequired"]);
+
+        if (request is null || request.AdminUserId <= 0)
+            return ServiceResult<SystemSettingDto>.Failure(_localizer["Common.ValidationFailed"]);
+
+        var setting = await _unitOfWork.Repository<SystemSetting>()
+            .FirstOrDefaultAsync(item => item.Key == key.Trim(), cancellationToken);
+
+        if (setting is null)
+            return ServiceResult<SystemSettingDto>.Failure(_localizer["Admin.SettingNotFound"]);
+
+        setting.Value = request.Value.Trim();
+        setting.UpdatedAt = DateTime.UtcNow;
+        setting.UpdatedByUserId = request.AdminUserId;
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "system_setting_updated",
+            nameof(SystemSetting),
+            setting.Id,
+            setting.Key,
+            cancellationToken);
+
+        _unitOfWork.Repository<SystemSetting>().Update(setting);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<SystemSettingDto>.Success(
+            setting.ToDto(),
+            _localizer["Admin.SettingUpdated"]);
+    }
+
+    public async Task<ServiceResult<List<BlockedKeywordDto>>> GetBlockedKeywordsAsync(
+        string? scopeCode = null,
+        CancellationToken cancellationToken = default)
+    {
+        var keywords = await _adminRepository.GetActiveBlockedKeywordsAsync(
+            string.IsNullOrWhiteSpace(scopeCode) ? null : scopeCode.Trim().ToLowerInvariant(),
+            cancellationToken);
+
+        return ServiceResult<List<BlockedKeywordDto>>.Success(
+            keywords.Select(keyword => keyword.ToDto()).ToList(),
+            _localizer["Admin.BlockedKeywordsLoaded"]);
+    }
+
+    public async Task<ServiceResult<BlockedKeywordDto>> CreateBlockedKeywordAsync(
+        CreateBlockedKeywordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var validationErrors = ValidateBlockedKeywordRequest(request);
+        if (validationErrors.Count > 0)
+            return ServiceResult<BlockedKeywordDto>.Failure(validationErrors);
+
+        var keyword = request.ToEntity();
+
+        await _unitOfWork.Repository<BlockedKeyword>().AddAsync(keyword, cancellationToken);
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "blocked_keyword_created",
+            nameof(BlockedKeyword),
+            null,
+            keyword.Keyword,
+            cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<BlockedKeywordDto>.Success(
+            keyword.ToDto(),
+            _localizer["Admin.BlockedKeywordCreated"]);
+    }
+
+    public async Task<ServiceResult<BlockedKeywordDto>> UpdateBlockedKeywordAsync(
+        int id,
+        UpdateBlockedKeywordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (id <= 0)
+            return ServiceResult<BlockedKeywordDto>.Failure(_localizer["Admin.BlockedKeywordNotFound"]);
+
+        var validationErrors = ValidateBlockedKeywordRequest(request);
+        if (validationErrors.Count > 0)
+            return ServiceResult<BlockedKeywordDto>.Failure(validationErrors);
+
+        var keyword = await _unitOfWork.Repository<BlockedKeyword>()
+            .GetByIdAsync(id, cancellationToken);
+
+        if (keyword is null)
+            return ServiceResult<BlockedKeywordDto>.Failure(_localizer["Admin.BlockedKeywordNotFound"]);
+
+        keyword.ApplyUpdate(request);
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "blocked_keyword_updated",
+            nameof(BlockedKeyword),
+            keyword.Id,
+            keyword.Keyword,
+            cancellationToken);
+
+        _unitOfWork.Repository<BlockedKeyword>().Update(keyword);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<BlockedKeywordDto>.Success(
+            keyword.ToDto(),
+            _localizer["Admin.BlockedKeywordUpdated"]);
+    }
+
+    public async Task<ServiceResult<bool>> DeleteBlockedKeywordAsync(
+        int id,
+        int adminUserId,
+        CancellationToken cancellationToken = default)
+    {
+        if (id <= 0)
+            return ServiceResult<bool>.Failure(_localizer["Admin.BlockedKeywordNotFound"]);
+
+        if (adminUserId <= 0)
+            return ServiceResult<bool>.Failure(_localizer["Common.ValidationFailed"]);
+
+        var keyword = await _unitOfWork.Repository<BlockedKeyword>()
+            .GetByIdAsync(id, cancellationToken);
+
+        if (keyword is null)
+            return ServiceResult<bool>.Failure(_localizer["Admin.BlockedKeywordNotFound"]);
+
+        _unitOfWork.Repository<BlockedKeyword>().Remove(keyword);
+
+        await AddAdminActionLogAsync(
+            adminUserId,
+            "blocked_keyword_deleted",
+            nameof(BlockedKeyword),
+            keyword.Id,
+            keyword.Keyword,
+            cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<bool>.Success(true, _localizer["Admin.BlockedKeywordDeleted"]);
+    }
+
+    public async Task<ServiceResult<List<AdminActionLogDto>>> GetLatestAdminActionsAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var logs = await _adminRepository.GetLatestAdminActionsAsync(take, cancellationToken);
+
+        return ServiceResult<List<AdminActionLogDto>>.Success(
+            logs.Select(log => log.ToDto()).ToList(),
+            _localizer["Admin.ActionsLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<AuditLogDto>>> GetLatestAuditLogsAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var logs = await _adminRepository.GetLatestAuditLogsAsync(take, cancellationToken);
+
+        return ServiceResult<List<AuditLogDto>>.Success(
+            logs.Select(log => log.ToDto()).ToList(),
+            _localizer["Admin.AuditLogsLoaded"]);
+    }
+
+    public async Task<ServiceResult<bool>> LogAdminActionAsync(
+        LogAdminActionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null ||
+            request.AdminUserId <= 0 ||
+            string.IsNullOrWhiteSpace(request.ActionCode))
+        {
+            return ServiceResult<bool>.Failure(_localizer["Common.ValidationFailed"]);
+        }
+
+        await _unitOfWork.Repository<AdminActionLog>().AddAsync(request.ToEntity(), cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<bool>.Success(true, _localizer["Admin.ActionLogged"]);
+    }
+
+    public async Task<ServiceResult<AdminDashboardSummaryDto>> GetDashboardSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var listings = _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Where(listing => !listing.IsDeleted);
+
+        var sellers = _unitOfWork.Repository<SellerProfile>()
+            .Query()
+            .AsNoTracking()
+            .Where(seller => !seller.IsDeleted);
+
+        var partRequests = _unitOfWork.Repository<PartRequest>()
+            .Query()
+            .AsNoTracking()
+            .Where(request => !request.IsDeleted);
+
+        var payments = _unitOfWork.Repository<PaymentTransaction>()
+            .Query()
+            .AsNoTracking()
+            .Where(payment => !payment.IsDeleted);
+
+        var reports = _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .Where(report => !report.IsDeleted);
+
+        var totalListings = await listings.CountAsync(cancellationToken);
+        var pendingListings = await listings.CountAsync(
+            listing => listing.Status == ListingStatus.PendingApproval,
+            cancellationToken);
+        var approvedListings = await listings.CountAsync(
+            listing => listing.Status == ListingStatus.Approved,
+            cancellationToken);
+        var rejectedListings = await listings.CountAsync(
+            listing => listing.Status == ListingStatus.Rejected,
+            cancellationToken);
+        var blockedListings = await listings.CountAsync(
+            listing => listing.Status == ListingStatus.Blocked,
+            cancellationToken);
+
+        var totalSellers = await sellers.CountAsync(cancellationToken);
+        var pendingSellers = await sellers.CountAsync(
+            seller => seller.Status == ModerationStatus.Pending,
+            cancellationToken);
+        var approvedSellers = await sellers.CountAsync(
+            seller => seller.Status == ModerationStatus.Approved,
+            cancellationToken);
+        var rejectedSellers = await sellers.CountAsync(
+            seller => seller.Status == ModerationStatus.Rejected,
+            cancellationToken);
+        var blockedSellers = await sellers.CountAsync(
+            seller => seller.Status == ModerationStatus.Blocked,
+            cancellationToken);
+
+        var totalPartRequests = await partRequests.CountAsync(cancellationToken);
+        var totalTransactions = await payments.CountAsync(cancellationToken);
+        var pendingPayments = await payments.CountAsync(
+            payment => payment.StatusCode.ToLower() == "pending",
+            cancellationToken);
+        var paidPayments = await payments.CountAsync(
+            payment => payment.StatusCode.ToLower() == "paid",
+            cancellationToken);
+        var failedPayments = await payments.CountAsync(
+            payment => payment.StatusCode.ToLower() == "failed",
+            cancellationToken);
+        var totalPaidAmount = await payments
+            .Where(payment => payment.StatusCode.ToLower() == "paid")
+            .Select(payment => (decimal?)payment.Amount)
+            .SumAsync(cancellationToken) ?? 0m;
+
+        var pendingReports = await reports.CountAsync(
+            report => report.Status == ModerationStatus.Pending,
+            cancellationToken);
+
+        var summary = new AdminDashboardSummaryDto
+        {
+            Counts =
+            [
+                new AdminDashboardCountCardDto
+                {
+                    Code = "listings_total",
+                    Label = "Total listings",
+                    Count = totalListings
+                },
+                new AdminDashboardCountCardDto
+                {
+                    Code = "listings_pending",
+                    Label = "Pending listings",
+                    Count = pendingListings
+                },
+                new AdminDashboardCountCardDto
+                {
+                    Code = "sellers_total",
+                    Label = "Total sellers",
+                    Count = totalSellers
+                },
+                new AdminDashboardCountCardDto
+                {
+                    Code = "sellers_pending",
+                    Label = "Pending sellers",
+                    Count = pendingSellers
+                },
+                new AdminDashboardCountCardDto
+                {
+                    Code = "part_requests_total",
+                    Label = "Total part requests",
+                    Count = totalPartRequests
+                },
+                new AdminDashboardCountCardDto
+                {
+                    Code = "payments_pending",
+                    Label = "Pending payments",
+                    Count = pendingPayments
+                },
+                new AdminDashboardCountCardDto
+                {
+                    Code = "reports_pending",
+                    Label = "Pending reports",
+                    Count = pendingReports
+                }
+            ],
+            Payments = new AdminDashboardPaymentSummaryDto
+            {
+                TotalTransactions = totalTransactions,
+                PendingTransactions = pendingPayments,
+                PaidTransactions = paidPayments,
+                FailedTransactions = failedPayments,
+                TotalPaidAmount = totalPaidAmount,
+                CurrencyCode = "AZN"
+            },
+            Moderation = new AdminDashboardModerationSummaryDto
+            {
+                PendingListings = pendingListings,
+                ApprovedListings = approvedListings,
+                RejectedListings = rejectedListings,
+                BlockedListings = blockedListings,
+                PendingSellers = pendingSellers,
+                ApprovedSellers = approvedSellers,
+                RejectedSellers = rejectedSellers,
+                BlockedSellers = blockedSellers
+            },
+            RecentActivities = await GetRecentDashboardActivitiesAsync(cancellationToken)
+        };
+
+        return ServiceResult<AdminDashboardSummaryDto>.Success(
+            summary,
+            _localizer["Admin.DashboardLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<AdminUserListItemDto>>> GetLatestUsersAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var users = await _unitOfWork.Repository<AppUser>()
+            .Query()
+            .AsNoTracking()
+            .Where(user => !user.IsDeleted)
+            .OrderByDescending(user => user.CreatedAt)
+            .ThenByDescending(user => user.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        return ServiceResult<List<AdminUserListItemDto>>.Success(
+            users.Select(ToAdminUserListItemDto).ToList(),
+            _localizer["Admin.UsersLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<AdminUserListItemDto>>> SearchUsersAsync(
+        string? query,
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return await GetLatestUsersAsync(take, cancellationToken);
+
+        take = NormalizeTake(take);
+        var normalizedQuery = query.Trim().ToLowerInvariant();
+
+        var users = await _unitOfWork.Repository<AppUser>()
+            .Query()
+            .AsNoTracking()
+            .Where(user => !user.IsDeleted &&
+                ((user.FullName != null && user.FullName.ToLower().Contains(normalizedQuery)) ||
+                 (user.Email != null && user.Email.ToLower().Contains(normalizedQuery)) ||
+                 (user.PhoneNumber != null && user.PhoneNumber.Contains(normalizedQuery))))
+            .OrderByDescending(user => user.CreatedAt)
+            .ThenByDescending(user => user.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        return ServiceResult<List<AdminUserListItemDto>>.Success(
+            users.Select(ToAdminUserListItemDto).ToList(),
+            _localizer["Admin.UsersLoaded"]);
+    }
+
+    public async Task<ServiceResult<AdminUserDetailDto>> GetUserDetailAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+            return ServiceResult<AdminUserDetailDto>.Failure(_localizer["Admin.UserNotFound"]);
+
+        var user = await _unitOfWork.Repository<AppUser>()
+            .Query()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == userId && !item.IsDeleted, cancellationToken);
+
+        if (user is null)
+            return ServiceResult<AdminUserDetailDto>.Failure(_localizer["Admin.UserNotFound"]);
+
+        var activityLogs = await _unitOfWork.Repository<UserActivityLog>()
+            .Query()
+            .AsNoTracking()
+            .Where(log => log.AppUserId == userId)
+            .OrderByDescending(log => log.CreatedAt)
+            .ThenByDescending(log => log.Id)
+            .Take(10)
+            .ToListAsync(cancellationToken);
+
+        var detail = ToAdminUserDetailDto(user);
+        detail.RecentActivityLogs = activityLogs
+            .Select(ToAdminUserActivityLogDto)
+            .ToList();
+
+        return ServiceResult<AdminUserDetailDto>.Success(
+            detail,
+            _localizer["Admin.UserLoaded"]);
+    }
+
+    public async Task<ServiceResult<AdminUserMutationResultDto>> UpdateUserRoleAsync(
+        int userId,
+        AdminUpdateUserRoleRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.UserNotFound"]);
+
+        if (request is null ||
+            request.AdminUserId <= 0 ||
+            string.IsNullOrWhiteSpace(request.RoleCode) ||
+            !TryParseUserRole(request.RoleCode, out var role))
+        {
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.InvalidUserRole"]);
+        }
+
+        if (userId == request.AdminUserId)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.CannotModifySelf"]);
+
+        var user = await _unitOfWork.Repository<AppUser>()
+            .FirstOrDefaultAsync(item => item.Id == userId && !item.IsDeleted, cancellationToken);
+
+        if (user is null)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.UserNotFound"]);
+
+        user.Role = role;
+        user.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedByUserId = request.AdminUserId;
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "user_role_updated",
+            nameof(AppUser),
+            user.Id,
+            role.ToString(),
+            cancellationToken);
+
+        _unitOfWork.Repository<AppUser>().Update(user);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<AdminUserMutationResultDto>.Success(
+            ToAdminUserMutationResultDto(user),
+            _localizer["Admin.UserRoleUpdated"]);
+    }
+
+    public async Task<ServiceResult<AdminUserMutationResultDto>> ChangeUserBlockStatusAsync(
+        int userId,
+        AdminChangeUserBlockStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.UserNotFound"]);
+
+        if (request is null || request.AdminUserId <= 0)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Common.ValidationFailed"]);
+
+        if (userId == request.AdminUserId)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.CannotModifySelf"]);
+
+        var user = await _unitOfWork.Repository<AppUser>()
+            .FirstOrDefaultAsync(item => item.Id == userId && !item.IsDeleted, cancellationToken);
+
+        if (user is null)
+            return ServiceResult<AdminUserMutationResultDto>.Failure(_localizer["Admin.UserNotFound"]);
+
+        var now = DateTime.UtcNow;
+
+        user.IsBanned = request.IsBlocked;
+        user.IsActive = !request.IsBlocked;
+        user.UpdatedAt = now;
+        user.UpdatedByUserId = request.AdminUserId;
+
+        if (request.IsBlocked)
+        {
+            user.BanReason = request.Reason?.Trim();
+            user.BannedAt = now;
+            user.BannedByUserId = request.AdminUserId;
+        }
+        else
+        {
+            user.BanReason = null;
+            user.BannedAt = null;
+            user.BannedByUserId = null;
+        }
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            request.IsBlocked ? "user_blocked" : "user_unblocked",
+            nameof(AppUser),
+            user.Id,
+            request.Reason,
+            cancellationToken);
+
+        _unitOfWork.Repository<AppUser>().Update(user);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<AdminUserMutationResultDto>.Success(
+            ToAdminUserMutationResultDto(user),
+            _localizer["Admin.UserBlockStatusUpdated"]);
+    }
+
+    public async Task<ServiceResult<List<AdminModerationListItemDto>>> GetListingModerationQueueAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var listings = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Where(listing => listing.Status == ListingStatus.PendingApproval)
+            .OrderByDescending(listing => listing.CreatedAt)
+            .ThenByDescending(listing => listing.Id)
+            .Take(take)
+            .Select(listing => new AdminModerationListItemDto
+            {
+                Id = listing.Id,
+                TargetType = nameof(Listing),
+                Title = listing.Title,
+                OwnerUserId = listing.OwnerUserId,
+                Status = listing.Status.ToString().ToLowerInvariant(),
+                CreatedAt = listing.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        return ServiceResult<List<AdminModerationListItemDto>>.Success(
+            listings,
+            _localizer["Admin.ListingModerationLoaded"]);
+    }
+
+    public async Task<ServiceResult<AdminModerationResultDto>> ChangeListingModerationStatusAsync(
+        int listingId,
+        AdminChangeModerationStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0)
+            return ServiceResult<AdminModerationResultDto>.Failure(_localizer["Listings.NotFound"]);
+
+        if (request is null ||
+            request.AdminUserId <= 0 ||
+            string.IsNullOrWhiteSpace(request.NewStatusCode) ||
+            !TryParseListingModerationStatus(request.NewStatusCode, out var newStatus))
+        {
+            return ServiceResult<AdminModerationResultDto>.Failure(_localizer["Admin.InvalidModerationStatus"]);
+        }
+
+        var listing = await _unitOfWork.Repository<Listing>()
+            .GetByIdAsync(listingId, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<AdminModerationResultDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var oldStatus = listing.Status;
+        var now = DateTime.UtcNow;
+        var reason = ResolveModerationReason(request);
+
+        listing.Status = newStatus;
+        listing.UpdatedAt = now;
+        listing.UpdatedByUserId = request.AdminUserId;
+
+        if (newStatus == ListingStatus.Approved)
+        {
+            listing.ApprovedAt = now;
+            listing.ApprovedByUserId = request.AdminUserId;
+            listing.RejectedAt = null;
+            listing.RejectedByUserId = null;
+            listing.RejectionReason = null;
+        }
+
+        if (newStatus == ListingStatus.Rejected)
+        {
+            listing.RejectedAt = now;
+            listing.RejectedByUserId = request.AdminUserId;
+            listing.RejectionReason = reason;
+        }
+
+        await _unitOfWork.Repository<ListingStatusHistory>().AddAsync(
+            new ListingStatusHistory
+            {
+                ListingId = listing.Id,
+                OldStatus = oldStatus,
+                NewStatus = newStatus,
+                Reason = reason,
+                ChangedByUserId = request.AdminUserId,
+                ChangedAt = now
+            },
+            cancellationToken);
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "listing_moderation_status_changed",
+            nameof(Listing),
+            listing.Id,
+            reason,
+            cancellationToken);
+
+        _unitOfWork.Repository<Listing>().Update(listing);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<AdminModerationResultDto>.Success(
+            new AdminModerationResultDto
+            {
+                Id = listing.Id,
+                TargetType = nameof(Listing),
+                Status = listing.Status.ToString().ToLowerInvariant()
+            },
+            _localizer["Admin.ListingModerationUpdated"]);
+    }
+
+    public async Task<ServiceResult<List<AdminModerationListItemDto>>> GetSellerModerationQueueAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var sellers = await _unitOfWork.Repository<SellerProfile>()
+            .Query()
+            .AsNoTracking()
+            .Where(seller => seller.Status == ModerationStatus.Pending)
+            .OrderByDescending(seller => seller.CreatedAt)
+            .ThenByDescending(seller => seller.Id)
+            .Take(take)
+            .Select(seller => new AdminModerationListItemDto
+            {
+                Id = seller.Id,
+                TargetType = nameof(SellerProfile),
+                Title = seller.Name,
+                OwnerName = seller.Name,
+                OwnerUserId = seller.OwnerUserId,
+                Status = seller.Status.ToString().ToLowerInvariant(),
+                ModerationStatus = seller.Status.ToString().ToLowerInvariant(),
+                CreatedAt = seller.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        return ServiceResult<List<AdminModerationListItemDto>>.Success(
+            sellers,
+            _localizer["Admin.SellerModerationLoaded"]);
+    }
+
+    public async Task<ServiceResult<AdminModerationResultDto>> ChangeSellerModerationStatusAsync(
+        int sellerProfileId,
+        AdminChangeModerationStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (sellerProfileId <= 0)
+            return ServiceResult<AdminModerationResultDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        if (request is null ||
+            request.AdminUserId <= 0 ||
+            string.IsNullOrWhiteSpace(request.NewStatusCode) ||
+            !TryParseModerationStatus(request.NewStatusCode, out var newStatus))
+        {
+            return ServiceResult<AdminModerationResultDto>.Failure(_localizer["Admin.InvalidModerationStatus"]);
+        }
+
+        var seller = await _unitOfWork.Repository<SellerProfile>()
+            .GetByIdAsync(sellerProfileId, cancellationToken);
+
+        if (seller is null)
+            return ServiceResult<AdminModerationResultDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        var oldStatus = seller.Status;
+        var now = DateTime.UtcNow;
+        var reason = ResolveModerationReason(request);
+
+        seller.Status = newStatus;
+        seller.UpdatedAt = now;
+        seller.UpdatedByUserId = request.AdminUserId;
+
+        if (newStatus == ModerationStatus.Approved)
+        {
+            seller.ApprovedAt = now;
+            seller.ApprovedByUserId = request.AdminUserId;
+            seller.RejectedAt = null;
+            seller.RejectedByUserId = null;
+            seller.RejectionReason = null;
+            seller.IsActive = true;
+        }
+
+        if (newStatus == ModerationStatus.Rejected)
+        {
+            seller.RejectedAt = now;
+            seller.RejectedByUserId = request.AdminUserId;
+            seller.RejectionReason = reason;
+        }
+
+        if (newStatus == ModerationStatus.Blocked)
+            seller.IsActive = false;
+
+        await _unitOfWork.Repository<SellerProfileStatusHistory>().AddAsync(
+            new SellerProfileStatusHistory
+            {
+                SellerProfileId = seller.Id,
+                OldStatus = oldStatus,
+                NewStatus = newStatus,
+                Reason = reason,
+                ChangedByUserId = request.AdminUserId,
+                ChangedAt = now
+            },
+            cancellationToken);
+
+        await AddAdminActionLogAsync(
+            request.AdminUserId,
+            "seller_moderation_status_changed",
+            nameof(SellerProfile),
+            seller.Id,
+            reason,
+            cancellationToken);
+
+        _unitOfWork.Repository<SellerProfile>().Update(seller);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<AdminModerationResultDto>.Success(
+            new AdminModerationResultDto
+            {
+                Id = seller.Id,
+                TargetType = nameof(SellerProfile),
+                Status = seller.Status.ToString().ToLowerInvariant(),
+                ModerationStatus = seller.Status.ToString().ToLowerInvariant()
+            },
+            _localizer["Admin.SellerModerationUpdated"]);
+    }
+
+    private async Task AddAdminActionLogAsync(
+        int adminUserId,
+        string actionCode,
+        string? entityName,
+        int? entityId,
+        string? description,
+        CancellationToken cancellationToken)
+    {
+        await _unitOfWork.Repository<AdminActionLog>().AddAsync(
+            new AdminActionLog
+            {
+                AdminUserId = adminUserId,
+                ActionCode = actionCode,
+                TargetEntityName = entityName,
+                TargetEntityId = entityId,
+                Description = description?.Trim(),
+                CreatedAt = DateTime.UtcNow
+            },
+            cancellationToken);
+    }
+
+    private async Task<List<AdminDashboardRecentActivityDto>> GetRecentDashboardActivitiesAsync(
+        CancellationToken cancellationToken)
+    {
+        var adminActions = await _unitOfWork.Repository<AdminActionLog>()
+            .Query()
+            .AsNoTracking()
+            .OrderByDescending(log => log.CreatedAt)
+            .ThenByDescending(log => log.Id)
+            .Take(10)
+            .Select(log => new
+            {
+                Type = "admin_action",
+                Title = log.TargetEntityName == null
+                    ? log.ActionCode
+                    : log.ActionCode + " " + log.TargetEntityName,
+                Actor = log.AdminUserId.HasValue ? log.AdminUserId.Value.ToString() : null,
+                log.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var auditLogs = await _unitOfWork.Repository<AuditLog>()
+            .Query()
+            .AsNoTracking()
+            .OrderByDescending(log => log.CreatedAt)
+            .ThenByDescending(log => log.Id)
+            .Take(10)
+            .Select(log => new
+            {
+                Type = "audit",
+                Title = log.ActionCode + " " + log.EntityName,
+                Actor = log.UserId.HasValue ? log.UserId.Value.ToString() : null,
+                log.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        return adminActions
+            .Concat(auditLogs)
+            .OrderByDescending(activity => activity.CreatedAt)
+            .Take(10)
+            .Select(activity => new AdminDashboardRecentActivityDto
+            {
+                Type = activity.Type,
+                Title = activity.Title,
+                Actor = activity.Actor,
+                CreatedAt = activity.CreatedAt
+            })
+            .ToList();
+    }
+
+    private List<string> ValidateBlockedKeywordRequest(CreateBlockedKeywordRequest? request)
+    {
+        if (request is null)
+            return new List<string> { _localizer["Common.ValidationFailed"] };
+
+        var errors = new List<string>();
+
+        if (request.AdminUserId <= 0)
+            errors.Add(_localizer["Common.ValidationFailed"]);
+
+        if (string.IsNullOrWhiteSpace(request.Keyword))
+            errors.Add(_localizer["Admin.BlockedKeywordRequired"]);
+
+        return errors;
+    }
+
+    private List<string> ValidateBlockedKeywordRequest(UpdateBlockedKeywordRequest? request)
+    {
+        if (request is null)
+            return new List<string> { _localizer["Common.ValidationFailed"] };
+
+        var errors = new List<string>();
+
+        if (request.AdminUserId <= 0)
+            errors.Add(_localizer["Common.ValidationFailed"]);
+
+        if (string.IsNullOrWhiteSpace(request.Keyword))
+            errors.Add(_localizer["Admin.BlockedKeywordRequired"]);
+
+        return errors;
+    }
+
+    private static int NormalizeTake(int take)
+    {
+        if (take < 1)
+            return 50;
+
+        return take > 100 ? 100 : take;
+    }
+
+    private static bool TryParseReportStatus(string statusCode, out ModerationStatus status)
+    {
+        return ReportStatusMap.TryGetValue(statusCode.Trim(), out status);
+    }
+
+    private static bool TryParseModerationStatus(string statusCode, out ModerationStatus status)
+    {
+        return ModerationStatusMap.TryGetValue(statusCode.Trim(), out status);
+    }
+
+    private static bool TryParseListingModerationStatus(string statusCode, out ListingStatus status)
+    {
+        return ListingModerationStatusMap.TryGetValue(statusCode.Trim(), out status);
+    }
+
+    private static bool TryParseUserRole(string roleCode, out UserRoleType role)
+    {
+        var normalizedRole = roleCode.Trim();
+
+        if (normalizedRole.Equals("Customer", StringComparison.OrdinalIgnoreCase))
+        {
+            role = UserRoleType.User;
+            return true;
+        }
+
+        return Enum.TryParse(normalizedRole, ignoreCase: true, out role) &&
+            Enum.IsDefined(typeof(UserRoleType), role);
+    }
+
+    private static string? ResolveModerationReason(AdminChangeModerationStatusRequest request)
+    {
+        return !string.IsNullOrWhiteSpace(request.Reason)
+            ? request.Reason.Trim()
+            : request.Note?.Trim();
+    }
+
+    private static AdminUserListItemDto ToAdminUserListItemDto(AppUser user)
+    {
+        return new AdminUserListItemDto
+        {
+            Id = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            Role = user.Role.ToString(),
+            IsActive = user.IsActive,
+            IsBlocked = user.IsBanned,
+            CreatedAt = user.CreatedAt,
+            LastLoginAt = user.LastLoginAt
+        };
+    }
+
+    private static AdminUserDetailDto ToAdminUserDetailDto(AppUser user)
+    {
+        return new AdminUserDetailDto
+        {
+            Id = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            Role = user.Role.ToString(),
+            IsActive = user.IsActive,
+            IsBlocked = user.IsBanned,
+            CreatedAt = user.CreatedAt,
+            LastLoginAt = user.LastLoginAt
+        };
+    }
+
+    private static AdminUserActivityLogDto ToAdminUserActivityLogDto(UserActivityLog log)
+    {
+        return new AdminUserActivityLogDto
+        {
+            Id = log.Id,
+            Action = log.ActionCode,
+            IpAddress = log.IpAddress,
+            UserAgent = log.UserAgent,
+            CreatedAt = log.CreatedAt
+        };
+    }
+
+    private static AdminUserMutationResultDto ToAdminUserMutationResultDto(AppUser user)
+    {
+        return new AdminUserMutationResultDto
+        {
+            UserId = user.Id,
+            Role = user.Role.ToString(),
+            IsActive = user.IsActive,
+            IsBlocked = user.IsBanned
+        };
+    }
+}

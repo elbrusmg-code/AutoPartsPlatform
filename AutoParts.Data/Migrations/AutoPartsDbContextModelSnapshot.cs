@@ -1075,6 +1075,11 @@ namespace AutoParts.Data.Migrations
                     b.Property<int?>("PartCategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PartName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<int?>("PartSubCategoryId")
                         .HasColumnType("integer");
 
@@ -1154,6 +1159,8 @@ namespace AutoParts.Data.Migrations
                     b.HasIndex("IsVip");
 
                     b.HasIndex("PartCategoryId");
+
+                    b.HasIndex("PartName");
 
                     b.HasIndex("PartSubCategoryId");
 

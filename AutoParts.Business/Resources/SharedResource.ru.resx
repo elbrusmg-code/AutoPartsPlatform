@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common.Success" xml:space="preserve">
+    <value>Операция успешно выполнена.</value>
+  </data>
+  <data name="Common.NotFound" xml:space="preserve">
+    <value>Данные не найдены.</value>
+  </data>
+  <data name="Common.ValidationFailed" xml:space="preserve">
+    <value>Переданные данные некорректны.</value>
+  </data>
+  <data name="Common.UnexpectedError" xml:space="preserve">
+    <value>Произошла непредвиденная ошибка.</value>
+  </data>
+  <data name="Catalog.CitiesLoaded" xml:space="preserve">
+    <value>Города успешно загружены.</value>
+  </data>
+  <data name="Catalog.CurrenciesLoaded" xml:space="preserve">
+    <value>Валюты успешно загружены.</value>
+  </data>
+  <data name="Catalog.LanguagesLoaded" xml:space="preserve">
+    <value>Языки успешно загружены.</value>
+  </data>
+  <data name="Catalog.BrandsLoaded" xml:space="preserve">
+    <value>Марки успешно загружены.</value>
+  </data>
+  <data name="Catalog.BrandNotFound" xml:space="preserve">
+    <value>Марка не найдена.</value>
+  </data>
+  <data name="Catalog.ModelsLoaded" xml:space="preserve">
+    <value>Модели успешно загружены.</value>
+  </data>
+  <data name="Catalog.GenerationsLoaded" xml:space="preserve">
+    <value>Поколения успешно загружены.</value>
+  </data>
+  <data name="Catalog.BodyCodesLoaded" xml:space="preserve">
+    <value>Коды кузова успешно загружены.</value>
+  </data>
+  <data name="Catalog.EngineCodesLoaded" xml:space="preserve">
+    <value>Коды двигателя успешно загружены.</value>
+  </data>
+  <data name="Catalog.PartCategoriesLoaded" xml:space="preserve">
+    <value>Категории запчастей успешно загружены.</value>
+  </data>
+  <data name="Catalog.SubCategoriesLoaded" xml:space="preserve">
+    <value>Подкатегории успешно загружены.</value>
+  </data>
+  <data name="Listings.SearchCompleted" xml:space="preserve">
+    <value>Поиск объявлений успешно выполнен.</value>
+  </data>
+  <data name="Listings.LatestLoaded" xml:space="preserve">
+    <value>Последние объявления успешно загружены.</value>
+  </data>
+  <data name="Listings.FeaturedLoaded" xml:space="preserve">
+    <value>Избранные объявления успешно загружены.</value>
+  </data>
+  <data name="Listings.VipLoaded" xml:space="preserve">
+    <value>VIP объявления успешно загружены.</value>
+  </data>
+  <data name="Listings.DetailLoaded" xml:space="preserve">
+    <value>Данные объявления успешно загружены.</value>
+  </data>
+  <data name="Listings.NotFound" xml:space="preserve">
+    <value>Объявление не найдено.</value>
+  </data>
+  <data name="Listings.InvalidSearch" xml:space="preserve">
+    <value>Данные поиска некорректны.</value>
+  </data>
+  <data name="Listings.Created" xml:space="preserve">
+    <value>Объявление успешно создано.</value>
+  </data>
+  <data name="Listings.Updated" xml:space="preserve">
+    <value>Объявление успешно обновлено.</value>
+  </data>
+  <data name="Listings.Deleted" xml:space="preserve">
+    <value>Объявление успешно удалено.</value>
+  </data>
+  <data name="Listings.CreateFailed" xml:space="preserve">
+    <value>Произошла ошибка при создании объявления.</value>
+  </data>
+  <data name="Listings.UpdateFailed" xml:space="preserve">
+    <value>Произошла ошибка при обновлении объявления.</value>
+  </data>
+  <data name="Listings.DeleteFailed" xml:space="preserve">
+    <value>Произошла ошибка при удалении объявления.</value>
+  </data>
+  <data name="Listings.TitleRequired" xml:space="preserve">
+    <value>Заголовок объявления обязателен.</value>
+  </data>
+  <data name="Listings.PartNameRequired" xml:space="preserve">
+    <value>Название запчасти обязательно.</value>
+  </data>
+  <data name="Listings.PriceInvalid" xml:space="preserve">
+    <value>Цена указана некорректно.</value>
+  </data>
+  <data name="Listings.CityRequired" xml:space="preserve">
+    <value>Необходимо выбрать город.</value>
+  </data>
+  <data name="Listings.CategoryRequired" xml:space="preserve">
+    <value>Необходимо выбрать категорию.</value>
+  </data>
+  <data name="Listings.ContactRequired" xml:space="preserve">
+    <value>Контактная информация обязательна.</value>
+  </data>
+  <data name="Listings.SlugAlreadyExists" xml:space="preserve">
+    <value>Такой slug уже существует.</value>
+  </data>
+  <data name="Listings.SellerNotFound" xml:space="preserve">
+    <value>Профиль продавца не найден.</value>
+  </data>
+  <data name="Listings.InvalidOwner" xml:space="preserve">
+    <value>У вас нет прав для выполнения этого действия.</value>
+  </data>
+  <data name="Listings.FavoriteAdded" xml:space="preserve">
+    <value>Объявление добавлено в избранное.</value>
+  </data>
+  <data name="Listings.FavoriteRemoved" xml:space="preserve">
+    <value>Объявление удалено из избранного.</value>
+  </data>
+  <data name="Listings.AlreadyFavorited" xml:space="preserve">
+    <value>Объявление уже в избранном.</value>
+  </data>
+  <data name="Listings.FavoriteNotFound" xml:space="preserve">
+    <value>Запись избранного не найдена.</value>
+  </data>
+  <data name="Listings.FavoriteStatusLoaded" xml:space="preserve">
+    <value>Статус избранного успешно загружен.</value>
+  </data>
+  <data name="Listings.UserFavoritesLoaded" xml:space="preserve">
+    <value>Избранные объявления успешно загружены.</value>
+  </data>
+  <data name="Listings.ViewTracked" xml:space="preserve">
+    <value>Просмотр объявления успешно зафиксирован.</value>
+  </data>
+  <data name="Listings.StatusChanged" xml:space="preserve">
+    <value>Статус объявления успешно изменен.</value>
+  </data>
+  <data name="Listings.StatusHistoryLoaded" xml:space="preserve">
+    <value>История статусов объявления успешно загружена.</value>
+  </data>
+  <data name="Listings.InvalidStatus" xml:space="preserve">
+    <value>Статус объявления некорректен.</value>
+  </data>
+  <data name="Listings.StatusChangeFailed" xml:space="preserve">
+    <value>Произошла ошибка при изменении статуса объявления.</value>
+  </data>
+  <data name="Listings.StatusReasonRequired" xml:space="preserve">
+    <value>Для изменения статуса необходимо указать причину.</value>
+  </data>
+  <data name="Sellers.Loaded" xml:space="preserve">
+    <value>Профили продавцов успешно загружены.</value>
+  </data>
+  <data name="Sellers.DetailLoaded" xml:space="preserve">
+    <value>Профиль продавца успешно загружен.</value>
+  </data>
+  <data name="Sellers.Created" xml:space="preserve">
+    <value>Профиль продавца успешно создан.</value>
+  </data>
+  <data name="Sellers.Updated" xml:space="preserve">
+    <value>Профиль продавца успешно обновлен.</value>
+  </data>
+  <data name="Sellers.Deleted" xml:space="preserve">
+    <value>Профиль продавца успешно удален.</value>
+  </data>
+  <data name="Sellers.NotFound" xml:space="preserve">
+    <value>Профиль продавца не найден.</value>
+  </data>
+  <data name="Sellers.UserAlreadyHasSellerProfile" xml:space="preserve">
+    <value>У этого пользователя уже есть профиль продавца.</value>
+  </data>
+  <data name="Sellers.SlugAlreadyExists" xml:space="preserve">
+    <value>Такой slug продавца уже существует.</value>
+  </data>
+  <data name="Sellers.NameRequired" xml:space="preserve">
+    <value>Название продавца обязательно.</value>
+  </data>
+  <data name="Sellers.TypeRequired" xml:space="preserve">
+    <value>Необходимо выбрать тип продавца.</value>
+  </data>
+  <data name="Sellers.CityRequired" xml:space="preserve">
+    <value>Необходимо выбрать город.</value>
+  </data>
+  <data name="Sellers.ContactRequired" xml:space="preserve">
+    <value>Контактная информация обязательна.</value>
+  </data>
+  <data name="Sellers.InvalidOwner" xml:space="preserve">
+    <value>У вас нет прав для выполнения этого действия.</value>
+  </data>
+  <data name="Sellers.BranchesLoaded" xml:space="preserve">
+    <value>Филиалы продавца успешно загружены.</value>
+  </data>
+  <data name="Sellers.BranchCreated" xml:space="preserve">
+    <value>Филиал успешно создан.</value>
+  </data>
+  <data name="Sellers.BranchUpdated" xml:space="preserve">
+    <value>Филиал успешно обновлен.</value>
+  </data>
+  <data name="Sellers.BranchDeleted" xml:space="preserve">
+    <value>Филиал успешно удален.</value>
+  </data>
+  <data name="Sellers.BranchNotFound" xml:space="preserve">
+    <value>Филиал не найден.</value>
+  </data>
+  <data name="Sellers.BranchNameRequired" xml:space="preserve">
+    <value>Название филиала обязательно.</value>
+  </data>
+  <data name="Sellers.WorkingHoursLoaded" xml:space="preserve">
+    <value>Рабочие часы успешно загружены.</value>
+  </data>
+  <data name="Sellers.WorkingHoursUpdated" xml:space="preserve">
+    <value>Рабочие часы успешно обновлены.</value>
+  </data>
+  <data name="Sellers.InvalidWorkingHours" xml:space="preserve">
+    <value>Рабочие часы указаны некорректно.</value>
+  </data>
+  <data name="PartRequests.Loaded" xml:space="preserve">
+    <value>Запросы на запчасти успешно загружены.</value>
+  </data>
+  <data name="PartRequests.DetailLoaded" xml:space="preserve">
+    <value>Запрос на запчасть успешно загружен.</value>
+  </data>
+  <data name="PartRequests.Created" xml:space="preserve">
+    <value>Запрос на запчасть успешно создан.</value>
+  </data>
+  <data name="PartRequests.Updated" xml:space="preserve">
+    <value>Запрос на запчасть успешно обновлен.</value>
+  </data>
+  <data name="PartRequests.Deleted" xml:space="preserve">
+    <value>Запрос на запчасть успешно удален.</value>
+  </data>
+  <data name="PartRequests.NotFound" xml:space="preserve">
+    <value>Запрос на запчасть не найден.</value>
+  </data>
+  <data name="PartRequests.TitleRequired" xml:space="preserve">
+    <value>Заголовок запроса обязателен.</value>
+  </data>
+  <data name="PartRequests.PartNameRequired" xml:space="preserve">
+    <value>Название запчасти обязательно.</value>
+  </data>
+  <data name="PartRequests.CityRequired" xml:space="preserve">
+    <value>Необходимо выбрать город.</value>
+  </data>
+  <data name="PartRequests.ContactRequired" xml:space="preserve">
+    <value>Контактная информация обязательна.</value>
+  </data>
+  <data name="PartRequests.StatusChanged" xml:space="preserve">
+    <value>Статус запроса успешно изменен.</value>
+  </data>
+  <data name="PartRequests.StatusHistoryLoaded" xml:space="preserve">
+    <value>История статусов запроса успешно загружена.</value>
+  </data>
+  <data name="PartRequests.InvalidStatus" xml:space="preserve">
+    <value>Статус запроса некорректен.</value>
+  </data>
+  <data name="PartRequests.InvalidOwner" xml:space="preserve">
+    <value>У вас нет прав для выполнения этого действия.</value>
+  </data>
+  <data name="SellerOffers.Loaded" xml:space="preserve">
+    <value>Предложения продавцов успешно загружены.</value>
+  </data>
+  <data name="SellerOffers.DetailLoaded" xml:space="preserve">
+    <value>Предложение продавца успешно загружено.</value>
+  </data>
+  <data name="SellerOffers.Created" xml:space="preserve">
+    <value>Предложение продавца успешно создано.</value>
+  </data>
+  <data name="SellerOffers.Updated" xml:space="preserve">
+    <value>Предложение продавца успешно обновлено.</value>
+  </data>
+  <data name="SellerOffers.StatusChanged" xml:space="preserve">
+    <value>Статус предложения успешно изменен.</value>
+  </data>
+  <data name="SellerOffers.NotFound" xml:space="preserve">
+    <value>Предложение не найдено.</value>
+  </data>
+  <data name="SellerOffers.AlreadyExists" xml:space="preserve">
+    <value>Этот продавец уже отправил предложение по этому запросу.</value>
+  </data>
+  <data name="SellerOffers.PriceInvalid" xml:space="preserve">
+    <value>Цена предложения некорректна.</value>
+  </data>
+  <data name="SellerOffers.SellerNotFound" xml:space="preserve">
+    <value>Профиль продавца не найден.</value>
+  </data>
+  <data name="SellerOffers.InvalidOwner" xml:space="preserve">
+    <value>У вас нет прав для выполнения этого действия.</value>
+  </data>
+  <data name="Messaging.ConversationsLoaded" xml:space="preserve">
+    <value>Переписки успешно загружены.</value>
+  </data>
+  <data name="Messaging.ConversationLoaded" xml:space="preserve">
+    <value>Переписка успешно загружена.</value>
+  </data>
+  <data name="Messaging.MessagesLoaded" xml:space="preserve">
+    <value>Сообщения успешно загружены.</value>
+  </data>
+  <data name="Messaging.ConversationStarted" xml:space="preserve">
+    <value>Переписка успешно начата.</value>
+  </data>
+  <data name="Messaging.MessageSent" xml:space="preserve">
+    <value>Сообщение успешно отправлено.</value>
+  </data>
+  <data name="Messaging.MarkedAsRead" xml:space="preserve">
+    <value>Переписка отмечена как прочитанная.</value>
+  </data>
+  <data name="Messaging.UnreadCountLoaded" xml:space="preserve">
+    <value>Количество непрочитанных сообщений успешно загружено.</value>
+  </data>
+  <data name="Messaging.ConversationNotFound" xml:space="preserve">
+    <value>Переписка не найдена.</value>
+  </data>
+  <data name="Messaging.MessageRequired" xml:space="preserve">
+    <value>Необходимо указать текст сообщения или вложение.</value>
+  </data>
+  <data name="Messaging.InvalidParticipant" xml:space="preserve">
+    <value>У вас нет доступа к этой переписке.</value>
+  </data>
+  <data name="Messaging.ListingNotFound" xml:space="preserve">
+    <value>Объявление не найдено.</value>
+  </data>
+  <data name="Messaging.SellerNotFound" xml:space="preserve">
+    <value>Профиль продавца не найден.</value>
+  </data>
+  <data name="Messaging.SendFailed" xml:space="preserve">
+    <value>Произошла ошибка при отправке сообщения.</value>
+  </data>
+  <data name="PromotionPackages.Loaded" xml:space="preserve">
+    <value>Пакеты продвижения успешно загружены.</value>
+  </data>
+  <data name="PromotionPackages.NotFound" xml:space="preserve">
+    <value>Пакет продвижения не найден.</value>
+  </data>
+  <data name="ListingPromotions.Created" xml:space="preserve">
+    <value>Заказ продвижения объявления успешно создан.</value>
+  </data>
+  <data name="ListingPromotions.Loaded" xml:space="preserve">
+    <value>Продвижения объявлений успешно загружены.</value>
+  </data>
+  <data name="ListingPromotions.AlreadyActive" xml:space="preserve">
+    <value>Для этого объявления уже есть активное продвижение.</value>
+  </data>
+  <data name="ListingPromotions.ListingNotFound" xml:space="preserve">
+    <value>Объявление не найдено.</value>
+  </data>
+  <data name="SellerSubscriptions.Created" xml:space="preserve">
+    <value>Подписка продавца успешно создана.</value>
+  </data>
+  <data name="SellerSubscriptions.Loaded" xml:space="preserve">
+    <value>Подписки продавцов успешно загружены.</value>
+  </data>
+  <data name="SellerSubscriptions.AlreadyActive" xml:space="preserve">
+    <value>У этого продавца уже есть активная подписка.</value>
+  </data>
+  <data name="SellerSubscriptions.SellerNotFound" xml:space="preserve">
+    <value>Профиль продавца не найден.</value>
+  </data>
+  <data name="AdPlacements.Loaded" xml:space="preserve">
+    <value>Рекламные места успешно загружены.</value>
+  </data>
+  <data name="AdCampaigns.Created" xml:space="preserve">
+    <value>Рекламная кампания успешно создана.</value>
+  </data>
+  <data name="AdCampaigns.Loaded" xml:space="preserve">
+    <value>Рекламные кампании успешно загружены.</value>
+  </data>
+  <data name="AdCampaigns.NotFound" xml:space="preserve">
+    <value>Рекламная кампания не найдена.</value>
+  </data>
+  <data name="PaymentProviders.Loaded" xml:space="preserve">
+    <value>Платежные провайдеры успешно загружены.</value>
+  </data>
+  <data name="PaymentProviders.NotFound" xml:space="preserve">
+    <value>Платежный провайдер не найден.</value>
+  </data>
+  <data name="PaymentTransactions.Created" xml:space="preserve">
+    <value>Платежная операция успешно создана.</value>
+  </data>
+  <data name="PaymentTransactions.Loaded" xml:space="preserve">
+    <value>Платежные операции успешно загружены.</value>
+  </data>
+  <data name="PaymentTransactions.AdminLoaded" xml:space="preserve">
+    <value>Платежные операции успешно загружены для администратора.</value>
+  </data>
+  <data name="PaymentTransactions.NotFound" xml:space="preserve">
+    <value>Платежная операция не найдена.</value>
+  </data>
+  <data name="PaymentTransactions.StatusChanged" xml:space="preserve">
+    <value>Статус платежа успешно изменен.</value>
+  </data>
+  <data name="PaymentTransactions.InvalidAmount" xml:space="preserve">
+    <value>Сумма платежа некорректна.</value>
+  </data>
+  <data name="PaymentTransactions.InvalidStatus" xml:space="preserve">
+    <value>Статус платежа некорректен.</value>
+  </data>
+  <data name="Auth.Registered" xml:space="preserve">
+    <value>Регистрация успешно завершена.</value>
+  </data>
+  <data name="Auth.LoggedIn" xml:space="preserve">
+    <value>Вход успешно выполнен.</value>
+  </data>
+  <data name="Auth.LoggedOut" xml:space="preserve">
+    <value>Выход успешно выполнен.</value>
+  </data>
+  <data name="Auth.TokenRefreshed" xml:space="preserve">
+    <value>Токен успешно обновлен.</value>
+  </data>
+  <data name="Auth.UserLoaded" xml:space="preserve">
+    <value>Данные пользователя успешно загружены.</value>
+  </data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve">
+    <value>Email/телефон или пароль неверны.</value>
+  </data>
+  <data name="Auth.UserNotFound" xml:space="preserve">
+    <value>Пользователь не найден.</value>
+  </data>
+  <data name="Auth.EmailAlreadyExists" xml:space="preserve">
+    <value>Этот email уже используется.</value>
+  </data>
+  <data name="Auth.PhoneAlreadyExists" xml:space="preserve">
+    <value>Этот номер телефона уже используется.</value>
+  </data>
+  <data name="Auth.EmailRequired" xml:space="preserve">
+    <value>Email обязателен.</value>
+  </data>
+  <data name="Auth.PhoneRequired" xml:space="preserve">
+    <value>Номер телефона обязателен.</value>
+  </data>
+  <data name="Auth.PasswordRequired" xml:space="preserve">
+    <value>Пароль обязателен.</value>
+  </data>
+  <data name="Auth.PasswordTooShort" xml:space="preserve">
+    <value>Пароль должен содержать минимум 6 символов.</value>
+  </data>
+  <data name="Auth.FullNameRequired" xml:space="preserve">
+    <value>Имя и фамилия обязательны.</value>
+  </data>
+  <data name="Auth.RefreshTokenInvalid" xml:space="preserve">
+    <value>Refresh token некорректен.</value>
+  </data>
+  <data name="Auth.RefreshTokenExpired" xml:space="preserve">
+    <value>Срок действия refresh token истек.</value>
+  </data>
+  <data name="Auth.UserInactive" xml:space="preserve">
+    <value>Пользователь не активен.</value>
+  </data>
+  <data name="Admin.ReportsLoaded" xml:space="preserve">
+    <value>Ð–Ð°Ð»Ð¾Ð±Ñ‹ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.ReportLoaded" xml:space="preserve">
+    <value>Ð–Ð°Ð»Ð¾Ð±Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.ReportNotFound" xml:space="preserve">
+    <value>Ð–Ð°Ð»Ð¾Ð±Ð° Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.ReportStatusChanged" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ Ð¶Ð°Ð»Ð¾Ð±Ñ‹ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¸Ð·Ð¼ÐµÐ½ÐµÐ½.</value>
+  </data>
+  <data name="Admin.InvalidReportStatus" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ Ð¶Ð°Ð»Ð¾Ð±Ñ‹ Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚ÐµÐ½.</value>
+  </data>
+  <data name="Admin.SettingsLoaded" xml:space="preserve">
+    <value>Ð¡Ð¸ÑÑ‚ÐµÐ¼Ð½Ñ‹Ðµ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.SettingLoaded" xml:space="preserve">
+    <value>Ð¡Ð¸ÑÑ‚ÐµÐ¼Ð½Ð°Ñ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.SettingUpdated" xml:space="preserve">
+    <value>Ð¡Ð¸ÑÑ‚ÐµÐ¼Ð½Ð°Ñ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¾Ð±Ð½Ð¾Ð²Ð»ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.SettingNotFound" xml:space="preserve">
+    <value>Ð¡Ð¸ÑÑ‚ÐµÐ¼Ð½Ð°Ñ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ° Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.SettingKeyRequired" xml:space="preserve">
+    <value>ÐšÐ»ÑŽÑ‡ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸ Ð¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÐµÐ½.</value>
+  </data>
+  <data name="Admin.BlockedKeywordsLoaded" xml:space="preserve">
+    <value>Ð—Ð°Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ñ‹Ðµ ÑÐ»Ð¾Ð²Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.BlockedKeywordCreated" xml:space="preserve">
+    <value>Ð—Ð°Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ð¾Ðµ ÑÐ»Ð¾Ð²Ð¾ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÑÐ¾Ð·Ð´Ð°Ð½Ð¾.</value>
+  </data>
+  <data name="Admin.BlockedKeywordUpdated" xml:space="preserve">
+    <value>Ð—Ð°Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ð¾Ðµ ÑÐ»Ð¾Ð²Ð¾ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¾Ð±Ð½Ð¾Ð²Ð»ÐµÐ½Ð¾.</value>
+  </data>
+  <data name="Admin.BlockedKeywordDeleted" xml:space="preserve">
+    <value>Ð—Ð°Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ð¾Ðµ ÑÐ»Ð¾Ð²Ð¾ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÑƒÐ´Ð°Ð»ÐµÐ½Ð¾.</value>
+  </data>
+  <data name="Admin.BlockedKeywordNotFound" xml:space="preserve">
+    <value>Ð—Ð°Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ð¾Ðµ ÑÐ»Ð¾Ð²Ð¾ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾.</value>
+  </data>
+  <data name="Admin.BlockedKeywordRequired" xml:space="preserve">
+    <value>Ð—Ð°Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ð¾Ðµ ÑÐ»Ð¾Ð²Ð¾ Ð¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾.</value>
+  </data>
+  <data name="Admin.ActionsLoaded" xml:space="preserve">
+    <value>Ð”ÐµÐ¹ÑÑ‚Ð²Ð¸Ñ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑ‚Ñ€Ð°Ñ‚Ð¾Ñ€Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.AuditLogsLoaded" xml:space="preserve">
+    <value>Ð–ÑƒÑ€Ð½Ð°Ð»Ñ‹ Ð°ÑƒÐ´Ð¸Ñ‚Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.ActionLogged" xml:space="preserve">
+    <value>Ð”ÐµÐ¹ÑÑ‚Ð²Ð¸Ðµ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑ‚Ñ€Ð°Ñ‚Ð¾Ñ€Ð° Ð·Ð°Ð¿Ð¸ÑÐ°Ð½Ð¾.</value>
+  </data>
+  <data name="Admin.DashboardLoaded" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚Ð¸ÑÑ‚Ð¸ÐºÐ° Ð¿Ð°Ð½ÐµÐ»Ð¸ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑ‚Ñ€Ð°Ñ‚Ð¾Ñ€Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.UsersLoaded" xml:space="preserve">
+    <value>ÐŸÐ¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ð¸ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.UserLoaded" xml:space="preserve">
+    <value>Ð”Ð°Ð½Ð½Ñ‹Ðµ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.UserRoleUpdated" xml:space="preserve">
+    <value>Ð Ð¾Ð»ÑŒ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¾Ð±Ð½Ð¾Ð²Ð»ÐµÐ½Ð°.</value>
+  </data>
+  <data name="Admin.UserBlockStatusUpdated" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ Ð±Ð»Ð¾ÐºÐ¸Ñ€Ð¾Ð²ÐºÐ¸ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¾Ð±Ð½Ð¾Ð²Ð»ÐµÐ½.</value>
+  </data>
+  <data name="Admin.UserNotFound" xml:space="preserve">
+    <value>ÐŸÐ¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»ÑŒ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½.</value>
+  </data>
+  <data name="Admin.InvalidUserRole" xml:space="preserve">
+    <value>Ð Ð¾Ð»ÑŒ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚Ð½Ð°.</value>
+  </data>
+  <data name="Admin.CannotModifySelf" xml:space="preserve">
+    <value>ÐÐ´Ð¼Ð¸Ð½Ð¸ÑÑ‚Ñ€Ð°Ñ‚Ð¾Ñ€ Ð½Ðµ Ð¼Ð¾Ð¶ÐµÑ‚ Ð²Ñ‹Ð¿Ð¾Ð»Ð½Ð¸Ñ‚ÑŒ ÑÑ‚Ð¾ Ð´ÐµÐ¹ÑÑ‚Ð²Ð¸Ðµ ÑÐ¾ ÑÐ²Ð¾ÐµÐ¹ ÑƒÑ‡ÐµÑ‚Ð½Ð¾Ð¹ Ð·Ð°Ð¿Ð¸ÑÑŒÑŽ.</value>
+  </data>
+  <data name="Admin.ListingModerationLoaded" xml:space="preserve">
+    <value>Ð”Ð°Ð½Ð½Ñ‹Ðµ Ð¼Ð¾Ð´ÐµÑ€Ð°Ñ†Ð¸Ð¸ Ð¾Ð±ÑŠÑÐ²Ð»ÐµÐ½Ð¸Ð¹ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.ListingModerationUpdated" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ Ð¼Ð¾Ð´ÐµÑ€Ð°Ñ†Ð¸Ð¸ Ð¾Ð±ÑŠÑÐ²Ð»ÐµÐ½Ð¸Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¾Ð±Ð½Ð¾Ð²Ð»ÐµÐ½.</value>
+  </data>
+  <data name="Admin.SellerModerationLoaded" xml:space="preserve">
+    <value>Ð”Ð°Ð½Ð½Ñ‹Ðµ Ð¼Ð¾Ð´ÐµÑ€Ð°Ñ†Ð¸Ð¸ Ð¿Ñ€Ð¾Ð´Ð°Ð²Ñ†Ð¾Ð² ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Admin.SellerModerationUpdated" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ Ð¼Ð¾Ð´ÐµÑ€Ð°Ñ†Ð¸Ð¸ Ð¿Ñ€Ð¾Ð´Ð°Ð²Ñ†Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¾Ð±Ð½Ð¾Ð²Ð»ÐµÐ½.</value>
+  </data>
+  <data name="Admin.InvalidModerationStatus" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚ÑƒÑ Ð¼Ð¾Ð´ÐµÑ€Ð°Ñ†Ð¸Ð¸ Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚ÐµÐ½.</value>
+  </data>
+  <data name="Files.Uploaded" xml:space="preserve">
+    <value>Ð¤Ð°Ð¹Ð» ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½.</value>
+  </data>
+  <data name="Files.UploadedMany" xml:space="preserve">
+    <value>Ð¤Ð°Ð¹Ð»Ñ‹ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Files.FileRequired" xml:space="preserve">
+    <value>ÐÐµÐ¾Ð±Ñ…Ð¾Ð´Ð¸Ð¼Ð¾ Ð²Ñ‹Ð±Ñ€Ð°Ñ‚ÑŒ Ñ„Ð°Ð¹Ð».</value>
+  </data>
+  <data name="Files.InvalidScope" xml:space="preserve">
+    <value>Ð Ð°Ð·Ð´ÐµÐ» Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐ¸ Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚ÐµÐ½.</value>
+  </data>
+  <data name="Files.InvalidType" xml:space="preserve">
+    <value>Ð¢Ð¸Ð¿ Ñ„Ð°Ð¹Ð»Ð° Ð½Ðµ Ñ€Ð°Ð·Ñ€ÐµÑˆÐµÐ½.</value>
+  </data>
+  <data name="Files.TooLarge" xml:space="preserve">
+    <value>Ð Ð°Ð·Ð¼ÐµÑ€ Ñ„Ð°Ð¹Ð»Ð° ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð±Ð¾Ð»ÑŒÑˆÐ¾Ð¹.</value>
+  </data>
+  <data name="Files.UploadFailed" xml:space="preserve">
+    <value>ÐžÑˆÐ¸Ð±ÐºÐ° Ð¿Ñ€Ð¸ Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐµ Ñ„Ð°Ð¹Ð»Ð°.</value>
+  </data>
+  <data name="Localization.TranslationsLoaded" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´Ñ‹ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Localization.TranslationLoaded" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½.</value>
+  </data>
+  <data name="Localization.TranslationSaved" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÑÐ¾Ñ…Ñ€Ð°Ð½ÐµÐ½.</value>
+  </data>
+  <data name="Localization.TranslationDeleted" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÑƒÐ´Ð°Ð»ÐµÐ½.</value>
+  </data>
+  <data name="Localization.TranslationNotFound" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½.</value>
+  </data>
+  <data name="Localization.LanguageNotFound" xml:space="preserve">
+    <value>Ð¯Ð·Ñ‹Ðº Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½.</value>
+  </data>
+  <data name="Localization.EntityNameRequired" xml:space="preserve">
+    <value>ÐÐ°Ð·Ð²Ð°Ð½Ð¸Ðµ entity Ð¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾.</value>
+  </data>
+  <data name="Localization.FieldNameRequired" xml:space="preserve">
+    <value>ÐÐ°Ð·Ð²Ð°Ð½Ð¸Ðµ Ð¿Ð¾Ð»Ñ Ð¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾.</value>
+  </data>
+  <data name="StaticContent.Loaded" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚Ð¸Ñ‡ÐµÑÐºÐ¸Ð¹ ÐºÐ¾Ð½Ñ‚ÐµÐ½Ñ‚ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½.</value>
+  </data>
+  <data name="StaticContent.NotFound" xml:space="preserve">
+    <value>Ð¡Ñ‚Ð°Ñ‚Ð¸Ñ‡ÐµÑÐºÐ¸Ð¹ ÐºÐ¾Ð½Ñ‚ÐµÐ½Ñ‚ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½.</value>
+  </data>
+  <data name="StaticContent.TranslationLoaded" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´ ÑÑ‚Ð°Ñ‚Ð¸Ñ‡ÐµÑÐºÐ¾Ð³Ð¾ ÐºÐ¾Ð½Ñ‚ÐµÐ½Ñ‚Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½.</value>
+  </data>
+  <data name="StaticContent.TranslationSaved" xml:space="preserve">
+    <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´ ÑÑ‚Ð°Ñ‚Ð¸Ñ‡ÐµÑÐºÐ¾Ð³Ð¾ ÐºÐ¾Ð½Ñ‚ÐµÐ½Ñ‚Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÑÐ¾Ñ…Ñ€Ð°Ð½ÐµÐ½.</value>
+  </data>
+  <data name="Seo.Loaded" xml:space="preserve">
+    <value>SEO Ð´Ð°Ð½Ð½Ñ‹Ðµ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Seo.NotFound" xml:space="preserve">
+    <value>SEO Ð´Ð°Ð½Ð½Ñ‹Ðµ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Seo.Saved" xml:space="preserve">
+    <value>SEO Ð´Ð°Ð½Ð½Ñ‹Ðµ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÑÐ¾Ñ…Ñ€Ð°Ð½ÐµÐ½Ñ‹.</value>
+  </data>
+  <data name="Seo.PageCodeRequired" xml:space="preserve">
+    <value>ÐšÐ¾Ð´ ÑÑ‚Ñ€Ð°Ð½Ð¸Ñ†Ñ‹ Ð¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÐµÐ½.</value>
+  </data>
+  <data name="Listings.UserListingsLoaded" xml:space="preserve">
+    <value>ÐžÐ±ÑŠÑÐ²Ð»ÐµÐ½Ð¸Ñ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
+  </data>
+</root>

@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common.Success" xml:space="preserve">
+    <value>Operation completed successfully.</value>
+  </data>
+  <data name="Common.NotFound" xml:space="preserve">
+    <value>Data was not found.</value>
+  </data>
+  <data name="Common.ValidationFailed" xml:space="preserve">
+    <value>The provided data is not valid.</value>
+  </data>
+  <data name="Common.UnexpectedError" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
+  <data name="Catalog.CitiesLoaded" xml:space="preserve">
+    <value>Cities loaded successfully.</value>
+  </data>
+  <data name="Catalog.CurrenciesLoaded" xml:space="preserve">
+    <value>Currencies loaded successfully.</value>
+  </data>
+  <data name="Catalog.LanguagesLoaded" xml:space="preserve">
+    <value>Languages loaded successfully.</value>
+  </data>
+  <data name="Catalog.BrandsLoaded" xml:space="preserve">
+    <value>Brands loaded successfully.</value>
+  </data>
+  <data name="Catalog.BrandNotFound" xml:space="preserve">
+    <value>Brand was not found.</value>
+  </data>
+  <data name="Catalog.ModelsLoaded" xml:space="preserve">
+    <value>Models loaded successfully.</value>
+  </data>
+  <data name="Catalog.GenerationsLoaded" xml:space="preserve">
+    <value>Generations loaded successfully.</value>
+  </data>
+  <data name="Catalog.BodyCodesLoaded" xml:space="preserve">
+    <value>Body codes loaded successfully.</value>
+  </data>
+  <data name="Catalog.EngineCodesLoaded" xml:space="preserve">
+    <value>Engine codes loaded successfully.</value>
+  </data>
+  <data name="Catalog.PartCategoriesLoaded" xml:space="preserve">
+    <value>Part categories loaded successfully.</value>
+  </data>
+  <data name="Catalog.SubCategoriesLoaded" xml:space="preserve">
+    <value>Subcategories loaded successfully.</value>
+  </data>
+  <data name="Listings.SearchCompleted" xml:space="preserve">
+    <value>Listing search completed successfully.</value>
+  </data>
+  <data name="Listings.LatestLoaded" xml:space="preserve">
+    <value>Latest listings loaded successfully.</value>
+  </data>
+  <data name="Listings.FeaturedLoaded" xml:space="preserve">
+    <value>Featured listings loaded successfully.</value>
+  </data>
+  <data name="Listings.VipLoaded" xml:space="preserve">
+    <value>VIP listings loaded successfully.</value>
+  </data>
+  <data name="Listings.DetailLoaded" xml:space="preserve">
+    <value>Listing details loaded successfully.</value>
+  </data>
+  <data name="Listings.NotFound" xml:space="preserve">
+    <value>Listing was not found.</value>
+  </data>
+  <data name="Listings.InvalidSearch" xml:space="preserve">
+    <value>Search data is not valid.</value>
+  </data>
+  <data name="Listings.Created" xml:space="preserve">
+    <value>Listing was created successfully.</value>
+  </data>
+  <data name="Listings.Updated" xml:space="preserve">
+    <value>Listing was updated successfully.</value>
+  </data>
+  <data name="Listings.Deleted" xml:space="preserve">
+    <value>Listing was deleted successfully.</value>
+  </data>
+  <data name="Listings.CreateFailed" xml:space="preserve">
+    <value>An error occurred while creating the listing.</value>
+  </data>
+  <data name="Listings.UpdateFailed" xml:space="preserve">
+    <value>An error occurred while updating the listing.</value>
+  </data>
+  <data name="Listings.DeleteFailed" xml:space="preserve">
+    <value>An error occurred while deleting the listing.</value>
+  </data>
+  <data name="Listings.TitleRequired" xml:space="preserve">
+    <value>Listing title is required.</value>
+  </data>
+  <data name="Listings.PartNameRequired" xml:space="preserve">
+    <value>Part name is required.</value>
+  </data>
+  <data name="Listings.PriceInvalid" xml:space="preserve">
+    <value>Price is not valid.</value>
+  </data>
+  <data name="Listings.CityRequired" xml:space="preserve">
+    <value>City must be selected.</value>
+  </data>
+  <data name="Listings.CategoryRequired" xml:space="preserve">
+    <value>Category must be selected.</value>
+  </data>
+  <data name="Listings.ContactRequired" xml:space="preserve">
+    <value>Contact information is required.</value>
+  </data>
+  <data name="Listings.SlugAlreadyExists" xml:space="preserve">
+    <value>This slug already exists.</value>
+  </data>
+  <data name="Listings.SellerNotFound" xml:space="preserve">
+    <value>Seller profile was not found.</value>
+  </data>
+  <data name="Listings.InvalidOwner" xml:space="preserve">
+    <value>You are not allowed to perform this action.</value>
+  </data>
+  <data name="Listings.FavoriteAdded" xml:space="preserve">
+    <value>Listing was added to favorites.</value>
+  </data>
+  <data name="Listings.FavoriteRemoved" xml:space="preserve">
+    <value>Listing was removed from favorites.</value>
+  </data>
+  <data name="Listings.AlreadyFavorited" xml:space="preserve">
+    <value>Listing is already in favorites.</value>
+  </data>
+  <data name="Listings.FavoriteNotFound" xml:space="preserve">
+    <value>Favorite record was not found.</value>
+  </data>
+  <data name="Listings.FavoriteStatusLoaded" xml:space="preserve">
+    <value>Favorite status loaded successfully.</value>
+  </data>
+  <data name="Listings.UserFavoritesLoaded" xml:space="preserve">
+    <value>Favorite listings loaded successfully.</value>
+  </data>
+  <data name="Listings.ViewTracked" xml:space="preserve">
+    <value>Listing view was tracked successfully.</value>
+  </data>
+  <data name="Listings.StatusChanged" xml:space="preserve">
+    <value>Listing status was changed successfully.</value>
+  </data>
+  <data name="Listings.StatusHistoryLoaded" xml:space="preserve">
+    <value>Listing status history loaded successfully.</value>
+  </data>
+  <data name="Listings.InvalidStatus" xml:space="preserve">
+    <value>Listing status is not valid.</value>
+  </data>
+  <data name="Listings.StatusChangeFailed" xml:space="preserve">
+    <value>An error occurred while changing listing status.</value>
+  </data>
+  <data name="Listings.StatusReasonRequired" xml:space="preserve">
+    <value>A reason is required for this status change.</value>
+  </data>
+  <data name="Sellers.Loaded" xml:space="preserve">
+    <value>Seller profiles loaded successfully.</value>
+  </data>
+  <data name="Sellers.DetailLoaded" xml:space="preserve">
+    <value>Seller profile loaded successfully.</value>
+  </data>
+  <data name="Sellers.Created" xml:space="preserve">
+    <value>Seller profile was created successfully.</value>
+  </data>
+  <data name="Sellers.Updated" xml:space="preserve">
+    <value>Seller profile was updated successfully.</value>
+  </data>
+  <data name="Sellers.Deleted" xml:space="preserve">
+    <value>Seller profile was deleted successfully.</value>
+  </data>
+  <data name="Sellers.NotFound" xml:space="preserve">
+    <value>Seller profile was not found.</value>
+  </data>
+  <data name="Sellers.UserAlreadyHasSellerProfile" xml:space="preserve">
+    <value>This user already has a seller profile.</value>
+  </data>
+  <data name="Sellers.SlugAlreadyExists" xml:space="preserve">
+    <value>This seller slug already exists.</value>
+  </data>
+  <data name="Sellers.NameRequired" xml:space="preserve">
+    <value>Seller name is required.</value>
+  </data>
+  <data name="Sellers.TypeRequired" xml:space="preserve">
+    <value>Seller type must be selected.</value>
+  </data>
+  <data name="Sellers.CityRequired" xml:space="preserve">
+    <value>City must be selected.</value>
+  </data>
+  <data name="Sellers.ContactRequired" xml:space="preserve">
+    <value>Contact information is required.</value>
+  </data>
+  <data name="Sellers.InvalidOwner" xml:space="preserve">
+    <value>You are not allowed to perform this action.</value>
+  </data>
+  <data name="Sellers.BranchesLoaded" xml:space="preserve">
+    <value>Seller branches loaded successfully.</value>
+  </data>
+  <data name="Sellers.BranchCreated" xml:space="preserve">
+    <value>Branch was created successfully.</value>
+  </data>
+  <data name="Sellers.BranchUpdated" xml:space="preserve">
+    <value>Branch was updated successfully.</value>
+  </data>
+  <data name="Sellers.BranchDeleted" xml:space="preserve">
+    <value>Branch was deleted successfully.</value>
+  </data>
+  <data name="Sellers.BranchNotFound" xml:space="preserve">
+    <value>Branch was not found.</value>
+  </data>
+  <data name="Sellers.BranchNameRequired" xml:space="preserve">
+    <value>Branch name is required.</value>
+  </data>
+  <data name="Sellers.WorkingHoursLoaded" xml:space="preserve">
+    <value>Working hours loaded successfully.</value>
+  </data>
+  <data name="Sellers.WorkingHoursUpdated" xml:space="preserve">
+    <value>Working hours updated successfully.</value>
+  </data>
+  <data name="Sellers.InvalidWorkingHours" xml:space="preserve">
+    <value>Working hours are not valid.</value>
+  </data>
+  <data name="PartRequests.Loaded" xml:space="preserve">
+    <value>Part requests loaded successfully.</value>
+  </data>
+  <data name="PartRequests.DetailLoaded" xml:space="preserve">
+    <value>Part request loaded successfully.</value>
+  </data>
+  <data name="PartRequests.Created" xml:space="preserve">
+    <value>Part request was created successfully.</value>
+  </data>
+  <data name="PartRequests.Updated" xml:space="preserve">
+    <value>Part request was updated successfully.</value>
+  </data>
+  <data name="PartRequests.Deleted" xml:space="preserve">
+    <value>Part request was deleted successfully.</value>
+  </data>
+  <data name="PartRequests.NotFound" xml:space="preserve">
+    <value>Part request was not found.</value>
+  </data>
+  <data name="PartRequests.TitleRequired" xml:space="preserve">
+    <value>Request title is required.</value>
+  </data>
+  <data name="PartRequests.PartNameRequired" xml:space="preserve">
+    <value>Part name is required.</value>
+  </data>
+  <data name="PartRequests.CityRequired" xml:space="preserve">
+    <value>City must be selected.</value>
+  </data>
+  <data name="PartRequests.ContactRequired" xml:space="preserve">
+    <value>Contact information is required.</value>
+  </data>
+  <data name="PartRequests.StatusChanged" xml:space="preserve">
+    <value>Request status was changed successfully.</value>
+  </data>
+  <data name="PartRequests.StatusHistoryLoaded" xml:space="preserve">
+    <value>Request status history loaded successfully.</value>
+  </data>
+  <data name="PartRequests.InvalidStatus" xml:space="preserve">
+    <value>Request status is not valid.</value>
+  </data>
+  <data name="PartRequests.InvalidOwner" xml:space="preserve">
+    <value>You are not allowed to perform this action.</value>
+  </data>
+  <data name="SellerOffers.Loaded" xml:space="preserve">
+    <value>Seller offers loaded successfully.</value>
+  </data>
+  <data name="SellerOffers.DetailLoaded" xml:space="preserve">
+    <value>Seller offer loaded successfully.</value>
+  </data>
+  <data name="SellerOffers.Created" xml:space="preserve">
+    <value>Seller offer was created successfully.</value>
+  </data>
+  <data name="SellerOffers.Updated" xml:space="preserve">
+    <value>Seller offer was updated successfully.</value>
+  </data>
+  <data name="SellerOffers.StatusChanged" xml:space="preserve">
+    <value>Offer status was changed successfully.</value>
+  </data>
+  <data name="SellerOffers.NotFound" xml:space="preserve">
+    <value>Offer was not found.</value>
+  </data>
+  <data name="SellerOffers.AlreadyExists" xml:space="preserve">
+    <value>This seller has already sent an offer for this request.</value>
+  </data>
+  <data name="SellerOffers.PriceInvalid" xml:space="preserve">
+    <value>Offer price is not valid.</value>
+  </data>
+  <data name="SellerOffers.SellerNotFound" xml:space="preserve">
+    <value>Seller profile was not found.</value>
+  </data>
+  <data name="SellerOffers.InvalidOwner" xml:space="preserve">
+    <value>You are not allowed to perform this action.</value>
+  </data>
+  <data name="Messaging.ConversationsLoaded" xml:space="preserve">
+    <value>Conversations loaded successfully.</value>
+  </data>
+  <data name="Messaging.ConversationLoaded" xml:space="preserve">
+    <value>Conversation loaded successfully.</value>
+  </data>
+  <data name="Messaging.MessagesLoaded" xml:space="preserve">
+    <value>Messages loaded successfully.</value>
+  </data>
+  <data name="Messaging.ConversationStarted" xml:space="preserve">
+    <value>Conversation started successfully.</value>
+  </data>
+  <data name="Messaging.MessageSent" xml:space="preserve">
+    <value>Message was sent successfully.</value>
+  </data>
+  <data name="Messaging.MarkedAsRead" xml:space="preserve">
+    <value>Conversation was marked as read.</value>
+  </data>
+  <data name="Messaging.UnreadCountLoaded" xml:space="preserve">
+    <value>Unread message count loaded successfully.</value>
+  </data>
+  <data name="Messaging.ConversationNotFound" xml:space="preserve">
+    <value>Conversation was not found.</value>
+  </data>
+  <data name="Messaging.MessageRequired" xml:space="preserve">
+    <value>Message text or attachment is required.</value>
+  </data>
+  <data name="Messaging.InvalidParticipant" xml:space="preserve">
+    <value>You are not allowed to access this conversation.</value>
+  </data>
+  <data name="Messaging.ListingNotFound" xml:space="preserve">
+    <value>Listing was not found.</value>
+  </data>
+  <data name="Messaging.SellerNotFound" xml:space="preserve">
+    <value>Seller profile was not found.</value>
+  </data>
+  <data name="Messaging.SendFailed" xml:space="preserve">
+    <value>An error occurred while sending the message.</value>
+  </data>
+  <data name="PromotionPackages.Loaded" xml:space="preserve">
+    <value>Promotion packages loaded successfully.</value>
+  </data>
+  <data name="PromotionPackages.NotFound" xml:space="preserve">
+    <value>Promotion package was not found.</value>
+  </data>
+  <data name="ListingPromotions.Created" xml:space="preserve">
+    <value>Listing promotion order was created successfully.</value>
+  </data>
+  <data name="ListingPromotions.Loaded" xml:space="preserve">
+    <value>Listing promotions loaded successfully.</value>
+  </data>
+  <data name="ListingPromotions.AlreadyActive" xml:space="preserve">
+    <value>This listing already has an active promotion.</value>
+  </data>
+  <data name="ListingPromotions.ListingNotFound" xml:space="preserve">
+    <value>Listing was not found.</value>
+  </data>
+  <data name="SellerSubscriptions.Created" xml:space="preserve">
+    <value>Seller subscription was created successfully.</value>
+  </data>
+  <data name="SellerSubscriptions.Loaded" xml:space="preserve">
+    <value>Seller subscriptions loaded successfully.</value>
+  </data>
+  <data name="SellerSubscriptions.AlreadyActive" xml:space="preserve">
+    <value>This seller already has an active subscription.</value>
+  </data>
+  <data name="SellerSubscriptions.SellerNotFound" xml:space="preserve">
+    <value>Seller profile was not found.</value>
+  </data>
+  <data name="AdPlacements.Loaded" xml:space="preserve">
+    <value>Ad placements loaded successfully.</value>
+  </data>
+  <data name="AdCampaigns.Created" xml:space="preserve">
+    <value>Ad campaign was created successfully.</value>
+  </data>
+  <data name="AdCampaigns.Loaded" xml:space="preserve">
+    <value>Ad campaigns loaded successfully.</value>
+  </data>
+  <data name="AdCampaigns.NotFound" xml:space="preserve">
+    <value>Ad campaign was not found.</value>
+  </data>
+  <data name="PaymentProviders.Loaded" xml:space="preserve">
+    <value>Payment providers loaded successfully.</value>
+  </data>
+  <data name="PaymentProviders.NotFound" xml:space="preserve">
+    <value>Payment provider was not found.</value>
+  </data>
+  <data name="PaymentTransactions.Created" xml:space="preserve">
+    <value>Payment transaction was created successfully.</value>
+  </data>
+  <data name="PaymentTransactions.Loaded" xml:space="preserve">
+    <value>Payment transactions loaded successfully.</value>
+  </data>
+  <data name="PaymentTransactions.AdminLoaded" xml:space="preserve">
+    <value>Payment transactions loaded successfully for admin.</value>
+  </data>
+  <data name="PaymentTransactions.NotFound" xml:space="preserve">
+    <value>Payment transaction was not found.</value>
+  </data>
+  <data name="PaymentTransactions.StatusChanged" xml:space="preserve">
+    <value>Payment status was changed successfully.</value>
+  </data>
+  <data name="PaymentTransactions.InvalidAmount" xml:space="preserve">
+    <value>Payment amount is not valid.</value>
+  </data>
+  <data name="PaymentTransactions.InvalidStatus" xml:space="preserve">
+    <value>Payment status is not valid.</value>
+  </data>
+  <data name="Auth.Registered" xml:space="preserve">
+    <value>Registration completed successfully.</value>
+  </data>
+  <data name="Auth.LoggedIn" xml:space="preserve">
+    <value>Login completed successfully.</value>
+  </data>
+  <data name="Auth.LoggedOut" xml:space="preserve">
+    <value>Logout completed successfully.</value>
+  </data>
+  <data name="Auth.TokenRefreshed" xml:space="preserve">
+    <value>Token refreshed successfully.</value>
+  </data>
+  <data name="Auth.UserLoaded" xml:space="preserve">
+    <value>User information loaded successfully.</value>
+  </data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve">
+    <value>Email/phone or password is incorrect.</value>
+  </data>
+  <data name="Auth.UserNotFound" xml:space="preserve">
+    <value>User was not found.</value>
+  </data>
+  <data name="Auth.EmailAlreadyExists" xml:space="preserve">
+    <value>This email is already in use.</value>
+  </data>
+  <data name="Auth.PhoneAlreadyExists" xml:space="preserve">
+    <value>This phone number is already in use.</value>
+  </data>
+  <data name="Auth.EmailRequired" xml:space="preserve">
+    <value>Email is required.</value>
+  </data>
+  <data name="Auth.PhoneRequired" xml:space="preserve">
+    <value>Phone number is required.</value>
+  </data>
+  <data name="Auth.PasswordRequired" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="Auth.PasswordTooShort" xml:space="preserve">
+    <value>Password must be at least 6 characters.</value>
+  </data>
+  <data name="Auth.FullNameRequired" xml:space="preserve">
+    <value>Full name is required.</value>
+  </data>
+  <data name="Auth.RefreshTokenInvalid" xml:space="preserve">
+    <value>Refresh token is not valid.</value>
+  </data>
+  <data name="Auth.RefreshTokenExpired" xml:space="preserve">
+    <value>Refresh token has expired.</value>
+  </data>
+  <data name="Auth.UserInactive" xml:space="preserve">
+    <value>User is not active.</value>
+  </data>
+  <data name="Admin.ReportsLoaded" xml:space="preserve">
+    <value>Reports loaded successfully.</value>
+  </data>
+  <data name="Admin.ReportLoaded" xml:space="preserve">
+    <value>Report loaded successfully.</value>
+  </data>
+  <data name="Admin.ReportNotFound" xml:space="preserve">
+    <value>Report was not found.</value>
+  </data>
+  <data name="Admin.ReportStatusChanged" xml:space="preserve">
+    <value>Report status was changed successfully.</value>
+  </data>
+  <data name="Admin.InvalidReportStatus" xml:space="preserve">
+    <value>Report status is not valid.</value>
+  </data>
+  <data name="Admin.SettingsLoaded" xml:space="preserve">
+    <value>System settings loaded successfully.</value>
+  </data>
+  <data name="Admin.SettingLoaded" xml:space="preserve">
+    <value>System setting loaded successfully.</value>
+  </data>
+  <data name="Admin.SettingUpdated" xml:space="preserve">
+    <value>System setting was updated successfully.</value>
+  </data>
+  <data name="Admin.SettingNotFound" xml:space="preserve">
+    <value>System setting was not found.</value>
+  </data>
+  <data name="Admin.SettingKeyRequired" xml:space="preserve">
+    <value>Setting key is required.</value>
+  </data>
+  <data name="Admin.BlockedKeywordsLoaded" xml:space="preserve">
+    <value>Blocked keywords loaded successfully.</value>
+  </data>
+  <data name="Admin.BlockedKeywordCreated" xml:space="preserve">
+    <value>Blocked keyword was created successfully.</value>
+  </data>
+  <data name="Admin.BlockedKeywordUpdated" xml:space="preserve">
+    <value>Blocked keyword was updated successfully.</value>
+  </data>
+  <data name="Admin.BlockedKeywordDeleted" xml:space="preserve">
+    <value>Blocked keyword was deleted successfully.</value>
+  </data>
+  <data name="Admin.BlockedKeywordNotFound" xml:space="preserve">
+    <value>Blocked keyword was not found.</value>
+  </data>
+  <data name="Admin.BlockedKeywordRequired" xml:space="preserve">
+    <value>Blocked keyword is required.</value>
+  </data>
+  <data name="Admin.ActionsLoaded" xml:space="preserve">
+    <value>Admin actions loaded successfully.</value>
+  </data>
+  <data name="Admin.AuditLogsLoaded" xml:space="preserve">
+    <value>Audit logs loaded successfully.</value>
+  </data>
+  <data name="Admin.ActionLogged" xml:space="preserve">
+    <value>Admin action was logged.</value>
+  </data>
+  <data name="Admin.DashboardLoaded" xml:space="preserve">
+    <value>Admin dashboard statistics loaded successfully.</value>
+  </data>
+  <data name="Admin.UsersLoaded" xml:space="preserve">
+    <value>Users loaded successfully.</value>
+  </data>
+  <data name="Admin.UserLoaded" xml:space="preserve">
+    <value>User details loaded successfully.</value>
+  </data>
+  <data name="Admin.UserRoleUpdated" xml:space="preserve">
+    <value>User role updated successfully.</value>
+  </data>
+  <data name="Admin.UserBlockStatusUpdated" xml:space="preserve">
+    <value>User block status updated successfully.</value>
+  </data>
+  <data name="Admin.UserNotFound" xml:space="preserve">
+    <value>User was not found.</value>
+  </data>
+  <data name="Admin.InvalidUserRole" xml:space="preserve">
+    <value>User role is not valid.</value>
+  </data>
+  <data name="Admin.CannotModifySelf" xml:space="preserve">
+    <value>Admin cannot perform this operation on their own account.</value>
+  </data>
+  <data name="Admin.ListingModerationLoaded" xml:space="preserve">
+    <value>Listing moderation data loaded successfully.</value>
+  </data>
+  <data name="Admin.ListingModerationUpdated" xml:space="preserve">
+    <value>Listing moderation status updated successfully.</value>
+  </data>
+  <data name="Admin.SellerModerationLoaded" xml:space="preserve">
+    <value>Seller moderation data loaded successfully.</value>
+  </data>
+  <data name="Admin.SellerModerationUpdated" xml:space="preserve">
+    <value>Seller moderation status updated successfully.</value>
+  </data>
+  <data name="Admin.InvalidModerationStatus" xml:space="preserve">
+    <value>Moderation status is not valid.</value>
+  </data>
+  <data name="Files.Uploaded" xml:space="preserve">
+    <value>File uploaded successfully.</value>
+  </data>
+  <data name="Files.UploadedMany" xml:space="preserve">
+    <value>Files uploaded successfully.</value>
+  </data>
+  <data name="Files.FileRequired" xml:space="preserve">
+    <value>File is required.</value>
+  </data>
+  <data name="Files.InvalidScope" xml:space="preserve">
+    <value>Upload scope is not valid.</value>
+  </data>
+  <data name="Files.InvalidType" xml:space="preserve">
+    <value>File type is not allowed.</value>
+  </data>
+  <data name="Files.TooLarge" xml:space="preserve">
+    <value>File size is too large.</value>
+  </data>
+  <data name="Files.UploadFailed" xml:space="preserve">
+    <value>File upload failed.</value>
+  </data>
+  <data name="Localization.TranslationsLoaded" xml:space="preserve">
+    <value>Translations loaded successfully.</value>
+  </data>
+  <data name="Localization.TranslationLoaded" xml:space="preserve">
+    <value>Translation loaded successfully.</value>
+  </data>
+  <data name="Localization.TranslationSaved" xml:space="preserve">
+    <value>Translation saved successfully.</value>
+  </data>
+  <data name="Localization.TranslationDeleted" xml:space="preserve">
+    <value>Translation deleted successfully.</value>
+  </data>
+  <data name="Localization.TranslationNotFound" xml:space="preserve">
+    <value>Translation was not found.</value>
+  </data>
+  <data name="Localization.LanguageNotFound" xml:space="preserve">
+    <value>Language was not found.</value>
+  </data>
+  <data name="Localization.EntityNameRequired" xml:space="preserve">
+    <value>Entity name is required.</value>
+  </data>
+  <data name="Localization.FieldNameRequired" xml:space="preserve">
+    <value>Field name is required.</value>
+  </data>
+  <data name="StaticContent.Loaded" xml:space="preserve">
+    <value>Static content loaded successfully.</value>
+  </data>
+  <data name="StaticContent.NotFound" xml:space="preserve">
+    <value>Static content was not found.</value>
+  </data>
+  <data name="StaticContent.TranslationLoaded" xml:space="preserve">
+    <value>Static content translation loaded successfully.</value>
+  </data>
+  <data name="StaticContent.TranslationSaved" xml:space="preserve">
+    <value>Static content translation saved successfully.</value>
+  </data>
+  <data name="Seo.Loaded" xml:space="preserve">
+    <value>SEO metadata loaded successfully.</value>
+  </data>
+  <data name="Seo.NotFound" xml:space="preserve">
+    <value>SEO metadata was not found.</value>
+  </data>
+  <data name="Seo.Saved" xml:space="preserve">
+    <value>SEO metadata saved successfully.</value>
+  </data>
+  <data name="Seo.PageCodeRequired" xml:space="preserve">
+    <value>Page code is required.</value>
+  </data>
+  <data name="Listings.UserListingsLoaded" xml:space="preserve">
+    <value>User listings loaded successfully.</value>
+  </data>
+</root>

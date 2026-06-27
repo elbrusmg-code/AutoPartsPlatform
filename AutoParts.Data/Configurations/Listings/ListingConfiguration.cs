@@ -24,6 +24,10 @@ public class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(x => x.Description)
             .HasMaxLength(5000);
 
+        builder.Property(x => x.PartName)
+            .IsRequired()
+            .HasMaxLength(200);
+
         builder.Property(x => x.Price)
             .HasPrecision(18, 2);
 
@@ -40,6 +44,7 @@ public class ListingConfiguration : IEntityTypeConfiguration<Listing>
             .HasMaxLength(1000);
 
         builder.HasIndex(x => x.Slug);
+        builder.HasIndex(x => x.PartName);
         builder.HasIndex(x => x.Status);
         builder.HasIndex(x => x.BrandId);
         builder.HasIndex(x => x.CarModelId);

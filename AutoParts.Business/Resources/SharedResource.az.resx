@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common.Success" xml:space="preserve">
+    <value>Əməliyyat uğurla tamamlandı.</value>
+  </data>
+  <data name="Common.NotFound" xml:space="preserve">
+    <value>Məlumat tapılmadı.</value>
+  </data>
+  <data name="Common.ValidationFailed" xml:space="preserve">
+    <value>Məlumatlar düzgün deyil.</value>
+  </data>
+  <data name="Common.UnexpectedError" xml:space="preserve">
+    <value>Gözlənilməz xəta baş verdi.</value>
+  </data>
+  <data name="Catalog.CitiesLoaded" xml:space="preserve">
+    <value>Şəhərlər uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.CurrenciesLoaded" xml:space="preserve">
+    <value>Valyutalar uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.LanguagesLoaded" xml:space="preserve">
+    <value>Dillər uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.BrandsLoaded" xml:space="preserve">
+    <value>Markalar uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.BrandNotFound" xml:space="preserve">
+    <value>Marka tapılmadı.</value>
+  </data>
+  <data name="Catalog.ModelsLoaded" xml:space="preserve">
+    <value>Modellər uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.GenerationsLoaded" xml:space="preserve">
+    <value>Nəsillər uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.BodyCodesLoaded" xml:space="preserve">
+    <value>Ban kodları uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.EngineCodesLoaded" xml:space="preserve">
+    <value>Mühərrik kodları uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.PartCategoriesLoaded" xml:space="preserve">
+    <value>Hissə kateqoriyaları uğurla yükləndi.</value>
+  </data>
+  <data name="Catalog.SubCategoriesLoaded" xml:space="preserve">
+    <value>Alt kateqoriyalar uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.SearchCompleted" xml:space="preserve">
+    <value>Elan axtarışı uğurla tamamlandı.</value>
+  </data>
+  <data name="Listings.LatestLoaded" xml:space="preserve">
+    <value>Son elanlar uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.FeaturedLoaded" xml:space="preserve">
+    <value>Seçilmiş elanlar uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.VipLoaded" xml:space="preserve">
+    <value>VIP elanlar uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.DetailLoaded" xml:space="preserve">
+    <value>Elan məlumatları uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.NotFound" xml:space="preserve">
+    <value>Elan tapılmadı.</value>
+  </data>
+  <data name="Listings.InvalidSearch" xml:space="preserve">
+    <value>Axtarış məlumatları düzgün deyil.</value>
+  </data>
+  <data name="Listings.Created" xml:space="preserve">
+    <value>Elan uğurla yaradıldı.</value>
+  </data>
+  <data name="Listings.Updated" xml:space="preserve">
+    <value>Elan uğurla yeniləndi.</value>
+  </data>
+  <data name="Listings.Deleted" xml:space="preserve">
+    <value>Elan uğurla silindi.</value>
+  </data>
+  <data name="Listings.CreateFailed" xml:space="preserve">
+    <value>Elan yaradılarkən xəta baş verdi.</value>
+  </data>
+  <data name="Listings.UpdateFailed" xml:space="preserve">
+    <value>Elan yenilənərkən xəta baş verdi.</value>
+  </data>
+  <data name="Listings.DeleteFailed" xml:space="preserve">
+    <value>Elan silinərkən xəta baş verdi.</value>
+  </data>
+  <data name="Listings.TitleRequired" xml:space="preserve">
+    <value>Elan başlığı mütləqdir.</value>
+  </data>
+  <data name="Listings.PartNameRequired" xml:space="preserve">
+    <value>Hissə adı mütləqdir.</value>
+  </data>
+  <data name="Listings.PriceInvalid" xml:space="preserve">
+    <value>Qiymət düzgün deyil.</value>
+  </data>
+  <data name="Listings.CityRequired" xml:space="preserve">
+    <value>Şəhər seçilməlidir.</value>
+  </data>
+  <data name="Listings.CategoryRequired" xml:space="preserve">
+    <value>Kateqoriya seçilməlidir.</value>
+  </data>
+  <data name="Listings.ContactRequired" xml:space="preserve">
+    <value>Əlaqə məlumatı mütləqdir.</value>
+  </data>
+  <data name="Listings.SlugAlreadyExists" xml:space="preserve">
+    <value>Bu slug artıq mövcuddur.</value>
+  </data>
+  <data name="Listings.SellerNotFound" xml:space="preserve">
+    <value>Satıcı profili tapılmadı.</value>
+  </data>
+  <data name="Listings.InvalidOwner" xml:space="preserve">
+    <value>Bu əməliyyat üçün icazəniz yoxdur.</value>
+  </data>
+  <data name="Listings.FavoriteAdded" xml:space="preserve">
+    <value>Elan favorilərə əlavə edildi.</value>
+  </data>
+  <data name="Listings.FavoriteRemoved" xml:space="preserve">
+    <value>Elan favorilərdən silindi.</value>
+  </data>
+  <data name="Listings.AlreadyFavorited" xml:space="preserve">
+    <value>Elan artıq favorilərdədir.</value>
+  </data>
+  <data name="Listings.FavoriteNotFound" xml:space="preserve">
+    <value>Favori məlumatı tapılmadı.</value>
+  </data>
+  <data name="Listings.FavoriteStatusLoaded" xml:space="preserve">
+    <value>Favori statusu uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.UserFavoritesLoaded" xml:space="preserve">
+    <value>Favori elanlar uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.ViewTracked" xml:space="preserve">
+    <value>Baxış uğurla qeydə alındı.</value>
+  </data>
+  <data name="Listings.StatusChanged" xml:space="preserve">
+    <value>Elan statusu uğurla dəyişdirildi.</value>
+  </data>
+  <data name="Listings.StatusHistoryLoaded" xml:space="preserve">
+    <value>Elan status tarixçəsi uğurla yükləndi.</value>
+  </data>
+  <data name="Listings.InvalidStatus" xml:space="preserve">
+    <value>Elan statusu düzgün deyil.</value>
+  </data>
+  <data name="Listings.StatusChangeFailed" xml:space="preserve">
+    <value>Elan statusu dəyişdirilərkən xəta baş verdi.</value>
+  </data>
+  <data name="Listings.StatusReasonRequired" xml:space="preserve">
+    <value>Status dəyişikliyi üçün səbəb qeyd edilməlidir.</value>
+  </data>
+  <data name="Sellers.Loaded" xml:space="preserve">
+    <value>Satıcı profilləri uğurla yükləndi.</value>
+  </data>
+  <data name="Sellers.DetailLoaded" xml:space="preserve">
+    <value>Satıcı profili uğurla yükləndi.</value>
+  </data>
+  <data name="Sellers.Created" xml:space="preserve">
+    <value>Satıcı profili uğurla yaradıldı.</value>
+  </data>
+  <data name="Sellers.Updated" xml:space="preserve">
+    <value>Satıcı profili uğurla yeniləndi.</value>
+  </data>
+  <data name="Sellers.Deleted" xml:space="preserve">
+    <value>Satıcı profili uğurla silindi.</value>
+  </data>
+  <data name="Sellers.NotFound" xml:space="preserve">
+    <value>Satıcı profili tapılmadı.</value>
+  </data>
+  <data name="Sellers.UserAlreadyHasSellerProfile" xml:space="preserve">
+    <value>Bu istifadəçinin artıq satıcı profili mövcuddur.</value>
+  </data>
+  <data name="Sellers.SlugAlreadyExists" xml:space="preserve">
+    <value>Bu satıcı slug-ı artıq mövcuddur.</value>
+  </data>
+  <data name="Sellers.NameRequired" xml:space="preserve">
+    <value>Satıcı adı mütləqdir.</value>
+  </data>
+  <data name="Sellers.TypeRequired" xml:space="preserve">
+    <value>Satıcı tipi seçilməlidir.</value>
+  </data>
+  <data name="Sellers.CityRequired" xml:space="preserve">
+    <value>Şəhər seçilməlidir.</value>
+  </data>
+  <data name="Sellers.ContactRequired" xml:space="preserve">
+    <value>Əlaqə məlumatı mütləqdir.</value>
+  </data>
+  <data name="Sellers.InvalidOwner" xml:space="preserve">
+    <value>Bu əməliyyat üçün icazəniz yoxdur.</value>
+  </data>
+  <data name="Sellers.BranchesLoaded" xml:space="preserve">
+    <value>Satıcı filialları uğurla yükləndi.</value>
+  </data>
+  <data name="Sellers.BranchCreated" xml:space="preserve">
+    <value>Filial uğurla yaradıldı.</value>
+  </data>
+  <data name="Sellers.BranchUpdated" xml:space="preserve">
+    <value>Filial uğurla yeniləndi.</value>
+  </data>
+  <data name="Sellers.BranchDeleted" xml:space="preserve">
+    <value>Filial uğurla silindi.</value>
+  </data>
+  <data name="Sellers.BranchNotFound" xml:space="preserve">
+    <value>Filial tapılmadı.</value>
+  </data>
+  <data name="Sellers.BranchNameRequired" xml:space="preserve">
+    <value>Filial adı mütləqdir.</value>
+  </data>
+  <data name="Sellers.WorkingHoursLoaded" xml:space="preserve">
+    <value>İş saatları uğurla yükləndi.</value>
+  </data>
+  <data name="Sellers.WorkingHoursUpdated" xml:space="preserve">
+    <value>İş saatları uğurla yeniləndi.</value>
+  </data>
+  <data name="Sellers.InvalidWorkingHours" xml:space="preserve">
+    <value>İş saatları düzgün deyil.</value>
+  </data>
+  <data name="PartRequests.Loaded" xml:space="preserve">
+    <value>Hissə sorğuları uğurla yükləndi.</value>
+  </data>
+  <data name="PartRequests.DetailLoaded" xml:space="preserve">
+    <value>Hissə sorğusu uğurla yükləndi.</value>
+  </data>
+  <data name="PartRequests.Created" xml:space="preserve">
+    <value>Hissə sorğusu uğurla yaradıldı.</value>
+  </data>
+  <data name="PartRequests.Updated" xml:space="preserve">
+    <value>Hissə sorğusu uğurla yeniləndi.</value>
+  </data>
+  <data name="PartRequests.Deleted" xml:space="preserve">
+    <value>Hissə sorğusu uğurla silindi.</value>
+  </data>
+  <data name="PartRequests.NotFound" xml:space="preserve">
+    <value>Hissə sorğusu tapılmadı.</value>
+  </data>
+  <data name="PartRequests.TitleRequired" xml:space="preserve">
+    <value>Sorğu başlığı mütləqdir.</value>
+  </data>
+  <data name="PartRequests.PartNameRequired" xml:space="preserve">
+    <value>Hissə adı mütləqdir.</value>
+  </data>
+  <data name="PartRequests.CityRequired" xml:space="preserve">
+    <value>Şəhər seçilməlidir.</value>
+  </data>
+  <data name="PartRequests.ContactRequired" xml:space="preserve">
+    <value>Əlaqə məlumatı mütləqdir.</value>
+  </data>
+  <data name="PartRequests.StatusChanged" xml:space="preserve">
+    <value>Sorğu statusu uğurla dəyişdirildi.</value>
+  </data>
+  <data name="PartRequests.StatusHistoryLoaded" xml:space="preserve">
+    <value>Sorğu status tarixçəsi uğurla yükləndi.</value>
+  </data>
+  <data name="PartRequests.InvalidStatus" xml:space="preserve">
+    <value>Sorğu statusu düzgün deyil.</value>
+  </data>
+  <data name="PartRequests.InvalidOwner" xml:space="preserve">
+    <value>Bu əməliyyat üçün icazəniz yoxdur.</value>
+  </data>
+  <data name="SellerOffers.Loaded" xml:space="preserve">
+    <value>Satıcı təklifləri uğurla yükləndi.</value>
+  </data>
+  <data name="SellerOffers.DetailLoaded" xml:space="preserve">
+    <value>Satıcı təklifi uğurla yükləndi.</value>
+  </data>
+  <data name="SellerOffers.Created" xml:space="preserve">
+    <value>Satıcı təklifi uğurla yaradıldı.</value>
+  </data>
+  <data name="SellerOffers.Updated" xml:space="preserve">
+    <value>Satıcı təklifi uğurla yeniləndi.</value>
+  </data>
+  <data name="SellerOffers.StatusChanged" xml:space="preserve">
+    <value>Təklif statusu uğurla dəyişdirildi.</value>
+  </data>
+  <data name="SellerOffers.NotFound" xml:space="preserve">
+    <value>Təklif tapılmadı.</value>
+  </data>
+  <data name="SellerOffers.AlreadyExists" xml:space="preserve">
+    <value>Bu satıcı artıq bu sorğuya təklif göndərib.</value>
+  </data>
+  <data name="SellerOffers.PriceInvalid" xml:space="preserve">
+    <value>Təklif qiyməti düzgün deyil.</value>
+  </data>
+  <data name="SellerOffers.SellerNotFound" xml:space="preserve">
+    <value>Satıcı profili tapılmadı.</value>
+  </data>
+  <data name="SellerOffers.InvalidOwner" xml:space="preserve">
+    <value>Bu əməliyyat üçün icazəniz yoxdur.</value>
+  </data>
+  <data name="Messaging.ConversationsLoaded" xml:space="preserve">
+    <value>Yazışmalar uğurla yükləndi.</value>
+  </data>
+  <data name="Messaging.ConversationLoaded" xml:space="preserve">
+    <value>Yazışma uğurla yükləndi.</value>
+  </data>
+  <data name="Messaging.MessagesLoaded" xml:space="preserve">
+    <value>Mesajlar uğurla yükləndi.</value>
+  </data>
+  <data name="Messaging.ConversationStarted" xml:space="preserve">
+    <value>Yazışma uğurla başladıldı.</value>
+  </data>
+  <data name="Messaging.MessageSent" xml:space="preserve">
+    <value>Mesaj uğurla göndərildi.</value>
+  </data>
+  <data name="Messaging.MarkedAsRead" xml:space="preserve">
+    <value>Yazışma oxunmuş kimi işarələndi.</value>
+  </data>
+  <data name="Messaging.UnreadCountLoaded" xml:space="preserve">
+    <value>Oxunmamış mesaj sayı uğurla yükləndi.</value>
+  </data>
+  <data name="Messaging.ConversationNotFound" xml:space="preserve">
+    <value>Yazışma tapılmadı.</value>
+  </data>
+  <data name="Messaging.MessageRequired" xml:space="preserve">
+    <value>Mesaj mətni və ya əlavə fayl mütləqdir.</value>
+  </data>
+  <data name="Messaging.InvalidParticipant" xml:space="preserve">
+    <value>Bu yazışma üçün icazəniz yoxdur.</value>
+  </data>
+  <data name="Messaging.ListingNotFound" xml:space="preserve">
+    <value>Elan tapılmadı.</value>
+  </data>
+  <data name="Messaging.SellerNotFound" xml:space="preserve">
+    <value>Satıcı profili tapılmadı.</value>
+  </data>
+  <data name="Messaging.SendFailed" xml:space="preserve">
+    <value>Mesaj göndərilərkən xəta baş verdi.</value>
+  </data>
+  <data name="PromotionPackages.Loaded" xml:space="preserve">
+    <value>Promosiya paketləri uğurla yükləndi.</value>
+  </data>
+  <data name="PromotionPackages.NotFound" xml:space="preserve">
+    <value>Promosiya paketi tapılmadı.</value>
+  </data>
+  <data name="ListingPromotions.Created" xml:space="preserve">
+    <value>Elan promosiya sifarişi uğurla yaradıldı.</value>
+  </data>
+  <data name="ListingPromotions.Loaded" xml:space="preserve">
+    <value>Elan promosiyaları uğurla yükləndi.</value>
+  </data>
+  <data name="ListingPromotions.AlreadyActive" xml:space="preserve">
+    <value>Bu elan üçün aktiv promosiya artıq mövcuddur.</value>
+  </data>
+  <data name="ListingPromotions.ListingNotFound" xml:space="preserve">
+    <value>Elan tapılmadı.</value>
+  </data>
+  <data name="SellerSubscriptions.Created" xml:space="preserve">
+    <value>Satıcı abunəliyi uğurla yaradıldı.</value>
+  </data>
+  <data name="SellerSubscriptions.Loaded" xml:space="preserve">
+    <value>Satıcı abunəlikləri uğurla yükləndi.</value>
+  </data>
+  <data name="SellerSubscriptions.AlreadyActive" xml:space="preserve">
+    <value>Bu satıcı üçün aktiv abunəlik artıq mövcuddur.</value>
+  </data>
+  <data name="SellerSubscriptions.SellerNotFound" xml:space="preserve">
+    <value>Satıcı profili tapılmadı.</value>
+  </data>
+  <data name="AdPlacements.Loaded" xml:space="preserve">
+    <value>Reklam yerləşimləri uğurla yükləndi.</value>
+  </data>
+  <data name="AdCampaigns.Created" xml:space="preserve">
+    <value>Reklam kampaniyası uğurla yaradıldı.</value>
+  </data>
+  <data name="AdCampaigns.Loaded" xml:space="preserve">
+    <value>Reklam kampaniyaları uğurla yükləndi.</value>
+  </data>
+  <data name="AdCampaigns.NotFound" xml:space="preserve">
+    <value>Reklam kampaniyası tapılmadı.</value>
+  </data>
+  <data name="PaymentProviders.Loaded" xml:space="preserve">
+    <value>Ödəniş provayderləri uğurla yükləndi.</value>
+  </data>
+  <data name="PaymentProviders.NotFound" xml:space="preserve">
+    <value>Ödəniş provayderi tapılmadı.</value>
+  </data>
+  <data name="PaymentTransactions.Created" xml:space="preserve">
+    <value>Ödəniş əməliyyatı uğurla yaradıldı.</value>
+  </data>
+  <data name="PaymentTransactions.Loaded" xml:space="preserve">
+    <value>Ödəniş əməliyyatları uğurla yükləndi.</value>
+  </data>
+  <data name="PaymentTransactions.AdminLoaded" xml:space="preserve">
+    <value>Ödəniş əməliyyatları admin üçün uğurla yükləndi.</value>
+  </data>
+  <data name="PaymentTransactions.NotFound" xml:space="preserve">
+    <value>Ödəniş əməliyyatı tapılmadı.</value>
+  </data>
+  <data name="PaymentTransactions.StatusChanged" xml:space="preserve">
+    <value>Ödəniş statusu uğurla dəyişdirildi.</value>
+  </data>
+  <data name="PaymentTransactions.InvalidAmount" xml:space="preserve">
+    <value>Ödəniş məbləği düzgün deyil.</value>
+  </data>
+  <data name="PaymentTransactions.InvalidStatus" xml:space="preserve">
+    <value>Ödəniş statusu düzgün deyil.</value>
+  </data>
+  <data name="Auth.Registered" xml:space="preserve">
+    <value>Qeydiyyat uğurla tamamlandı.</value>
+  </data>
+  <data name="Auth.LoggedIn" xml:space="preserve">
+    <value>Giriş uğurla tamamlandı.</value>
+  </data>
+  <data name="Auth.LoggedOut" xml:space="preserve">
+    <value>Çıxış uğurla tamamlandı.</value>
+  </data>
+  <data name="Auth.TokenRefreshed" xml:space="preserve">
+    <value>Token uğurla yeniləndi.</value>
+  </data>
+  <data name="Auth.UserLoaded" xml:space="preserve">
+    <value>İstifadəçi məlumatları uğurla yükləndi.</value>
+  </data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve">
+    <value>Email/telefon və ya şifrə yanlışdır.</value>
+  </data>
+  <data name="Auth.UserNotFound" xml:space="preserve">
+    <value>İstifadəçi tapılmadı.</value>
+  </data>
+  <data name="Auth.EmailAlreadyExists" xml:space="preserve">
+    <value>Bu email artıq istifadə olunur.</value>
+  </data>
+  <data name="Auth.PhoneAlreadyExists" xml:space="preserve">
+    <value>Bu telefon nömrəsi artıq istifadə olunur.</value>
+  </data>
+  <data name="Auth.EmailRequired" xml:space="preserve">
+    <value>Email mütləqdir.</value>
+  </data>
+  <data name="Auth.PhoneRequired" xml:space="preserve">
+    <value>Telefon nömrəsi mütləqdir.</value>
+  </data>
+  <data name="Auth.PasswordRequired" xml:space="preserve">
+    <value>Şifrə mütləqdir.</value>
+  </data>
+  <data name="Auth.PasswordTooShort" xml:space="preserve">
+    <value>Şifrə ən azı 6 simvol olmalıdır.</value>
+  </data>
+  <data name="Auth.FullNameRequired" xml:space="preserve">
+    <value>Ad və soyad mütləqdir.</value>
+  </data>
+  <data name="Auth.RefreshTokenInvalid" xml:space="preserve">
+    <value>Refresh token düzgün deyil.</value>
+  </data>
+  <data name="Auth.RefreshTokenExpired" xml:space="preserve">
+    <value>Refresh token vaxtı bitib.</value>
+  </data>
+  <data name="Auth.UserInactive" xml:space="preserve">
+    <value>İstifadəçi aktiv deyil.</value>
+  </data>
+  <data name="Admin.ReportsLoaded" xml:space="preserve">
+    <value>ÅžikayÉ™tlÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.ReportLoaded" xml:space="preserve">
+    <value>ÅžikayÉ™t mÉ™lumatÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.ReportNotFound" xml:space="preserve">
+    <value>ÅžikayÉ™t tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Admin.ReportStatusChanged" xml:space="preserve">
+    <value>ÅžikayÉ™t statusu uÄŸurla dÉ™yiÅŸdirildi.</value>
+  </data>
+  <data name="Admin.InvalidReportStatus" xml:space="preserve">
+    <value>ÅžikayÉ™t statusu dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Admin.SettingsLoaded" xml:space="preserve">
+    <value>Sistem ayarlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.SettingLoaded" xml:space="preserve">
+    <value>Sistem ayarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.SettingUpdated" xml:space="preserve">
+    <value>Sistem ayarÄ± uÄŸurla yenilÉ™ndi.</value>
+  </data>
+  <data name="Admin.SettingNotFound" xml:space="preserve">
+    <value>Sistem ayarÄ± tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Admin.SettingKeyRequired" xml:space="preserve">
+    <value>AÃ§ar dÉ™yÉ™ri mÃ¼tlÉ™qdir.</value>
+  </data>
+  <data name="Admin.BlockedKeywordsLoaded" xml:space="preserve">
+    <value>BloklanmÄ±ÅŸ sÃ¶zlÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.BlockedKeywordCreated" xml:space="preserve">
+    <value>BloklanmÄ±ÅŸ sÃ¶z uÄŸurla yaradÄ±ldÄ±.</value>
+  </data>
+  <data name="Admin.BlockedKeywordUpdated" xml:space="preserve">
+    <value>BloklanmÄ±ÅŸ sÃ¶z uÄŸurla yenilÉ™ndi.</value>
+  </data>
+  <data name="Admin.BlockedKeywordDeleted" xml:space="preserve">
+    <value>BloklanmÄ±ÅŸ sÃ¶z uÄŸurla silindi.</value>
+  </data>
+  <data name="Admin.BlockedKeywordNotFound" xml:space="preserve">
+    <value>BloklanmÄ±ÅŸ sÃ¶z tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Admin.BlockedKeywordRequired" xml:space="preserve">
+    <value>Bloklanacaq sÃ¶z mÃ¼tlÉ™qdir.</value>
+  </data>
+  <data name="Admin.ActionsLoaded" xml:space="preserve">
+    <value>Admin É™mÉ™liyyatlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.AuditLogsLoaded" xml:space="preserve">
+    <value>Audit qeydlÉ™ri uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.ActionLogged" xml:space="preserve">
+    <value>Admin É™mÉ™liyyatÄ± qeydÉ™ alÄ±ndÄ±.</value>
+  </data>
+  <data name="Admin.DashboardLoaded" xml:space="preserve">
+    <value>Admin panel statistikasÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.UsersLoaded" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§ilÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.UserLoaded" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§i mÉ™lumatÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.UserRoleUpdated" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§i rolu uÄŸurla yenilÉ™ndi.</value>
+  </data>
+  <data name="Admin.UserBlockStatusUpdated" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§i blok statusu uÄŸurla yenilÉ™ndi.</value>
+  </data>
+  <data name="Admin.UserNotFound" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§i tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Admin.InvalidUserRole" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§i rolu dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Admin.CannotModifySelf" xml:space="preserve">
+    <value>Admin Ã¶z hesabÄ± Ã¼zÉ™rindÉ™ bu É™mÉ™liyyatÄ± edÉ™ bilmÉ™z.</value>
+  </data>
+  <data name="Admin.ListingModerationLoaded" xml:space="preserve">
+    <value>Elan moderasiya mÉ™lumatlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.ListingModerationUpdated" xml:space="preserve">
+    <value>Elan moderasiya statusu uÄŸurla yenilÉ™ndi.</value>
+  </data>
+  <data name="Admin.SellerModerationLoaded" xml:space="preserve">
+    <value>SatÄ±cÄ± moderasiya mÉ™lumatlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Admin.SellerModerationUpdated" xml:space="preserve">
+    <value>SatÄ±cÄ± moderasiya statusu uÄŸurla yenilÉ™ndi.</value>
+  </data>
+  <data name="Admin.InvalidModerationStatus" xml:space="preserve">
+    <value>Moderasiya statusu dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Files.Uploaded" xml:space="preserve">
+    <value>Fayl uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Files.UploadedMany" xml:space="preserve">
+    <value>Fayllar uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Files.FileRequired" xml:space="preserve">
+    <value>Fayl seÃ§ilmÉ™lidir.</value>
+  </data>
+  <data name="Files.InvalidScope" xml:space="preserve">
+    <value>YÃ¼klÉ™mÉ™ bÃ¶lmÉ™si dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Files.InvalidType" xml:space="preserve">
+    <value>Fayl tipi icazÉ™li deyil.</value>
+  </data>
+  <data name="Files.TooLarge" xml:space="preserve">
+    <value>Fayl Ã¶lÃ§Ã¼sÃ¼ Ã§ox bÃ¶yÃ¼kdÃ¼r.</value>
+  </data>
+  <data name="Files.UploadFailed" xml:space="preserve">
+    <value>Fayl yÃ¼klÉ™nÉ™rkÉ™n xÉ™ta baÅŸ verdi.</value>
+  </data>
+  <data name="Localization.TranslationsLoaded" xml:space="preserve">
+    <value>TÉ™rcÃ¼mÉ™lÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Localization.TranslationLoaded" xml:space="preserve">
+    <value>TÉ™rcÃ¼mÉ™ uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Localization.TranslationSaved" xml:space="preserve">
+    <value>TÉ™rcÃ¼mÉ™ uÄŸurla yadda saxlanÄ±ldÄ±.</value>
+  </data>
+  <data name="Localization.TranslationDeleted" xml:space="preserve">
+    <value>TÉ™rcÃ¼mÉ™ uÄŸurla silindi.</value>
+  </data>
+  <data name="Localization.TranslationNotFound" xml:space="preserve">
+    <value>TÉ™rcÃ¼mÉ™ tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Localization.LanguageNotFound" xml:space="preserve">
+    <value>Dil tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Localization.EntityNameRequired" xml:space="preserve">
+    <value>Entity adÄ± mÃ¼tlÉ™qdir.</value>
+  </data>
+  <data name="Localization.FieldNameRequired" xml:space="preserve">
+    <value>Field adÄ± mÃ¼tlÉ™qdir.</value>
+  </data>
+  <data name="StaticContent.Loaded" xml:space="preserve">
+    <value>Statik mÉ™zmun uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="StaticContent.NotFound" xml:space="preserve">
+    <value>Statik mÉ™zmun tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="StaticContent.TranslationLoaded" xml:space="preserve">
+    <value>Statik mÉ™zmun tÉ™rcÃ¼mÉ™si uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="StaticContent.TranslationSaved" xml:space="preserve">
+    <value>Statik mÉ™zmun tÉ™rcÃ¼mÉ™si uÄŸurla yadda saxlanÄ±ldÄ±.</value>
+  </data>
+  <data name="Seo.Loaded" xml:space="preserve">
+    <value>SEO mÉ™lumatlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Seo.NotFound" xml:space="preserve">
+    <value>SEO mÉ™lumatÄ± tapÄ±lmadÄ±.</value>
+  </data>
+  <data name="Seo.Saved" xml:space="preserve">
+    <value>SEO mÉ™lumatÄ± uÄŸurla yadda saxlanÄ±ldÄ±.</value>
+  </data>
+  <data name="Seo.PageCodeRequired" xml:space="preserve">
+    <value>SÉ™hifÉ™ kodu mÃ¼tlÉ™qdir.</value>
+  </data>
+  <data name="Listings.UserListingsLoaded" xml:space="preserve">
+    <value>Ä°stifadÉ™Ã§i elanlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+</root>

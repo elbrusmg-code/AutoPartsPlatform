@@ -1,0 +1,828 @@
+using AutoParts.Business.Common.Localization;
+using AutoParts.Business.Common.Models;
+using AutoParts.Business.Features.Listings.Dtos;
+using AutoParts.Business.Features.Listings.Interfaces;
+using AutoParts.Business.Features.Listings.Mappings;
+using AutoParts.Core.Entities.Listings;
+using AutoParts.Core.Entities.Sellers;
+using AutoParts.Core.Enums;
+using AutoParts.Data.Repositories.Interfaces;
+using AutoParts.Data.UnitOfWork.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace AutoParts.Business.Features.Listings.Services;
+
+public class ListingService : IListingService
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IListingRepository _listingRepository;
+    private readonly ISellerRepository _sellerRepository;
+    private readonly ListingSlugService _slugService;
+    private readonly IBusinessLocalizer _localizer;
+
+    public ListingService(
+        IUnitOfWork unitOfWork,
+        IListingRepository listingRepository,
+        ISellerRepository sellerRepository,
+        ListingSlugService slugService,
+        IBusinessLocalizer localizer)
+    {
+        _unitOfWork = unitOfWork;
+        _listingRepository = listingRepository;
+        _sellerRepository = sellerRepository;
+        _slugService = slugService;
+        _localizer = localizer;
+    }
+
+    public async Task<ServiceResult<ListingStatusChangeResultDto>> ChangeStatusAsync(
+        int listingId,
+        ChangeListingStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || request is null || request.UserId <= 0)
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.InvalidStatus"]);
+
+        if (!Enum.IsDefined(typeof(ListingStatus), request.NewStatus))
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.InvalidStatus"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(listingId, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.NotFound"]);
+
+        if (!IsOwner(listing, request.UserId))
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.InvalidOwner"]);
+
+        if (!IsAllowedStatusTransition(listing.Status, request.NewStatus))
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.InvalidStatus"]);
+
+        if (RequiresStatusReason(request.NewStatus) && string.IsNullOrWhiteSpace(request.Reason))
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.StatusReasonRequired"]);
+
+        try
+        {
+            var oldStatus = listing.Status;
+            var changedAt = DateTime.UtcNow;
+
+            listing.Status = request.NewStatus;
+            _unitOfWork.Repository<Listing>().Update(listing);
+
+            await _unitOfWork.Repository<ListingStatusHistory>().AddAsync(new ListingStatusHistory
+            {
+                ListingId = listing.Id,
+                OldStatus = oldStatus,
+                NewStatus = request.NewStatus,
+                Reason = request.Reason?.Trim(),
+                ChangedByUserId = request.UserId,
+                ChangedAt = changedAt
+            }, cancellationToken);
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult<ListingStatusChangeResultDto>.Success(
+                listing.ToStatusChangeResultDto(changedAt),
+                _localizer["Listings.StatusChanged"]);
+        }
+        catch
+        {
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.StatusChangeFailed"]);
+        }
+    }
+
+    public async Task<ServiceResult<List<ListingStatusHistoryDto>>> GetStatusHistoryAsync(
+        int listingId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0)
+            return ServiceResult<List<ListingStatusHistoryDto>>.Failure(_localizer["Listings.NotFound"]);
+
+        var listingExists = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .AnyAsync(listing => listing.Id == listingId, cancellationToken);
+
+        if (!listingExists)
+            return ServiceResult<List<ListingStatusHistoryDto>>.Failure(_localizer["Listings.NotFound"]);
+
+        var history = await _unitOfWork.Repository<ListingStatusHistory>()
+            .Query()
+            .AsNoTracking()
+            .Where(item => item.ListingId == listingId)
+            .OrderByDescending(item => item.ChangedAt)
+            .ThenByDescending(item => item.Id)
+            .ToListAsync(cancellationToken);
+
+        return ServiceResult<List<ListingStatusHistoryDto>>.Success(
+            history.Select(item => item.ToStatusHistoryDto()).ToList(),
+            _localizer["Listings.StatusHistoryLoaded"]);
+    }
+
+    public async Task<ServiceResult<FavoriteStatusDto>> AddFavoriteAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || userId <= 0)
+            return ServiceResult<FavoriteStatusDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(listingId, cancellationToken);
+        if (listing is null)
+            return ServiceResult<FavoriteStatusDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var alreadyExists = await _unitOfWork.Repository<ListingFavorite>()
+            .Query()
+            .AsNoTracking()
+            .AnyAsync(
+                favorite => favorite.ListingId == listingId && favorite.UserId == userId,
+                cancellationToken);
+
+        if (alreadyExists)
+        {
+            return ServiceResult<FavoriteStatusDto>.Success(
+                CreateFavoriteStatus(listingId, userId, isFavorite: true),
+                _localizer["Listings.AlreadyFavorited"]);
+        }
+
+        await _unitOfWork.Repository<ListingFavorite>().AddAsync(new ListingFavorite
+        {
+            ListingId = listingId,
+            UserId = userId
+        }, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<FavoriteStatusDto>.Success(
+            CreateFavoriteStatus(listingId, userId, isFavorite: true),
+            _localizer["Listings.FavoriteAdded"]);
+    }
+
+    public async Task<ServiceResult<bool>> RemoveFavoriteAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || userId <= 0)
+            return ServiceResult<bool>.Failure(_localizer["Listings.FavoriteNotFound"]);
+
+        var favorite = await _unitOfWork.Repository<ListingFavorite>()
+            .Query()
+            .FirstOrDefaultAsync(
+                favorite => favorite.ListingId == listingId && favorite.UserId == userId,
+                cancellationToken);
+
+        if (favorite is null)
+            return ServiceResult<bool>.Failure(_localizer["Listings.FavoriteNotFound"]);
+
+        _unitOfWork.Repository<ListingFavorite>().Remove(favorite);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<bool>.Success(true, _localizer["Listings.FavoriteRemoved"]);
+    }
+
+    public async Task<ServiceResult<FavoriteStatusDto>> IsFavoriteAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || userId <= 0)
+        {
+            return ServiceResult<FavoriteStatusDto>.Success(
+                CreateFavoriteStatus(listingId, userId, isFavorite: false),
+                _localizer["Listings.FavoriteStatusLoaded"]);
+        }
+
+        var isFavorite = await _unitOfWork.Repository<ListingFavorite>()
+            .Query()
+            .AsNoTracking()
+            .AnyAsync(
+                favorite => favorite.ListingId == listingId && favorite.UserId == userId,
+                cancellationToken);
+
+        return ServiceResult<FavoriteStatusDto>.Success(
+            CreateFavoriteStatus(listingId, userId, isFavorite),
+            _localizer["Listings.FavoriteStatusLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetUserFavoritesAsync(
+        int userId,
+        int take = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+        {
+            return ServiceResult<List<ListingCardDto>>.Success(
+                new List<ListingCardDto>(),
+                _localizer["Listings.UserFavoritesLoaded"]);
+        }
+
+        take = NormalizeFavoritesTake(take);
+
+        var favorites = await _unitOfWork.Repository<ListingFavorite>()
+            .Query()
+            .AsNoTracking()
+            .Where(favorite => favorite.UserId == userId)
+            .OrderByDescending(favorite => favorite.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var listingIds = favorites
+            .Select(favorite => favorite.ListingId)
+            .Distinct()
+            .ToList();
+
+        if (listingIds.Count == 0)
+        {
+            return ServiceResult<List<ListingCardDto>>.Success(
+                new List<ListingCardDto>(),
+                _localizer["Listings.UserFavoritesLoaded"]);
+        }
+
+        var listingsById = await _listingRepository.GetQueryable()
+            .Where(listing => listingIds.Contains(listing.Id))
+            .ToDictionaryAsync(listing => listing.Id, cancellationToken);
+
+        var listings = listingIds
+            .Where(listingsById.ContainsKey)
+            .Select(listingId => listingsById[listingId])
+            .ToList();
+
+        var cards = listings.Select(listing => listing.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(
+            cards,
+            _localizer["Listings.UserFavoritesLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetUserListingsAsync(
+        int userId,
+        int take = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+        {
+            return ServiceResult<List<ListingCardDto>>.Success(
+                new List<ListingCardDto>(),
+                _localizer["Listings.UserListingsLoaded"]);
+        }
+
+        take = NormalizeUserListingsTake(take);
+
+        var listings = await _listingRepository.GetQueryable()
+            .Where(listing => listing.OwnerUserId == userId)
+            .OrderByDescending(listing => listing.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var cards = listings.Select(listing => listing.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(
+            cards,
+            _localizer["Listings.UserListingsLoaded"]);
+    }
+
+    public async Task<ServiceResult<bool>> TrackViewAsync(
+        TrackListingViewRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null || request.ListingId <= 0)
+            return ServiceResult<bool>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _unitOfWork.Repository<Listing>()
+            .GetByIdAsync(request.ListingId, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<bool>.Failure(_localizer["Listings.NotFound"]);
+
+        await _unitOfWork.Repository<ListingView>().AddAsync(new ListingView
+        {
+            ListingId = request.ListingId,
+            UserId = request.UserId,
+            IpAddress = request.IpAddress,
+            UserAgent = request.UserAgent,
+            ViewedAt = DateTime.UtcNow
+        }, cancellationToken);
+
+        listing.ViewCount++;
+        _unitOfWork.Repository<Listing>().Update(listing);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<bool>.Success(true, _localizer["Listings.ViewTracked"]);
+    }
+
+    public async Task<ServiceResult<ListingMutationResultDto>> CreateAsync(
+        CreateListingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var validationErrors = ValidateCreateRequest(request);
+        if (validationErrors.Count > 0)
+            return ServiceResult<ListingMutationResultDto>.Failure(validationErrors);
+
+        if (request.SellerProfileId.HasValue &&
+            !await SellerExistsAsync(request.SellerProfileId.Value, cancellationToken))
+        {
+            return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.SellerNotFound"]);
+        }
+
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var slug = await _slugService.GenerateUniqueSlugAsync(
+                string.IsNullOrWhiteSpace(request.Slug) ? request.Title : request.Slug,
+                cancellationToken: cancellationToken);
+
+            var listing = request.ToEntity(slug);
+
+            await _unitOfWork.Repository<Listing>().AddAsync(listing, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await _unitOfWork.Repository<ListingContact>().AddAsync(
+                request.Contact.ToContactEntity(listing.Id),
+                cancellationToken);
+
+            var images = NormalizeImages(request.Images)
+                .Select(image => image.ToImageEntity(listing.Id))
+                .ToList();
+
+            if (images.Count > 0)
+                await _unitOfWork.Repository<ListingImage>().AddRangeAsync(images, cancellationToken);
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            return ServiceResult<ListingMutationResultDto>.Success(
+                listing.ToMutationResultDto(),
+                _localizer["Listings.Created"]);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.CreateFailed"]);
+        }
+    }
+
+    public async Task<ServiceResult<ListingMutationResultDto>> UpdateAsync(
+        int id,
+        UpdateListingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null)
+            return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Common.ValidationFailed"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(id, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.NotFound"]);
+
+        if (!IsOwner(listing, request.UserId))
+            return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.InvalidOwner"]);
+
+        var validationErrors = ValidateUpdateRequest(request);
+        if (validationErrors.Count > 0)
+            return ServiceResult<ListingMutationResultDto>.Failure(validationErrors);
+
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var slug = await _slugService.GenerateUniqueSlugAsync(
+                string.IsNullOrWhiteSpace(request.Slug) ? request.Title : request.Slug,
+                id,
+                cancellationToken);
+
+            listing.ApplyUpdate(request, slug);
+            _unitOfWork.Repository<Listing>().Update(listing);
+
+            if (listing.Contact is null)
+            {
+                await _unitOfWork.Repository<ListingContact>().AddAsync(
+                    request.Contact.ToContactEntity(listing.Id),
+                    cancellationToken);
+            }
+            else
+            {
+                ApplyContactUpdate(listing.Contact, request.Contact);
+                _unitOfWork.Repository<ListingContact>().Update(listing.Contact);
+            }
+
+            if (listing.Images.Count > 0)
+                _unitOfWork.Repository<ListingImage>().RemoveRange(listing.Images);
+
+            var images = NormalizeImages(request.Images)
+                .Select(image => image.ToImageEntity(listing.Id))
+                .ToList();
+
+            if (images.Count > 0)
+                await _unitOfWork.Repository<ListingImage>().AddRangeAsync(images, cancellationToken);
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            return ServiceResult<ListingMutationResultDto>.Success(
+                listing.ToMutationResultDto(),
+                _localizer["Listings.Updated"]);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.UpdateFailed"]);
+        }
+    }
+
+    public async Task<ServiceResult<bool>> DeleteAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await _listingRepository.GetDetailByIdAsync(id, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<bool>.Failure(_localizer["Listings.NotFound"]);
+
+        if (!IsOwner(listing, userId))
+            return ServiceResult<bool>.Failure(_localizer["Listings.InvalidOwner"]);
+
+        try
+        {
+            _unitOfWork.Repository<Listing>().Remove(listing);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult<bool>.Success(true, _localizer["Listings.Deleted"]);
+        }
+        catch
+        {
+            return ServiceResult<bool>.Failure(_localizer["Listings.DeleteFailed"]);
+        }
+    }
+
+    public async Task<ServiceResult<ListingSearchResponse>> SearchAsync(
+        ListingSearchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        request ??= new ListingSearchRequest();
+
+        if (request.MinPrice.HasValue &&
+            request.MaxPrice.HasValue &&
+            request.MinPrice.Value > request.MaxPrice.Value)
+        {
+            return ServiceResult<ListingSearchResponse>.Failure(_localizer["Listings.InvalidSearch"]);
+        }
+
+        NormalizeSearchRequest(request);
+
+        var searchResult = await _listingRepository.SearchAsync(
+            request.ToSearchQuery(),
+            cancellationToken);
+
+        var response = searchResult.ToSearchResponse();
+        await EnrichSellerSummariesAsync(response.Items, searchResult.Items, cancellationToken);
+
+        return ServiceResult<ListingSearchResponse>.Success(
+            response,
+            _localizer["Listings.SearchCompleted"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetLatestAsync(
+        int take = 12,
+        CancellationToken cancellationToken = default)
+    {
+        var listings = await _listingRepository.GetLatestActiveListingsAsync(
+            NormalizeTake(take),
+            cancellationToken);
+
+        var cards = listings.Select(listing => listing.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(
+            cards,
+            _localizer["Listings.LatestLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetFeaturedAsync(
+        int take = 12,
+        CancellationToken cancellationToken = default)
+    {
+        var listings = await _listingRepository.GetFeaturedListingsAsync(
+            NormalizeTake(take),
+            cancellationToken);
+
+        var cards = listings.Select(listing => listing.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(
+            cards,
+            _localizer["Listings.FeaturedLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetVipAsync(
+        int take = 12,
+        CancellationToken cancellationToken = default)
+    {
+        var listings = await _listingRepository.GetVipListingsAsync(
+            NormalizeTake(take),
+            cancellationToken);
+
+        var cards = listings.Select(listing => listing.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(
+            cards,
+            _localizer["Listings.VipLoaded"]);
+    }
+
+    public async Task<ServiceResult<ListingDetailDto>> GetDetailAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await _listingRepository.GetDetailByIdAsync(id, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var detail = listing.ToDetailDto();
+        await EnrichSellerSummaryAsync(detail, listing.SellerProfileId, cancellationToken);
+
+        return ServiceResult<ListingDetailDto>.Success(
+            detail,
+            _localizer["Listings.DetailLoaded"]);
+    }
+
+    public async Task<ServiceResult<ListingDetailDto>> GetDetailBySlugAsync(
+        string slug,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _listingRepository.GetBySlugAsync(slug.Trim(), cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var detail = listing.ToDetailDto();
+        await EnrichSellerSummaryAsync(detail, listing.SellerProfileId, cancellationToken);
+
+        return ServiceResult<ListingDetailDto>.Success(
+            detail,
+            _localizer["Listings.DetailLoaded"]);
+    }
+
+    private static int NormalizeTake(int take)
+    {
+        if (take < 1)
+            return 12;
+
+        return take > 50 ? 50 : take;
+    }
+
+    private static int NormalizeFavoritesTake(int take)
+    {
+        if (take < 1)
+            return 20;
+
+        return take > 50 ? 50 : take;
+    }
+
+    private static int NormalizeUserListingsTake(int take)
+    {
+        if (take < 1)
+            return 20;
+
+        return take > 100 ? 100 : take;
+    }
+
+    private static FavoriteStatusDto CreateFavoriteStatus(int listingId, int userId, bool isFavorite)
+    {
+        return new FavoriteStatusDto
+        {
+            ListingId = listingId,
+            UserId = userId,
+            IsFavorite = isFavorite
+        };
+    }
+
+    private static bool IsAllowedStatusTransition(ListingStatus oldStatus, ListingStatus newStatus)
+    {
+        if (oldStatus == newStatus)
+            return true;
+
+        return oldStatus switch
+        {
+            ListingStatus.Draft => newStatus is ListingStatus.PendingApproval or ListingStatus.Deleted,
+            ListingStatus.PendingApproval => newStatus is ListingStatus.Draft or ListingStatus.Deleted,
+            ListingStatus.Approved => newStatus is ListingStatus.Expired or ListingStatus.Deleted,
+            ListingStatus.Expired => newStatus is ListingStatus.PendingApproval or ListingStatus.Deleted,
+            _ => false
+        };
+    }
+
+    private static bool RequiresStatusReason(ListingStatus status)
+    {
+        return status is ListingStatus.Rejected or ListingStatus.Blocked or ListingStatus.Deleted;
+    }
+
+    private static void NormalizeSearchRequest(ListingSearchRequest request)
+    {
+        if (request.Page < 1)
+            request.Page = 1;
+
+        if (request.PageSize < 1)
+            request.PageSize = 20;
+
+        if (request.PageSize > 100)
+            request.PageSize = 100;
+    }
+
+    private List<string> ValidateCreateRequest(CreateListingRequest? request)
+    {
+        if (request is null)
+            return new List<string> { _localizer["Listings.CreateFailed"] };
+
+        var errors = ValidateCommonRequest(
+            request.Title,
+            request.PartName,
+            request.Price,
+            request.CurrencyId,
+            request.PartCategoryId,
+            request.CityId,
+            request.Contact);
+
+        if (request.UserId <= 0)
+            errors.Add(_localizer["Listings.InvalidOwner"]);
+
+        return errors;
+    }
+
+    private List<string> ValidateUpdateRequest(UpdateListingRequest? request)
+    {
+        if (request is null)
+            return new List<string> { _localizer["Listings.UpdateFailed"] };
+
+        var errors = ValidateCommonRequest(
+            request.Title,
+            request.PartName,
+            request.Price,
+            request.CurrencyId,
+            request.PartCategoryId,
+            request.CityId,
+            request.Contact);
+
+        if (request.UserId <= 0)
+            errors.Add(_localizer["Listings.InvalidOwner"]);
+
+        return errors;
+    }
+
+    private List<string> ValidateCommonRequest(
+        string? title,
+        string? partName,
+        decimal? price,
+        int? currencyId,
+        int partCategoryId,
+        int cityId,
+        ListingContactInputDto? contact)
+    {
+        var errors = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(title))
+            errors.Add(_localizer["Listings.TitleRequired"]);
+
+        if (string.IsNullOrWhiteSpace(partName))
+            errors.Add(_localizer["Listings.PartNameRequired"]);
+
+        if (!price.HasValue || price.Value < 0 || !currencyId.HasValue || currencyId.Value <= 0)
+            errors.Add(_localizer["Listings.PriceInvalid"]);
+
+        if (cityId <= 0)
+            errors.Add(_localizer["Listings.CityRequired"]);
+
+        if (partCategoryId <= 0)
+            errors.Add(_localizer["Listings.CategoryRequired"]);
+
+        if (!HasContactInformation(contact))
+            errors.Add(_localizer["Listings.ContactRequired"]);
+
+        return errors;
+    }
+
+    private static bool HasContactInformation(ListingContactInputDto? contact)
+    {
+        return contact is not null &&
+            (!string.IsNullOrWhiteSpace(contact.PhoneNumber) ||
+                !string.IsNullOrWhiteSpace(contact.WhatsAppNumber) ||
+                !string.IsNullOrWhiteSpace(contact.Email));
+    }
+
+    private async Task<bool> SellerExistsAsync(int sellerProfileId, CancellationToken cancellationToken)
+    {
+        return await _sellerRepository.GetQueryable()
+            .AnyAsync(seller => seller.Id == sellerProfileId, cancellationToken);
+    }
+
+    private static bool IsOwner(Listing listing, int userId)
+    {
+        return userId > 0 && listing.OwnerUserId == userId;
+    }
+
+    private static List<ListingImageInputDto> NormalizeImages(IEnumerable<ListingImageInputDto> images)
+    {
+        var normalizedImages = images
+            .Where(image => !string.IsNullOrWhiteSpace(image.ImageUrl))
+            .OrderBy(image => image.DisplayOrder)
+            .ToList();
+
+        if (normalizedImages.Count == 0)
+            return normalizedImages;
+
+        var mainImageAssigned = false;
+
+        foreach (var image in normalizedImages)
+        {
+            if (!mainImageAssigned && image.IsMain)
+            {
+                mainImageAssigned = true;
+                continue;
+            }
+
+            image.IsMain = false;
+        }
+
+        if (!mainImageAssigned)
+            normalizedImages[0].IsMain = true;
+
+        return normalizedImages;
+    }
+
+    private static void ApplyContactUpdate(ListingContact contact, ListingContactInputDto input)
+    {
+        contact.ContactName = input.ContactName?.Trim() ?? string.Empty;
+        contact.PhoneNumber = input.PhoneNumber?.Trim() ?? string.Empty;
+        contact.WhatsAppNumber = input.WhatsAppNumber?.Trim();
+        contact.Email = input.Email?.Trim();
+        contact.ShowPhoneNumber = input.ShowPhone;
+        contact.AllowWhatsApp = input.ShowWhatsApp;
+    }
+
+    private async Task EnrichSellerSummariesAsync(
+        IReadOnlyList<ListingCardDto> cards,
+        IReadOnlyList<Listing> listings,
+        CancellationToken cancellationToken)
+    {
+        var sellerProfileIds = listings
+            .Select(listing => listing.SellerProfileId)
+            .Where(sellerProfileId => sellerProfileId.HasValue)
+            .Select(sellerProfileId => sellerProfileId!.Value)
+            .Distinct()
+            .ToList();
+
+        if (sellerProfileIds.Count == 0)
+            return;
+
+        var sellers = await _sellerRepository.GetQueryable()
+            .Where(seller => sellerProfileIds.Contains(seller.Id))
+            .ToDictionaryAsync(seller => seller.Id, cancellationToken);
+
+        for (var index = 0; index < cards.Count && index < listings.Count; index++)
+        {
+            var sellerProfileId = listings[index].SellerProfileId;
+
+            if (!sellerProfileId.HasValue ||
+                !sellers.TryGetValue(sellerProfileId.Value, out var seller))
+            {
+                continue;
+            }
+
+            var summary = cards[index].Seller ??= new ListingSellerSummaryDto();
+            ApplySellerSummary(summary, seller);
+        }
+    }
+
+    private async Task EnrichSellerSummaryAsync(
+        ListingDetailDto detail,
+        int? sellerProfileId,
+        CancellationToken cancellationToken)
+    {
+        if (!sellerProfileId.HasValue)
+            return;
+
+        var seller = await _sellerRepository.GetQueryable()
+            .FirstOrDefaultAsync(sellerProfile => sellerProfile.Id == sellerProfileId.Value, cancellationToken);
+
+        if (seller is null)
+            return;
+
+        var summary = detail.Seller ??= new ListingSellerSummaryDto();
+        ApplySellerSummary(summary, seller);
+    }
+
+    private static void ApplySellerSummary(ListingSellerSummaryDto summary, SellerProfile seller)
+    {
+        summary.SellerProfileId = seller.Id;
+        summary.SellerName = seller.Name;
+        summary.SellerSlug = seller.Slug;
+        summary.SellerLogoUrl = seller.LogoUrl;
+        summary.SellerTypeName = seller.SellerProfileType?.Name;
+        summary.IsVerified = seller.IsVerified;
+    }
+}
