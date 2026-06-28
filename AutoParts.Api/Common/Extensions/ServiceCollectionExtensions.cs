@@ -120,19 +120,32 @@ public static class ServiceCollectionExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                var httpContext = context.HttpContext;
+                var correlationId = httpContext.Items["CorrelationId"]?.ToString();
+
+                httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await httpContext.Response.WriteAsJsonAsync(
+                    new ApiErrorResponse
+                    {
+                        Message = "Too many requests. Please try again later.",
+                        ErrorCode = "rate_limit_exceeded",
+                        TraceId = httpContext.TraceIdentifier,
+                        CorrelationId = correlationId
+                    },
+                    cancellationToken);
+            };
+
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                var partitionKey = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var category = GetRateLimitCategory(context.Request);
+                var partitionKey = $"{category}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+                var limiterOptions = GetRateLimiterOptions(category);
 
                 return RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey,
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 100,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-                    });
+                    _ => limiterOptions);
             });
         });
 
@@ -219,5 +232,73 @@ public static class ServiceCollectionExtensions
             Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
             Environments.Development,
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetRateLimitCategory(HttpRequest request)
+    {
+        var path = request.Path;
+        var method = request.Method;
+
+        if (path.StartsWithSegments("/api/auth/login") ||
+            path.StartsWithSegments("/api/auth/register") ||
+            path.StartsWithSegments("/api/auth/refresh"))
+        {
+            return "auth";
+        }
+
+        if (path.StartsWithSegments("/api/uploads") ||
+            path.StartsWithSegments("/api/admin/uploads"))
+        {
+            return "upload";
+        }
+
+        if (path.StartsWithSegments("/hubs/messaging/negotiate") ||
+            path.StartsWithSegments("/api/messaging/messages") ||
+            path.StartsWithSegments("/api/messaging/conversations/listing"))
+        {
+            return "messaging";
+        }
+
+        if (path.StartsWithSegments("/api/admin") &&
+            !HttpMethods.IsGet(method) &&
+            !HttpMethods.IsHead(method) &&
+            !HttpMethods.IsOptions(method))
+        {
+            return "admin";
+        }
+
+        if ((path.StartsWithSegments("/api/part-requests") ||
+             path.StartsWithSegments("/api/seller-offers") ||
+             path.StartsWithSegments("/api/payments/transactions") ||
+             path.StartsWithSegments("/api/monetization")) &&
+            !HttpMethods.IsGet(method) &&
+            !HttpMethods.IsHead(method) &&
+            !HttpMethods.IsOptions(method))
+        {
+            return "write";
+        }
+
+        return "default";
+    }
+
+    private static FixedWindowRateLimiterOptions GetRateLimiterOptions(string category)
+    {
+        var permitLimit = category switch
+        {
+            "auth" => 10,
+            "upload" => 20,
+            "messaging" => 60,
+            "admin" => 60,
+            "write" => 80,
+            _ => 300
+        };
+
+        return new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = permitLimit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        };
     }
 }

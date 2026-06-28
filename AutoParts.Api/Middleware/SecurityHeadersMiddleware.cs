@@ -19,6 +19,9 @@ public class SecurityHeadersMiddleware
             headers.TryAdd("X-Frame-Options", "DENY");
             headers.TryAdd("Referrer-Policy", "no-referrer");
             headers.TryAdd("X-XSS-Protection", "0");
+            headers.TryAdd(
+                "Permissions-Policy",
+                "accelerometer=(), autoplay=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()");
 
             return Task.CompletedTask;
         });

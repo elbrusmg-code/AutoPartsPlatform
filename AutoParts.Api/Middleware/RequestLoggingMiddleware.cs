@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace AutoParts.Api.Middleware;
 
@@ -29,12 +31,24 @@ public class RequestLoggingMiddleware
             stopwatch.Stop();
 
             _logger.LogInformation(
-                "HTTP {Method} {Path} responded {StatusCode} in {ElapsedMilliseconds} ms. CorrelationId: {CorrelationId}",
+                "HTTP {Method} {Path} responded {StatusCode} in {ElapsedMilliseconds} ms. CorrelationId: {CorrelationId}. UserId: {UserId}. RemoteIp: {RemoteIp}",
                 context.Request.Method,
                 context.Request.Path,
                 context.Response.StatusCode,
                 stopwatch.ElapsedMilliseconds,
-                correlationId);
+                correlationId,
+                GetUserId(context),
+                context.Connection.RemoteIpAddress?.ToString());
         }
+    }
+
+    private static string? GetUserId(HttpContext context)
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+            return null;
+
+        return context.User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+            context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ??
+            context.User.FindFirstValue("sub");
     }
 }
