@@ -1,4 +1,6 @@
 using AutoParts.Api.Common.Extensions;
+using AutoParts.Api.Hubs;
+using AutoParts.Api.Services.Bootstrap;
 using AutoParts.Business.DependencyInjection;
 using AutoParts.Data.Extensions;
 using AutoParts.Data.Seed;
@@ -21,8 +23,21 @@ if (app.Environment.IsDevelopment() &&
     await seeder.SeedAsync();
 }
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var adminBootstrap = scope.ServiceProvider.GetRequiredService<IAdminBootstrapService>();
+    await adminBootstrap.BootstrapAsync();
+}
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var demoSeed = scope.ServiceProvider.GetRequiredService<IDemoSeedService>();
+    await demoSeed.SeedAsync();
+}
+
 app.UseApiFoundation();
 
+app.MapHub<MessagingHub>("/hubs/messaging");
 app.MapControllers();
 
 app.Run();

@@ -1,4 +1,5 @@
 using AutoParts.Api.Common.Extensions;
+using AutoParts.Api.Services.Realtime;
 using AutoParts.Business.Features.Messaging.Dtos;
 using AutoParts.Business.Features.Messaging.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -12,10 +13,17 @@ namespace AutoParts.Api.Controllers;
 public class MessagingController : ControllerBase
 {
     private readonly IMessagingService _messagingService;
+    private readonly IRealtimeMessagingNotifier _realtimeNotifier;
+    private readonly ILogger<MessagingController> _logger;
 
-    public MessagingController(IMessagingService messagingService)
+    public MessagingController(
+        IMessagingService messagingService,
+        IRealtimeMessagingNotifier realtimeNotifier,
+        ILogger<MessagingController> logger)
     {
         _messagingService = messagingService;
+        _realtimeNotifier = realtimeNotifier;
+        _logger = logger;
     }
 
     [HttpGet("conversations")]
@@ -121,6 +129,9 @@ public class MessagingController : ControllerBase
             request,
             cancellationToken);
 
+        if (result.Succeeded && result.Data is not null)
+            await NotifyMessageSentAsync(result.Data, userId.Value, cancellationToken);
+
         return result.ToActionResult(this);
     }
 
@@ -146,6 +157,9 @@ public class MessagingController : ControllerBase
             request,
             cancellationToken);
 
+        if (result.Succeeded)
+            await NotifyConversationReadAsync(conversationId, userId.Value, cancellationToken);
+
         return result.ToActionResult(this);
     }
 
@@ -164,5 +178,101 @@ public class MessagingController : ControllerBase
             cancellationToken);
 
         return result.ToActionResult(this);
+    }
+
+    private async Task NotifyMessageSentAsync(
+        MessageDto message,
+        int senderUserId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var receiverUserId = await ResolveReceiverUserIdAsync(
+                message.ConversationId,
+                senderUserId,
+                cancellationToken);
+
+            await _realtimeNotifier.NotifyMessageSentAsync(
+                message.ConversationId,
+                senderUserId,
+                receiverUserId,
+                message,
+                cancellationToken);
+
+            if (receiverUserId.HasValue)
+            {
+                var unreadCountResult = await _messagingService.GetUnreadCountAsync(
+                    receiverUserId.Value,
+                    cancellationToken);
+
+                if (unreadCountResult.Succeeded && unreadCountResult.Data is not null)
+                {
+                    await _realtimeNotifier.NotifyUnreadCountChangedAsync(
+                        receiverUserId.Value,
+                        unreadCountResult.Data.Count,
+                        cancellationToken);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Realtime notification failed after sending message {MessageId}.",
+                message.Id);
+        }
+    }
+
+    private async Task NotifyConversationReadAsync(
+        int conversationId,
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _realtimeNotifier.NotifyConversationReadAsync(
+                conversationId,
+                userId,
+                cancellationToken);
+
+            var unreadCountResult = await _messagingService.GetUnreadCountAsync(
+                userId,
+                cancellationToken);
+
+            if (unreadCountResult.Succeeded && unreadCountResult.Data is not null)
+            {
+                await _realtimeNotifier.NotifyUnreadCountChangedAsync(
+                    userId,
+                    unreadCountResult.Data.Count,
+                    cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Realtime notification failed after marking conversation {ConversationId} as read.",
+                conversationId);
+        }
+    }
+
+    private async Task<int?> ResolveReceiverUserIdAsync(
+        int conversationId,
+        int senderUserId,
+        CancellationToken cancellationToken)
+    {
+        var conversationResult = await _messagingService.GetConversationDetailAsync(
+            conversationId,
+            senderUserId,
+            cancellationToken);
+
+        if (!conversationResult.Succeeded || conversationResult.Data is null)
+            return null;
+
+        var receiverUserId = conversationResult.Data.Participants
+            .Select(participant => participant.UserId)
+            .FirstOrDefault(participantUserId => participantUserId != senderUserId);
+
+        return receiverUserId > 0 ? receiverUserId : null;
     }
 }

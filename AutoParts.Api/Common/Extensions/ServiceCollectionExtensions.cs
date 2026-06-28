@@ -6,6 +6,8 @@ using AutoParts.Api.Common.Models;
 using AutoParts.Api.Common.Options;
 using AutoParts.Api.Common.Services;
 using AutoParts.Api.Common.Storage;
+using AutoParts.Api.Services.Bootstrap;
+using AutoParts.Api.Services.Realtime;
 using AutoParts.Api.Services.Storage;
 using AutoParts.Business.Common.Interfaces;
 using AutoParts.Business.Common.Storage;
@@ -54,10 +56,15 @@ public static class ServiceCollectionExtensions
         services.Configure<CorsOptions>(configuration.GetSection("Cors"));
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
         services.Configure<FileStorageOptions>(configuration.GetSection("FileStorage"));
+        services.Configure<AdminBootstrapOptions>(configuration.GetSection("AdminBootstrap"));
+        services.Configure<DemoSeedOptions>(configuration.GetSection("DemoSeed"));
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IImageOptimizationService, ImageOptimizationService>();
+        services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
+        services.AddScoped<IDemoSeedService, DemoSeedService>();
+        services.AddScoped<IRealtimeMessagingNotifier, SignalRRealtimeMessagingNotifier>();
 
         var storageProvider = configuration["FileStorage:Provider"];
         if (string.Equals(storageProvider, "S3", StringComparison.OrdinalIgnoreCase) ||
@@ -102,6 +109,7 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddOpenApi();
+        services.AddSignalR();
 
         services.AddResponseCompression(options =>
         {
@@ -174,6 +182,23 @@ public static class ServiceCollectionExtensions
                     ValidAudience = jwtOptions.Audience,
                     IssuerSigningKey = signingKey,
                     ClockSkew = TimeSpan.FromSeconds(30)
+                };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+
+                        if (!string.IsNullOrEmpty(accessToken) &&
+                            path.StartsWithSegments("/hubs/messaging"))
+                        {
+                            context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    }
                 };
             });
 
