@@ -57,7 +57,18 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
-        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<IImageOptimizationService, ImageOptimizationService>();
+
+        var storageProvider = configuration["FileStorage:Provider"];
+        if (string.Equals(storageProvider, "S3", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(storageProvider, "R2", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IFileStorageService, S3FileStorageService>();
+        }
+        else
+        {
+            services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        }
 
         AddJwtAuthentication(services, configuration);
 

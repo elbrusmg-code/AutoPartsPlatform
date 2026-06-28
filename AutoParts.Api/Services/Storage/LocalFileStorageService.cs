@@ -8,43 +8,22 @@ namespace AutoParts.Api.Services.Storage;
 
 public class LocalFileStorageService : IFileStorageService
 {
-    private static readonly HashSet<string> AllowedScopes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "listing-images",
-        "seller-logos",
-        "seller-covers",
-        "part-request-images",
-        "message-attachments",
-        "admin-content"
-    };
-
-    private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif"
-    };
-
-    private static readonly HashSet<string> AllowedMessageAttachmentContentTypes =
-        new(AllowedImageContentTypes, StringComparer.OrdinalIgnoreCase)
-        {
-            "application/pdf"
-        };
-
     private readonly FileStorageOptions _options;
     private readonly IWebHostEnvironment _environment;
+    private readonly IImageOptimizationService _imageOptimizationService;
     private readonly IBusinessLocalizer _localizer;
     private readonly ILogger<LocalFileStorageService> _logger;
 
     public LocalFileStorageService(
         IOptions<FileStorageOptions> options,
         IWebHostEnvironment environment,
+        IImageOptimizationService imageOptimizationService,
         IBusinessLocalizer localizer,
         ILogger<LocalFileStorageService> logger)
     {
         _options = options.Value;
         _environment = environment;
+        _imageOptimizationService = imageOptimizationService;
         _localizer = localizer;
         _logger = logger;
     }
@@ -53,14 +32,18 @@ public class LocalFileStorageService : IFileStorageService
         FileUploadRequest request,
         CancellationToken cancellationToken = default)
     {
-        var validationError = ValidateRequest(request);
-        if (validationError is not null)
-            return ServiceResult<FileUploadResultDto>.Failure(validationError);
+        var validation = await ValidateRequestAsync(request, cancellationToken);
+        if (!validation.Succeeded)
+            return ServiceResult<FileUploadResultDto>.Failure(validation.Error!);
 
         try
         {
+            var contentResult = await PrepareContentAsync(request, validation.Upload, cancellationToken);
+            if (!contentResult.Succeeded)
+                return ServiceResult<FileUploadResultDto>.Failure(contentResult.Errors);
+
             return ServiceResult<FileUploadResultDto>.Success(
-                await SaveAsync(request, cancellationToken),
+                await SaveAsync(request, validation.Upload, contentResult.Data!, cancellationToken),
                 _localizer["Files.Uploaded"]);
         }
         catch (Exception exception)
@@ -74,22 +57,38 @@ public class LocalFileStorageService : IFileStorageService
         IReadOnlyCollection<FileUploadRequest> requests,
         CancellationToken cancellationToken = default)
     {
-        if (requests.Count == 0)
+        if (requests is null || requests.Count == 0)
             return ServiceResult<List<FileUploadResultDto>>.Failure(_localizer["Files.FileRequired"]);
 
-        foreach (var request in requests)
+        var requestList = requests.ToList();
+        var uploads = new List<ValidatedFileUpload>(requests.Count);
+        foreach (var request in requestList)
         {
-            var validationError = ValidateRequest(request);
-            if (validationError is not null)
-                return ServiceResult<List<FileUploadResultDto>>.Failure(validationError);
+            var validation = await ValidateRequestAsync(request, cancellationToken);
+            if (!validation.Succeeded)
+                return ServiceResult<List<FileUploadResultDto>>.Failure(validation.Error!);
+
+            uploads.Add(validation.Upload);
         }
 
         try
         {
-            var results = new List<FileUploadResultDto>();
-            foreach (var request in requests)
+            var results = new List<FileUploadResultDto>(requestList.Count);
+            for (var index = 0; index < requestList.Count; index++)
             {
-                results.Add(await SaveAsync(request, cancellationToken));
+                var contentResult = await PrepareContentAsync(
+                    requestList[index],
+                    uploads[index],
+                    cancellationToken);
+
+                if (!contentResult.Succeeded)
+                    return ServiceResult<List<FileUploadResultDto>>.Failure(contentResult.Errors);
+
+                results.Add(await SaveAsync(
+                    requestList[index],
+                    uploads[index],
+                    contentResult.Data!,
+                    cancellationToken));
             }
 
             return ServiceResult<List<FileUploadResultDto>>.Success(
@@ -103,43 +102,41 @@ public class LocalFileStorageService : IFileStorageService
         }
     }
 
-    private string? ValidateRequest(FileUploadRequest? request)
+    private Task<FileUploadValidationResult> ValidateRequestAsync(
+        FileUploadRequest? request,
+        CancellationToken cancellationToken)
     {
-        if (request is null ||
-            request.Content is null ||
-            request.Content == Stream.Null ||
-            request.SizeBytes <= 0)
+        return FileUploadValidationHelper.ValidateAsync(request, _options, _localizer, cancellationToken);
+    }
+
+    private Task<ServiceResult<ImageOptimizationResult>> PrepareContentAsync(
+        FileUploadRequest request,
+        ValidatedFileUpload upload,
+        CancellationToken cancellationToken)
+    {
+        if (_options.ImageOptimization.Enabled && upload.IsImage)
+            return _imageOptimizationService.OptimizeAsync(request, cancellationToken);
+
+        ResetPosition(request.Content);
+
+        return Task.FromResult(ServiceResult<ImageOptimizationResult>.Success(new ImageOptimizationResult
         {
-            return _localizer["Files.FileRequired"];
-        }
-
-        var scope = NormalizeScope(request.Scope);
-        if (!AllowedScopes.Contains(scope))
-            return _localizer["Files.InvalidScope"];
-
-        var contentType = NormalizeContentType(request.ContentType);
-        if (!IsAllowedContentType(scope, contentType))
-            return _localizer["Files.InvalidType"];
-
-        var maxSize = scope.Equals("message-attachments", StringComparison.OrdinalIgnoreCase)
-            ? _options.MaxFileSizeBytes
-            : _options.MaxImageSizeBytes;
-
-        return request.SizeBytes > maxSize
-            ? _localizer["Files.TooLarge"]
-            : null;
+            Content = request.Content,
+            ContentType = upload.ContentType,
+            Extension = upload.Extension,
+            SizeBytes = request.SizeBytes
+        }));
     }
 
     private async Task<FileUploadResultDto> SaveAsync(
         FileUploadRequest request,
+        ValidatedFileUpload upload,
+        ImageOptimizationResult content,
         CancellationToken cancellationToken)
     {
-        var scope = NormalizeScope(request.Scope);
-        var contentType = NormalizeContentType(request.ContentType);
-        var extension = GetExtension(contentType);
         var now = DateTime.UtcNow;
-        var fileName = $"{now:yyyyMMddHHmmss}_{Guid.NewGuid():N}{extension}";
-        var relativeDirectory = Path.Combine(scope, now.Year.ToString("0000"), now.Month.ToString("00"));
+        var fileName = FileUploadValidationHelper.GenerateSafeFileName(now, content.Extension);
+        var relativeDirectory = Path.Combine(upload.Scope, now.Year.ToString("0000"), now.Month.ToString("00"));
         var rootPath = ResolveRootPath();
         var targetDirectory = Path.Combine(rootPath, relativeDirectory);
 
@@ -154,12 +151,13 @@ public class LocalFileStorageService : IFileStorageService
             bufferSize: 81920,
             useAsync: true))
         {
-            await request.Content.CopyToAsync(output, cancellationToken);
+            ResetPosition(content.Content);
+            await content.Content.CopyToAsync(output, cancellationToken);
         }
 
         var publicUrl = CombinePublicPath(
             _options.PublicBasePath,
-            scope,
+            upload.Scope,
             now.Year.ToString("0000"),
             now.Month.ToString("00"),
             fileName);
@@ -169,9 +167,9 @@ public class LocalFileStorageService : IFileStorageService
             Url = publicUrl,
             FileName = fileName,
             OriginalFileName = Path.GetFileName(request.OriginalFileName),
-            ContentType = contentType,
-            SizeBytes = request.SizeBytes,
-            Scope = scope
+            ContentType = content.ContentType,
+            SizeBytes = content.SizeBytes,
+            Scope = upload.Scope
         };
     }
 
@@ -190,40 +188,6 @@ public class LocalFileStorageService : IFileStorageService
         return rootPath;
     }
 
-    private static string NormalizeScope(string? scope)
-    {
-        return string.IsNullOrWhiteSpace(scope)
-            ? string.Empty
-            : scope.Trim().ToLowerInvariant();
-    }
-
-    private static string NormalizeContentType(string? contentType)
-    {
-        return string.IsNullOrWhiteSpace(contentType)
-            ? string.Empty
-            : contentType.Split(';', StringSplitOptions.RemoveEmptyEntries)[0].Trim().ToLowerInvariant();
-    }
-
-    private static bool IsAllowedContentType(string scope, string contentType)
-    {
-        return scope.Equals("message-attachments", StringComparison.OrdinalIgnoreCase)
-            ? AllowedMessageAttachmentContentTypes.Contains(contentType)
-            : AllowedImageContentTypes.Contains(contentType);
-    }
-
-    private static string GetExtension(string contentType)
-    {
-        return contentType switch
-        {
-            "image/jpeg" => ".jpg",
-            "image/png" => ".png",
-            "image/webp" => ".webp",
-            "image/gif" => ".gif",
-            "application/pdf" => ".pdf",
-            _ => throw new InvalidOperationException("Unsupported content type.")
-        };
-    }
-
     private static string CombinePublicPath(params string[] parts)
     {
         return "/" + string.Join(
@@ -231,5 +195,11 @@ public class LocalFileStorageService : IFileStorageService
             parts
                 .Where(part => !string.IsNullOrWhiteSpace(part))
                 .Select(part => part.Trim('/')));
+    }
+
+    private static void ResetPosition(Stream stream)
+    {
+        if (stream.CanSeek)
+            stream.Position = 0;
     }
 }

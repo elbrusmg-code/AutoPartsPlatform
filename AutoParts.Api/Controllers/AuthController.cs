@@ -56,7 +56,11 @@ public class AuthController : ControllerBase
         CancellationToken cancellationToken)
     {
         request ??= new LogoutRequest();
-        request.UserId = GetCurrentUserId() ?? request.UserId;
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+            return Unauthorized();
+
+        request.UserId = userId.Value;
 
         var result = await _authService.LogoutAsync(request, cancellationToken);
         return result.ToActionResult(this);

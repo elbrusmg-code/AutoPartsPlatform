@@ -336,6 +336,7 @@ public class MonetizationService : IMonetizationService
 
     public async Task<ServiceResult<PaymentTransactionDto>> GetPaymentTransactionAsync(
         string transactionNumber,
+        int? userId = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(transactionNumber))
@@ -346,6 +347,9 @@ public class MonetizationService : IMonetizationService
             cancellationToken);
 
         if (transaction is null)
+            return ServiceResult<PaymentTransactionDto>.Failure(_localizer["PaymentTransactions.NotFound"]);
+
+        if (userId.HasValue && transaction.UserId != userId.Value)
             return ServiceResult<PaymentTransactionDto>.Failure(_localizer["PaymentTransactions.NotFound"]);
 
         var dto = transaction.ToDto();

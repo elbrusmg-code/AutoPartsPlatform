@@ -573,6 +573,18 @@
   <data name="Files.UploadFailed" xml:space="preserve">
     <value>File upload failed.</value>
   </data>
+  <data name="Files.InvalidContent" xml:space="preserve">
+    <value>File content is not valid.</value>
+  </data>
+  <data name="Files.InvalidImageContent" xml:space="preserve">
+    <value>Image file content is not valid.</value>
+  </data>
+  <data name="Files.InvalidPdfContent" xml:space="preserve">
+    <value>PDF file content is not valid.</value>
+  </data>
+  <data name="Files.ImageOptimizationFailed" xml:space="preserve">
+    <value>Image optimization failed.</value>
+  </data>
   <data name="Localization.TranslationsLoaded" xml:space="preserve">
     <value>Translations loaded successfully.</value>
   </data>

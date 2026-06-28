@@ -48,8 +48,13 @@ public class PaymentsController : ControllerBase
         string transactionNumber,
         CancellationToken cancellationToken)
     {
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized();
+
         var result = await _monetizationService.GetPaymentTransactionAsync(
             transactionNumber,
+            userId.Value,
             cancellationToken);
 
         return result.ToActionResult(this);

@@ -573,6 +573,18 @@
   <data name="Files.UploadFailed" xml:space="preserve">
     <value>ÐžÑˆÐ¸Ð±ÐºÐ° Ð¿Ñ€Ð¸ Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐµ Ñ„Ð°Ð¹Ð»Ð°.</value>
   </data>
+  <data name="Files.InvalidContent" xml:space="preserve">
+    <value>Ð¡Ð¾Ð´ÐµÑ€Ð¶Ð¸Ð¼Ð¾Ðµ Ñ„Ð°Ð¹Ð»Ð° Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚Ð½Ð¾.</value>
+  </data>
+  <data name="Files.InvalidImageContent" xml:space="preserve">
+    <value>Ð¡Ð¾Ð´ÐµÑ€Ð¶Ð¸Ð¼Ð¾Ðµ Ð¸Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ñ Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚Ð½Ð¾.</value>
+  </data>
+  <data name="Files.InvalidPdfContent" xml:space="preserve">
+    <value>Ð¡Ð¾Ð´ÐµÑ€Ð¶Ð¸Ð¼Ð¾Ðµ PDF-Ñ„Ð°Ð¹Ð»Ð° Ð½ÐµÐºÐ¾Ñ€Ñ€ÐµÐºÑ‚Ð½Ð¾.</value>
+  </data>
+  <data name="Files.ImageOptimizationFailed" xml:space="preserve">
+    <value>ÐžÑˆÐ¸Ð±ÐºÐ° Ð¿Ñ€Ð¸ Ð¾Ð¿Ñ‚Ð¸Ð¼Ð¸Ð·Ð°Ñ†Ð¸Ð¸ Ð¸Ð·Ð¾Ð±Ñ€Ð°Ð¶ÐµÐ½Ð¸Ñ.</value>
+  </data>
   <data name="Localization.TranslationsLoaded" xml:space="preserve">
     <value>ÐŸÐµÑ€ÐµÐ²Ð¾Ð´Ñ‹ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
   </data>

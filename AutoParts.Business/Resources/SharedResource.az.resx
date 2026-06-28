@@ -573,6 +573,18 @@
   <data name="Files.UploadFailed" xml:space="preserve">
     <value>Fayl yÃ¼klÉ™nÉ™rkÉ™n xÉ™ta baÅŸ verdi.</value>
   </data>
+  <data name="Files.InvalidContent" xml:space="preserve">
+    <value>Fayl mÉ™zmunu dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Files.InvalidImageContent" xml:space="preserve">
+    <value>ÅžÉ™kil faylÄ±nÄ±n mÉ™zmunu dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Files.InvalidPdfContent" xml:space="preserve">
+    <value>PDF faylÄ±nÄ±n mÉ™zmunu dÃ¼zgÃ¼n deyil.</value>
+  </data>
+  <data name="Files.ImageOptimizationFailed" xml:space="preserve">
+    <value>ÅžÉ™kil optimizasiya edilÉ™rkÉ™n xÉ™ta baÅŸ verdi.</value>
+  </data>
   <data name="Localization.TranslationsLoaded" xml:space="preserve">
     <value>TÉ™rcÃ¼mÉ™lÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
   </data>

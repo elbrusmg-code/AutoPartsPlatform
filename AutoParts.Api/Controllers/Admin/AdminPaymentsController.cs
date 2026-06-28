@@ -57,7 +57,7 @@ public class AdminPaymentsController : ControllerBase
     {
         var result = await _monetizationService.GetPaymentTransactionAsync(
             transactionNumber,
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         return result.ToActionResult(this);
     }

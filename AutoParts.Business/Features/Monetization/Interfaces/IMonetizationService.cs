@@ -32,6 +32,7 @@ public interface IMonetizationService
 
     Task<ServiceResult<PaymentTransactionDto>> GetPaymentTransactionAsync(
         string transactionNumber,
+        int? userId = null,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<List<PaymentTransactionDto>>> GetLatestPaymentTransactionsAsync(
