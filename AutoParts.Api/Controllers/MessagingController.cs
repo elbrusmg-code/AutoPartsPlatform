@@ -2,6 +2,8 @@ using AutoParts.Api.Common.Extensions;
 using AutoParts.Api.Services.Realtime;
 using AutoParts.Business.Features.Messaging.Dtos;
 using AutoParts.Business.Features.Messaging.Interfaces;
+using AutoParts.Business.Features.Notifications.Dtos;
+using AutoParts.Business.Features.Notifications.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,16 +15,22 @@ namespace AutoParts.Api.Controllers;
 public class MessagingController : ControllerBase
 {
     private readonly IMessagingService _messagingService;
+    private readonly INotificationService _notificationService;
     private readonly IRealtimeMessagingNotifier _realtimeNotifier;
+    private readonly IRealtimeNotificationNotifier _notificationNotifier;
     private readonly ILogger<MessagingController> _logger;
 
     public MessagingController(
         IMessagingService messagingService,
+        INotificationService notificationService,
         IRealtimeMessagingNotifier realtimeNotifier,
+        IRealtimeNotificationNotifier notificationNotifier,
         ILogger<MessagingController> logger)
     {
         _messagingService = messagingService;
+        _notificationService = notificationService;
         _realtimeNotifier = realtimeNotifier;
+        _notificationNotifier = notificationNotifier;
         _logger = logger;
     }
 
@@ -201,6 +209,11 @@ public class MessagingController : ControllerBase
 
             if (receiverUserId.HasValue)
             {
+                await CreateMessageNotificationAsync(
+                    receiverUserId.Value,
+                    message,
+                    cancellationToken);
+
                 var unreadCountResult = await _messagingService.GetUnreadCountAsync(
                     receiverUserId.Value,
                     cancellationToken);
@@ -253,6 +266,49 @@ public class MessagingController : ControllerBase
                 ex,
                 "Realtime notification failed after marking conversation {ConversationId} as read.",
                 conversationId);
+        }
+    }
+
+    private async Task CreateMessageNotificationAsync(
+        int receiverUserId,
+        MessageDto message,
+        CancellationToken cancellationToken)
+    {
+        var notificationResult = await _notificationService.CreateAsync(
+            new CreateNotificationRequest
+            {
+                UserId = receiverUserId,
+                TypeCode = "message_received",
+                Title = "Yeni mesaj",
+                Message = string.IsNullOrWhiteSpace(message.Body)
+                    ? "Yeni mesaj aldınız."
+                    : message.Body.Length > 120
+                        ? $"{message.Body[..120]}..."
+                        : message.Body,
+                TargetType = "conversation",
+                TargetId = message.ConversationId,
+                Url = $"/messages/{message.ConversationId}"
+            },
+            cancellationToken);
+
+        if (!notificationResult.Succeeded || notificationResult.Data is null)
+            return;
+
+        await _notificationNotifier.NotifyNotificationCreatedAsync(
+            receiverUserId,
+            notificationResult.Data,
+            cancellationToken);
+
+        var countResult = await _notificationService.GetUnreadCountAsync(
+            receiverUserId,
+            cancellationToken);
+
+        if (countResult.Succeeded && countResult.Data is not null)
+        {
+            await _notificationNotifier.NotifyUnreadNotificationCountChangedAsync(
+                receiverUserId,
+                countResult.Data.UnreadCount,
+                cancellationToken);
         }
     }
 

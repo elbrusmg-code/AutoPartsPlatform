@@ -585,6 +585,24 @@
   <data name="Files.ImageOptimizationFailed" xml:space="preserve">
     <value>Image optimization failed.</value>
   </data>
+  <data name="Notifications.Created" xml:space="preserve">
+    <value>Notification created.</value>
+  </data>
+  <data name="Notifications.Loaded" xml:space="preserve">
+    <value>Notifications loaded successfully.</value>
+  </data>
+  <data name="Notifications.CountLoaded" xml:space="preserve">
+    <value>Unread notification count loaded.</value>
+  </data>
+  <data name="Notifications.MarkedRead" xml:space="preserve">
+    <value>Notification marked as read.</value>
+  </data>
+  <data name="Notifications.AllMarkedRead" xml:space="preserve">
+    <value>All notifications marked as read.</value>
+  </data>
+  <data name="Notifications.NotFound" xml:space="preserve">
+    <value>Notification was not found.</value>
+  </data>
   <data name="Localization.TranslationsLoaded" xml:space="preserve">
     <value>Translations loaded successfully.</value>
   </data>

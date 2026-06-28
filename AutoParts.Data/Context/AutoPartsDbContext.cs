@@ -5,6 +5,7 @@ using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
 using AutoParts.Core.Entities.Localization;
 using AutoParts.Core.Entities.Messaging;
+using AutoParts.Core.Entities.Notifications;
 using AutoParts.Core.Entities.Parts;
 using AutoParts.Core.Entities.Payments;
 using AutoParts.Core.Entities.Promotions;
@@ -91,6 +92,8 @@ public class AutoPartsDbContext : DbContext
 
     public DbSet<PaymentProvider> PaymentProviders { get; set; }
     public DbSet<PaymentTransaction> PaymentTransactions { get; set; }
+
+    public DbSet<UserNotification> UserNotifications { get; set; }
 
     public DbSet<AdminActionLog> AdminActionLogs { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }

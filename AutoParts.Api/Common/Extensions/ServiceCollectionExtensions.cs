@@ -65,6 +65,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
         services.AddScoped<IDemoSeedService, DemoSeedService>();
         services.AddScoped<IRealtimeMessagingNotifier, SignalRRealtimeMessagingNotifier>();
+        services.AddScoped<IRealtimeNotificationNotifier, SignalRRealtimeNotificationNotifier>();
 
         var storageProvider = configuration["FileStorage:Provider"];
         if (string.Equals(storageProvider, "S3", StringComparison.OrdinalIgnoreCase) ||

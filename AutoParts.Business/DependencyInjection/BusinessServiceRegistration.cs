@@ -15,6 +15,8 @@ using AutoParts.Business.Features.Messaging.Interfaces;
 using AutoParts.Business.Features.Messaging.Services;
 using AutoParts.Business.Features.Monetization.Interfaces;
 using AutoParts.Business.Features.Monetization.Services;
+using AutoParts.Business.Features.Notifications.Interfaces;
+using AutoParts.Business.Features.Notifications.Services;
 using AutoParts.Business.Features.PartRequests.Interfaces;
 using AutoParts.Business.Features.PartRequests.Services;
 using AutoParts.Business.Features.Sellers.Interfaces;
@@ -37,6 +39,7 @@ public static class BusinessServiceRegistration
         services.AddScoped<IPartRequestService, PartRequestService>();
         services.AddScoped<IMessagingService, MessagingService>();
         services.AddScoped<IMonetizationService, MonetizationService>();
+        services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();

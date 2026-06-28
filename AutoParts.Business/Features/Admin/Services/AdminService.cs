@@ -802,6 +802,7 @@ public class AdminService : IAdminService
             {
                 Id = listing.Id,
                 TargetType = nameof(Listing),
+                OwnerUserId = listing.OwnerUserId,
                 Status = listing.Status.ToString().ToLowerInvariant()
             },
             _localizer["Admin.ListingModerationUpdated"]);
@@ -916,6 +917,7 @@ public class AdminService : IAdminService
             {
                 Id = seller.Id,
                 TargetType = nameof(SellerProfile),
+                OwnerUserId = seller.OwnerUserId,
                 Status = seller.Status.ToString().ToLowerInvariant(),
                 ModerationStatus = seller.Status.ToString().ToLowerInvariant()
             },

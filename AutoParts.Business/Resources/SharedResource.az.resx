@@ -585,6 +585,24 @@
   <data name="Files.ImageOptimizationFailed" xml:space="preserve">
     <value>ÅžÉ™kil optimizasiya edilÉ™rkÉ™n xÉ™ta baÅŸ verdi.</value>
   </data>
+  <data name="Notifications.Created" xml:space="preserve">
+    <value>BildiriÅŸ yaradÄ±ldÄ±.</value>
+  </data>
+  <data name="Notifications.Loaded" xml:space="preserve">
+    <value>BildiriÅŸlÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Notifications.CountLoaded" xml:space="preserve">
+    <value>OxunmamÄ±ÅŸ bildiriÅŸ sayÄ± yÃ¼klÉ™ndi.</value>
+  </data>
+  <data name="Notifications.MarkedRead" xml:space="preserve">
+    <value>BildiriÅŸ oxunmuÅŸ kimi iÅŸarÉ™lÉ™ndi.</value>
+  </data>
+  <data name="Notifications.AllMarkedRead" xml:space="preserve">
+    <value>BÃ¼tÃ¼n bildiriÅŸlÉ™r oxunmuÅŸ kimi iÅŸarÉ™lÉ™ndi.</value>
+  </data>
+  <data name="Notifications.NotFound" xml:space="preserve">
+    <value>BildiriÅŸ tapÄ±lmadÄ±.</value>
+  </data>
   <data name="Localization.TranslationsLoaded" xml:space="preserve">
     <value>TÉ™rcÃ¼mÉ™lÉ™r uÄŸurla yÃ¼klÉ™ndi.</value>
   </data>
