@@ -1,0 +1,23 @@
+import { useMutation, useQuery } from "@tanstack/react-query"
+
+import { getCurrentAdmin, loginAdmin, logoutAdmin } from "./api"
+
+export function useLoginAdmin() {
+  return useMutation({
+    mutationFn: loginAdmin,
+  })
+}
+
+export function useCurrentAdmin(enabled: boolean) {
+  return useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: getCurrentAdmin,
+    enabled,
+  })
+}
+
+export function useLogoutAdmin() {
+  return useMutation({
+    mutationFn: logoutAdmin,
+  })
+}
