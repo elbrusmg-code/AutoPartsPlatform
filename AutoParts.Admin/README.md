@@ -62,6 +62,7 @@ Refresh-token automation is intentionally not implemented yet.
 - `/` redirects to `/admin/login`
 - `/admin/login`
 - `/admin`
+- `/admin/users`
 
 The admin shell includes navigation links for future sections:
 
@@ -75,7 +76,15 @@ The admin shell includes navigation links for future sections:
 - SEO
 - Logs
 
-Only the dashboard page is implemented in Stage 18A.
+Stage 18A implemented the admin shell and dashboard.
+
+Stage 18B implemented Admin Users:
+
+- latest users
+- search
+- detail sheet
+- role change
+- block/unblock
 
 ## Backend Integration
 

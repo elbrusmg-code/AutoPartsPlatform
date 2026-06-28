@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react"
 import { usePathname, useRouter } from "next/navigation"
+import { toast } from "sonner"
 
 import { AdminHeader } from "@/components/layout/admin-header"
 import { AdminSidebar } from "@/components/layout/admin-sidebar"
@@ -44,6 +45,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
     const role = currentAdminQuery.data.role ?? ""
     if (role !== "Admin" && role !== "SuperAdmin") {
+      toast.error("Bu səhifə üçün admin icazəsi tələb olunur.")
       clearAccessToken()
       setCurrentAdminSnapshot(null)
       router.replace("/admin/login")
