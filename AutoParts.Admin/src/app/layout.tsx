@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AutoParts Admin",
-  description: "AutoPartsPlatform idarəetmə paneli",
+  title: "AvtoHissə",
+  description: "AutoPartsPlatform marketplace və idarəetmə paneli",
 };
 
 export default function RootLayout({

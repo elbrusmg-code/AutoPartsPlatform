@@ -154,6 +154,31 @@ Stage 18I polished the admin UI:
 - shared format helpers handle invalid dates, invalid currencies, booleans, and text truncation
 - localization and SEO remain lookup-first screens because broad backend list endpoints are not available yet
 
+Stage 19A started the public frontend:
+
+- `/` public home page
+- public header/footer
+- latest listings section
+- featured/VIP section
+- latest sellers section
+- marketplace hero/search UI
+
+Stage 19B added public listings browsing:
+
+- `/listings`
+- listing search/results
+- filters
+- listing detail page
+- homepage search navigation
+
+Stage 19C added public sellers browsing:
+
+- `/sellers`
+- seller directory
+- seller detail page
+- seller cards link to detail
+- listing detail seller mini-card links to seller page where possible
+
 ## Backend Integration
 
 Current dashboard call:
@@ -166,7 +191,12 @@ SignalR package is installed for later realtime admin notifications and messagin
 
 ## Next Stages
 
+- Customer auth/dashboard
+- Favorites UI
+- Part request creation UI
+- Messaging UI
+- Seller dashboard
 - Localization and SEO list endpoints if the backend adds broad search/pagination
 - Notification bell integration
 - SignalR admin realtime updates
-- Customer/public frontend after admin panel foundations
+- Deployment
