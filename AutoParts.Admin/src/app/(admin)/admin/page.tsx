@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import {
   Activity,
   AlertCircle,
@@ -88,14 +89,14 @@ export default function AdminDashboardPage() {
             <CardDescription>Elan və satıcı statuslarının vəziyyəti.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <ModerationRow label="Gözləyən elanlar" value={summary?.moderation.pendingListings} />
-            <ModerationRow label="Təsdiqlənmiş elanlar" value={summary?.moderation.approvedListings} />
-            <ModerationRow label="Rədd edilmiş elanlar" value={summary?.moderation.rejectedListings} />
-            <ModerationRow label="Bloklanmış elanlar" value={summary?.moderation.blockedListings} />
-            <ModerationRow label="Gözləyən satıcılar" value={summary?.moderation.pendingSellers} />
-            <ModerationRow label="Təsdiqlənmiş satıcılar" value={summary?.moderation.approvedSellers} />
-            <ModerationRow label="Rədd edilmiş satıcılar" value={summary?.moderation.rejectedSellers} />
-            <ModerationRow label="Bloklanmış satıcılar" value={summary?.moderation.blockedSellers} />
+            <ModerationRow label="Gözləyən elanlar" value={summary?.moderation.pendingListings} href="/admin/listings" />
+            <ModerationRow label="Təsdiqlənmiş elanlar" value={summary?.moderation.approvedListings} href="/admin/listings" />
+            <ModerationRow label="Rədd edilmiş elanlar" value={summary?.moderation.rejectedListings} href="/admin/listings" />
+            <ModerationRow label="Bloklanmış elanlar" value={summary?.moderation.blockedListings} href="/admin/listings" />
+            <ModerationRow label="Gözləyən satıcılar" value={summary?.moderation.pendingSellers} href="/admin/sellers" />
+            <ModerationRow label="Təsdiqlənmiş satıcılar" value={summary?.moderation.approvedSellers} href="/admin/sellers" />
+            <ModerationRow label="Rədd edilmiş satıcılar" value={summary?.moderation.rejectedSellers} href="/admin/sellers" />
+            <ModerationRow label="Bloklanmış satıcılar" value={summary?.moderation.blockedSellers} href="/admin/sellers" />
           </CardContent>
         </Card>
 
@@ -118,10 +119,10 @@ export default function AdminDashboardPage() {
               <p className="text-sm text-slate-500">Ümumi ödənilmiş məbləğ</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <PaymentMetric label="Ümumi" value={summary?.payments.totalTransactions} />
-              <PaymentMetric label="Gözləyən" value={summary?.payments.pendingTransactions} />
-              <PaymentMetric label="Ödənilmiş" value={summary?.payments.paidTransactions} />
-              <PaymentMetric label="Uğursuz" value={summary?.payments.failedTransactions} />
+              <PaymentMetric label="Ümumi" value={summary?.payments.totalTransactions} href="/admin/payments" />
+              <PaymentMetric label="Gözləyən" value={summary?.payments.pendingTransactions} href="/admin/payments" />
+              <PaymentMetric label="Ödənilmiş" value={summary?.payments.paidTransactions} href="/admin/payments" />
+              <PaymentMetric label="Uğursuz" value={summary?.payments.failedTransactions} href="/admin/payments" />
             </div>
           </CardContent>
         </Card>
@@ -176,11 +177,13 @@ function DashboardSkeleton() {
 function ModerationRow({
   label,
   value,
+  href,
 }: {
   label: string
   value?: number
+  href?: string
 }) {
-  return (
+  const content = (
     <div className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
       <span className="text-sm text-slate-600">{label}</span>
       <span className="text-sm font-semibold text-slate-950">
@@ -188,10 +191,31 @@ function ModerationRow({
       </span>
     </div>
   )
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="block rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-blue-200"
+      >
+        {content}
+      </Link>
+    )
+  }
+
+  return content
 }
 
-function PaymentMetric({ label, value }: { label: string; value?: number }) {
-  return (
+function PaymentMetric({
+  label,
+  value,
+  href,
+}: {
+  label: string
+  value?: number
+  href?: string
+}) {
+  const content = (
     <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
       <div className="text-lg font-semibold text-slate-950">
         {formatNumber(value ?? 0)}
@@ -199,6 +223,19 @@ function PaymentMetric({ label, value }: { label: string; value?: number }) {
       <div className="text-xs text-slate-500">{label}</div>
     </div>
   )
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="block rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-blue-200"
+      >
+        {content}
+      </Link>
+    )
+  }
+
+  return content
 }
 
 function RecentActivityRow({

@@ -63,8 +63,16 @@ Refresh-token automation is intentionally not implemented yet.
 - `/admin/login`
 - `/admin`
 - `/admin/users`
+- `/admin/listings`
+- `/admin/sellers`
+- `/admin/payments`
+- `/admin/reports`
+- `/admin/settings`
+- `/admin/localization`
+- `/admin/seo`
+- `/admin/logs`
 
-The admin shell includes navigation links for future sections:
+The admin shell includes navigation links for:
 
 - Users
 - Listings
@@ -86,6 +94,58 @@ Stage 18B implemented Admin Users:
 - role change
 - block/unblock
 
+Stage 18C implemented Admin Listings:
+
+- moderation list
+- status filters
+- listing detail preview
+- approve/reject/block dialogs
+
+Stage 18D implemented Admin Sellers:
+
+- seller moderation list
+- status filters
+- seller detail preview
+- approve/reject/block dialogs
+
+Stage 18E implemented Admin Payments:
+
+- provider overview
+- transaction list
+- status filter
+- transaction detail
+- payment status change dialog
+
+Stage 18F implemented Admin Reports:
+
+- pending reports list
+- report detail preview
+- report status change
+
+Stage 18G implemented Admin Settings:
+
+- settings list
+- search/filter
+- edit dialog
+
+Stage 18G implemented Admin Logs:
+
+- logs list
+- log detail preview
+
+Stage 18H implemented Admin Localization:
+
+- entity translation lookup by entity name, entity ID, and language ID
+- entity translation create/edit/delete using supported backend routes
+- static content lookup by code
+- static content translation save for existing static content
+
+Stage 18H implemented Admin SEO:
+
+- SEO metadata lookup by page code, optional language ID, and optional entity key
+- SEO metadata create/edit using supported backend routes
+- metadata table and edit dialog
+
 ## Backend Integration
 
 Current dashboard call:
@@ -102,6 +162,7 @@ SignalR package is installed for later realtime admin notifications and messagin
 - Admin listings moderation page
 - Admin sellers moderation page
 - Payments and reports pages
+- Localization and SEO list endpoints if the backend adds broad search/pagination
 - Notification bell integration
 - SignalR admin realtime updates
 - Customer/public frontend after admin panel foundations
