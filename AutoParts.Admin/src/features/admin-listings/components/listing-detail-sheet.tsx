@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import { EmptyState } from "@/components/admin/empty-state"
+import { AdminImage } from "@/components/admin/admin-image"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -109,10 +110,12 @@ function ListingHero({ listing }: { listing: AdminListingModerationItem }) {
 
   if (imageUrl) {
     return (
-      <img
-        src={resolveImageUrl(imageUrl)}
-        alt=""
+      <AdminImage
+        src={imageUrl}
+        alt={listing.title || listing.partName || "Listing image"}
         className="aspect-[16/9] w-full rounded-lg border border-slate-200 object-cover"
+        width={900}
+        height={506}
       />
     )
   }
@@ -190,13 +193,4 @@ function formatDateTime(value?: string | null) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value))
-}
-
-function resolveImageUrl(value: string) {
-  if (/^https?:\/\//i.test(value)) {
-    return value
-  }
-
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
-  return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

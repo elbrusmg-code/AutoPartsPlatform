@@ -146,6 +146,14 @@ Stage 18H implemented Admin SEO:
 - SEO metadata create/edit using supported backend routes
 - metadata table and edit dialog
 
+Stage 18I polished the admin UI:
+
+- listing and seller moderation images use the shared admin image component
+- local backend image hosts are configured for Next image handling
+- status badges cover the current admin roles and moderation/payment/report states
+- shared format helpers handle invalid dates, invalid currencies, booleans, and text truncation
+- localization and SEO remain lookup-first screens because broad backend list endpoints are not available yet
+
 ## Backend Integration
 
 Current dashboard call:
@@ -158,10 +166,6 @@ SignalR package is installed for later realtime admin notifications and messagin
 
 ## Next Stages
 
-- Admin users page
-- Admin listings moderation page
-- Admin sellers moderation page
-- Payments and reports pages
 - Localization and SEO list endpoints if the backend adds broad search/pagination
 - Notification bell integration
 - SignalR admin realtime updates

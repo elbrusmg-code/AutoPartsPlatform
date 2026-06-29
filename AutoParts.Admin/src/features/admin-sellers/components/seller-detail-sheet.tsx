@@ -10,6 +10,7 @@ import {
   UserRound,
 } from "lucide-react"
 
+import { AdminImage } from "@/components/admin/admin-image"
 import { EmptyState } from "@/components/admin/empty-state"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Separator } from "@/components/ui/separator"
@@ -121,20 +122,24 @@ function SellerHero({ seller }: { seller: AdminSellerModerationItem }) {
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       {coverUrl ? (
-        <img
-          src={resolveImageUrl(coverUrl)}
-          alt=""
+        <AdminImage
+          src={coverUrl}
+          alt={`${getSellerName(seller)} cover`}
           className="h-32 w-full object-cover"
+          width={900}
+          height={288}
         />
       ) : (
         <div className="h-32 bg-slate-50" />
       )}
       <div className="-mt-8 flex items-end gap-3 px-4 pb-4">
         {logoUrl ? (
-          <img
-            src={resolveImageUrl(logoUrl)}
-            alt=""
+          <AdminImage
+            src={logoUrl}
+            alt={getSellerName(seller)}
             className="size-16 rounded-xl border-4 border-white bg-white object-cover shadow-sm"
+            width={64}
+            height={64}
           />
         ) : (
           <span className="flex size-16 items-center justify-center rounded-xl border-4 border-white bg-blue-50 text-blue-700 shadow-sm">
@@ -217,13 +222,4 @@ function formatDateTime(value?: string | null) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value))
-}
-
-function resolveImageUrl(value: string) {
-  if (/^https?:\/\//i.test(value)) {
-    return value
-  }
-
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
-  return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

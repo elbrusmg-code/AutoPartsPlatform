@@ -9,6 +9,7 @@ import {
   XCircle,
 } from "lucide-react"
 
+import { AdminImage } from "@/components/admin/admin-image"
 import { AdminDataTable } from "@/components/admin/admin-data-table"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Button } from "@/components/ui/button"
@@ -149,10 +150,12 @@ export function SellersModerationTable({
 function SellerLogo({ seller }: { seller: AdminSellerModerationItem }) {
   if (seller.logoUrl) {
     return (
-      <img
-        src={resolveImageUrl(seller.logoUrl)}
-        alt=""
+      <AdminImage
+        src={seller.logoUrl}
+        alt={getSellerName(seller)}
         className="size-11 rounded-lg border border-slate-200 object-cover"
+        width={44}
+        height={44}
       />
     )
   }
@@ -187,13 +190,4 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat("az-AZ", {
     dateStyle: "medium",
   }).format(new Date(value))
-}
-
-function resolveImageUrl(value: string) {
-  if (/^https?:\/\//i.test(value)) {
-    return value
-  }
-
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
-  return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }
