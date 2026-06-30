@@ -33,6 +33,14 @@ public class CatalogController : ControllerBase
         return result.ToActionResult(this);
     }
 
+    [HttpGet("seller-profile-types")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSellerProfileTypes(CancellationToken cancellationToken)
+    {
+        var result = await _catalogService.GetSellerProfileTypesAsync(cancellationToken);
+        return result.ToActionResult(this);
+    }
+
     [HttpGet("currencies")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCurrencies(CancellationToken cancellationToken)

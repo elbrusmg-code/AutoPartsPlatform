@@ -126,7 +126,11 @@ function handleUnauthorizedRedirect() {
     window.location.pathname !== "/admin/login"
   ) {
     window.location.assign("/admin/login")
-  } else if (window.location.pathname.startsWith("/account")) {
-    window.location.assign("/login")
+  } else if (
+    window.location.pathname.startsWith("/account") ||
+    window.location.pathname.startsWith("/seller")
+  ) {
+    const returnUrl = window.location.pathname
+    window.location.assign(`/login?returnUrl=${encodeURIComponent(returnUrl)}`)
   }
 }

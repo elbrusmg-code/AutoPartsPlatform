@@ -1,5 +1,6 @@
 using AutoParts.Core.Entities.Common;
 using AutoParts.Core.Entities.Parts;
+using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
 
 namespace AutoParts.Data.Repositories.Interfaces;
@@ -7,6 +8,7 @@ namespace AutoParts.Data.Repositories.Interfaces;
 public interface ICatalogRepository
 {
     Task<List<City>> GetActiveCitiesAsync(CancellationToken cancellationToken = default);
+    Task<List<SellerProfileType>> GetActiveSellerProfileTypesAsync(CancellationToken cancellationToken = default);
     Task<List<Currency>> GetActiveCurrenciesAsync(CancellationToken cancellationToken = default);
     Task<List<Language>> GetActiveLanguagesAsync(CancellationToken cancellationToken = default);
 

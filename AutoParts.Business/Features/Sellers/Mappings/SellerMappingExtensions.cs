@@ -86,6 +86,9 @@ public static class SellerMappingExtensions
             Email = seller.Email,
             WebsiteUrl = seller.WebsiteUrl,
             IsVerified = seller.IsVerified,
+            IsActive = seller.IsActive,
+            Status = seller.Status.ToString(),
+            RejectionReason = seller.RejectionReason,
             CreatedAt = seller.CreatedAt,
             Branches = seller.Branches
                 .OrderByDescending(branch => branch.IsMain)

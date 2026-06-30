@@ -29,6 +29,15 @@ public class CatalogService : ICatalogService
             _localizer["Catalog.CitiesLoaded"]);
     }
 
+    public async Task<ServiceResult<List<SellerProfileTypeDto>>> GetSellerProfileTypesAsync(CancellationToken cancellationToken = default)
+    {
+        var sellerProfileTypes = await _catalogRepository.GetActiveSellerProfileTypesAsync(cancellationToken);
+
+        return ServiceResult<List<SellerProfileTypeDto>>.Success(
+            sellerProfileTypes.ToDtoList(),
+            _localizer["Catalog.SellerProfileTypesLoaded"]);
+    }
+
     public async Task<ServiceResult<List<CurrencyDto>>> GetCurrenciesAsync(CancellationToken cancellationToken = default)
     {
         var currencies = await _catalogRepository.GetActiveCurrenciesAsync(cancellationToken);

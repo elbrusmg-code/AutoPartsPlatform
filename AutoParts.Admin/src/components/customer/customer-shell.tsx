@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 
 import { CustomerHeader } from "@/components/customer/customer-header"
 import { CustomerSidebar } from "@/components/customer/customer-sidebar"
@@ -12,14 +12,20 @@ import { clearAccessToken } from "@/lib/token-storage"
 
 export function CustomerShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()
+  const pathname = usePathname()
   const currentUserQuery = useCurrentUser(true)
 
   useEffect(() => {
     if (currentUserQuery.isError) {
       clearAccessToken()
-      router.replace("/login")
+      const returnUrl = pathname && pathname !== "/account" ? pathname : null
+      router.replace(
+        returnUrl
+          ? `/login?returnUrl=${encodeURIComponent(returnUrl)}`
+          : "/login"
+      )
     }
-  }, [currentUserQuery.isError, router])
+  }, [currentUserQuery.isError, pathname, router])
 
   if (currentUserQuery.isLoading) {
     return <CustomerShellSkeleton />

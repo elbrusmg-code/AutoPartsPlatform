@@ -6,6 +6,7 @@ namespace AutoParts.Business.Features.Catalog.Interfaces;
 public interface ICatalogService
 {
     Task<ServiceResult<List<CityDto>>> GetCitiesAsync(CancellationToken cancellationToken = default);
+    Task<ServiceResult<List<SellerProfileTypeDto>>> GetSellerProfileTypesAsync(CancellationToken cancellationToken = default);
     Task<ServiceResult<List<CurrencyDto>>> GetCurrenciesAsync(CancellationToken cancellationToken = default);
     Task<ServiceResult<List<LanguageDto>>> GetLanguagesAsync(CancellationToken cancellationToken = default);
 

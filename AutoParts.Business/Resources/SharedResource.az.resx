@@ -27,6 +27,9 @@
   <data name="Catalog.CitiesLoaded" xml:space="preserve">
     <value>Şəhərlər uğurla yükləndi.</value>
   </data>
+  <data name="Catalog.SellerProfileTypesLoaded" xml:space="preserve">
+    <value>Satıcı profil növləri uğurla yükləndi.</value>
+  </data>
   <data name="Catalog.CurrenciesLoaded" xml:space="preserve">
     <value>Valyutalar uğurla yükləndi.</value>
   </data>

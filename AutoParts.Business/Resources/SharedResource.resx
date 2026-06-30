@@ -27,6 +27,9 @@
   <data name="Catalog.CitiesLoaded" xml:space="preserve">
     <value>Cities loaded successfully.</value>
   </data>
+  <data name="Catalog.SellerProfileTypesLoaded" xml:space="preserve">
+    <value>Seller profile types loaded successfully.</value>
+  </data>
   <data name="Catalog.CurrenciesLoaded" xml:space="preserve">
     <value>Currencies loaded successfully.</value>
   </data>

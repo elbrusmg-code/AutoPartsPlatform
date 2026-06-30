@@ -222,6 +222,62 @@ Stage 19E-SEC hardened auth:
 - added double-submit CSRF protection with `XSRF-TOKEN` and `X-XSRF-TOKEN`
 - kept backend Bearer support for compatibility clients
 
+Stage 19F added the seller application flow (customer-to-seller onboarding):
+
+- `/account/seller/apply` — protected store application form (account type,
+  store/seller name, city, phone, WhatsApp, email, address, description, and
+  optional logo/cover upload). Requires customer auth; unauthenticated access
+  redirects to `/login?returnUrl=/account/seller/apply`.
+- `/account/seller/status` — application status page handling `none`, `pending`,
+  `approved`, `rejected`, `blocked`, and `unknown` states.
+- account overview card and customer sidebar entry ("Mağaza müraciəti") that
+  reflect the current application state.
+- public "Elan yerləşdir" header button now routes guests through login and
+  logged-in users into the seller application flow; the apply page itself routes
+  pending/approved/blocked profiles to the status page.
+- pending-approval onboarding model: new profiles default to `Pending`; admins
+  approve/reject from the existing `/admin/sellers` moderation, with no changes
+  to admin moderation contracts.
+- `src/features/customer-seller-application` holds the types, API, and hooks; the
+  feature reuses the protected `my/seller-profile` endpoints and the new
+  anonymous `GET /api/catalog/seller-profile-types` lookup.
+
+Backend changes in Stage 19F were minimal and migration-free: the
+`my/seller-profile` detail response now also returns `status`, `rejectionReason`,
+and `isActive`, and a new anonymous `GET /api/catalog/seller-profile-types`
+endpoint was added so the form can resolve a valid `sellerProfileTypeId`.
+
+Not implemented in Stage 19F (deferred to later stages):
+
+- seller dashboard
+- seller listing create/edit UI
+- part request UI
+- messaging UI
+- OEM / part-number API integration
+- full AZ/RU/EN routing
+- deployment
+
+Stage 19G added the seller panel foundation:
+
+- `/seller` approved-seller dashboard
+- `/seller/listings` current seller listing overview
+- seller protected route group, shell, compact sidebar, and header
+- seller status guard using `GET /api/my/seller-profile`
+- dashboard stats computed from `GET /api/my/listings?take=100`
+- public header and account seller card route approved sellers to `/seller`
+- create/edit/delete listing UI intentionally remains disabled/future-only
+
+Known not implemented in Stage 19G:
+
+- seller listing create/edit form
+- seller listing image management
+- part request UI
+- seller offer UI
+- messaging UI
+- OEM / part-number API integration
+- full AZ/RU/EN routing
+- deployment
+
 ## Backend Integration
 
 Current dashboard call:
@@ -237,8 +293,7 @@ SignalR package is installed for later realtime admin notifications and messagin
 - Part request creation UI
 - Messaging UI
 - Customer profile edit
-- Seller dashboard
-- Real seller application form
+- Seller listing create/edit UI
 - Full AZ/RU/EN language switching
 - Localization and SEO list endpoints if the backend adds broad search/pagination
 - Notification bell integration

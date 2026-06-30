@@ -1,7 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, LayoutDashboard, MessageCircle, PackageSearch } from "lucide-react"
+import {
+  Heart,
+  LayoutDashboard,
+  MessageCircle,
+  PackageSearch,
+  Store,
+} from "lucide-react"
 import { usePathname } from "next/navigation"
 
 import { publicText } from "@/lib/public-texts"
@@ -10,6 +16,12 @@ import { cn } from "@/lib/utils"
 const navItems = [
   { label: publicText.auth.account, href: "/account", icon: LayoutDashboard, disabled: false },
   { label: publicText.auth.favorites, href: "/account/favorites", icon: Heart, disabled: false },
+  {
+    label: publicText.sellerApplication.navLabel,
+    href: "/account/seller/status",
+    icon: Store,
+    disabled: false,
+  },
   { label: publicText.account.requests, href: "#", icon: PackageSearch, disabled: true },
   { label: publicText.account.messages, href: "#", icon: MessageCircle, disabled: true },
 ]

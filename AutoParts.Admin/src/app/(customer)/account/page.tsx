@@ -8,6 +8,7 @@ import {
   MessageCircle,
   PackageSearch,
   Search,
+  Store,
   UserRound,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -16,6 +17,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
+import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
 import { getUserRole, isAdminRole } from "@/features/public-auth/api"
 import {
   useCurrentUser,
@@ -147,6 +150,8 @@ export default function AccountOverviewPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
+        <SellerApplicationCard />
+
         <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
           <CardContent className="p-5">
             <span className="flex size-11 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
@@ -186,6 +191,61 @@ export default function AccountOverviewPage() {
         })}
       </div>
     </div>
+  )
+}
+
+function SellerApplicationCard() {
+  const text = publicText.sellerApplication
+  const profileQuery = useMySellerProfile(true)
+  const status = resolveApplicationStatus(profileQuery.data)
+
+  let href = "/account/seller/apply"
+  let cta: string = text.openStore
+  let ctaVariant: "primary" | "outline" = "primary"
+
+  if (profileQuery.isLoading) {
+    cta = publicText.auth.checking
+  } else if (status === "pending") {
+    href = "/account/seller/status"
+    cta = text.pendingShort
+    ctaVariant = "outline"
+  } else if (status === "approved") {
+    href = "/seller"
+    cta = text.sellerPanel
+    ctaVariant = "outline"
+  } else if (status === "rejected") {
+    href = "/account/seller/status"
+    cta = text.viewStatus
+    ctaVariant = "outline"
+  } else if (status === "blocked" || status === "unknown") {
+    href = "/account/seller/status"
+    cta = text.viewStatus
+    ctaVariant = "outline"
+  }
+
+  return (
+    <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+      <CardContent className="p-5">
+        <span className="flex size-11 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+          <Store className="size-5" />
+        </span>
+        <h2 className="mt-4 font-bold text-slate-950">{text.cardTitle}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          {text.cardDescription}
+        </p>
+        <Button
+          asChild
+          variant={ctaVariant === "primary" ? "default" : "outline"}
+          className={
+            ctaVariant === "primary"
+              ? "mt-4 w-full bg-blue-700 text-white hover:bg-blue-800"
+              : "mt-4 w-full"
+          }
+        >
+          <Link href={href}>{cta}</Link>
+        </Button>
+      </CardContent>
+    </Card>
   )
 }
 

@@ -27,6 +27,9 @@
   <data name="Catalog.CitiesLoaded" xml:space="preserve">
     <value>Города успешно загружены.</value>
   </data>
+  <data name="Catalog.SellerProfileTypesLoaded" xml:space="preserve">
+    <value>Типы профилей продавцов успешно загружены.</value>
+  </data>
   <data name="Catalog.CurrenciesLoaded" xml:space="preserve">
     <value>Валюты успешно загружены.</value>
   </data>

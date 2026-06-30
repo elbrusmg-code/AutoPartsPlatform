@@ -72,6 +72,7 @@ Create or update listing images by sending previously uploaded image URLs in the
 - `GET /api/sellers/latest`
 - `GET /api/sellers/{id}`
 - `GET /api/sellers/by-slug/{slug}`
+- `GET /api/catalog/seller-profile-types`
 - `GET /api/my/seller-profile`
 - `POST /api/my/seller-profile`
 - `PUT /api/my/seller-profile/{id}`
@@ -79,6 +80,57 @@ Create or update listing images by sending previously uploaded image URLs in the
 - `PUT /api/my/seller-profile/{sellerProfileId}/working-hours`
 
 Seller logos and covers should be uploaded first, then sent as URLs in seller profile DTOs.
+
+### Seller application (Stage 19F)
+
+The customer-to-seller application flow reuses the protected `my/seller-profile`
+endpoints:
+
+- `GET /api/catalog/seller-profile-types` is anonymous and returns the available
+  account types (`store`, `auto_service`, `salvage_yard`, `official_dealer`,
+  `individual`) with `id`, `code`, `name`, and `displayOrder`. Use it to resolve
+  `sellerProfileTypeId` for the application form.
+- `GET /api/my/seller-profile` returns the current user's profile. When the user
+  has no profile yet, the endpoint responds `400` with a "not found" envelope —
+  treat that as the "no application" state and show the application form.
+- `POST /api/my/seller-profile` creates the profile. New profiles default to
+  `Status = Pending`; the authenticated user id is taken from the cookie session,
+  so the request body does not include a user id.
+- `PUT /api/my/seller-profile/{id}` updates/resubmits an existing profile (used
+  after a rejection).
+- The `GET` response now also returns `status` (`Pending`/`Approved`/`Rejected`/
+  `Blocked`), `rejectionReason`, and `isActive` so the frontend can render the
+  application status without a separate call. Admin approval/rejection continues
+  to use the existing `GET /api/admin/sellers/moderation` moderation contract,
+  which is unchanged.
+
+### Seller panel foundation (Stage 19G)
+
+Approved seller routes in the frontend live outside `/account`:
+
+- `/seller`
+- `/seller/listings`
+
+The seller route guard uses:
+
+- `GET /api/my/seller-profile`
+
+Guard behavior:
+
+- `401` -> `/login?returnUrl=/seller`
+- no seller profile (`400`/`404` envelope) -> `/account/seller/apply`
+- `Pending`, `Rejected`, or `Blocked` -> `/account/seller/status`
+- `Approved` -> seller panel access
+
+The seller listings page reads:
+
+- `GET /api/my/listings?take=100`
+
+Current backend response is a list of listing cards, not a paged envelope. The
+frontend normalizes both array responses and future `{ items, totalCount, page,
+pageSize }` envelopes. Create/edit/image management UI is intentionally not
+implemented in Stage 19G. Existing backend mutation routes remain documented for
+future stages but are not exposed as active seller-panel controls yet.
 
 ## Part Request And Offers Flow
 

@@ -1,5 +1,6 @@
 using AutoParts.Core.Entities.Common;
 using AutoParts.Core.Entities.Parts;
+using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
 using AutoParts.Data.Context;
 using AutoParts.Data.Repositories.Interfaces;
@@ -23,6 +24,16 @@ public class CatalogRepository : ICatalogRepository
             .Where(city => city.IsActive)
             .OrderBy(city => city.DisplayOrder)
             .ThenBy(city => city.Name)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<SellerProfileType>> GetActiveSellerProfileTypesAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.SellerProfileTypes
+            .AsNoTracking()
+            .Where(type => type.IsActive)
+            .OrderBy(type => type.DisplayOrder)
+            .ThenBy(type => type.Name)
             .ToListAsync(cancellationToken);
     }
 

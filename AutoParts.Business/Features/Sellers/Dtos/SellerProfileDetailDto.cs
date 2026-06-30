@@ -24,6 +24,11 @@ public class SellerProfileDetailDto
     public string? WebsiteUrl { get; set; }
 
     public bool IsVerified { get; set; }
+    public bool IsActive { get; set; }
+
+    public string Status { get; set; } = string.Empty;
+    public string? RejectionReason { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public List<SellerBranchDto> Branches { get; set; } = new();

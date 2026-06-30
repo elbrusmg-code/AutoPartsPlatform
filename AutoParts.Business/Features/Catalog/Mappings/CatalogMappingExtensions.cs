@@ -2,6 +2,7 @@ using System.Globalization;
 using AutoParts.Business.Features.Catalog.Dtos;
 using AutoParts.Core.Entities.Common;
 using AutoParts.Core.Entities.Parts;
+using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
 
 namespace AutoParts.Business.Features.Catalog.Mappings;
@@ -132,7 +133,23 @@ public static class CatalogMappingExtensions
         };
     }
 
+    public static SellerProfileTypeDto ToDto(this SellerProfileType entity)
+    {
+        return new SellerProfileTypeDto
+        {
+            Id = entity.Id,
+            Code = entity.Code,
+            Name = entity.Name,
+            DisplayOrder = entity.DisplayOrder
+        };
+    }
+
     public static List<CityDto> ToDtoList(this IEnumerable<City> entities)
+    {
+        return entities.Select(entity => entity.ToDto()).ToList();
+    }
+
+    public static List<SellerProfileTypeDto> ToDtoList(this IEnumerable<SellerProfileType> entities)
     {
         return entities.Select(entity => entity.ToDto()).ToList();
     }

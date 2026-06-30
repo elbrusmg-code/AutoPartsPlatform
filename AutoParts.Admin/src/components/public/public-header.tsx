@@ -11,6 +11,8 @@ import {
   useCurrentUser,
   useLogoutCustomer,
 } from "@/features/public-auth/hooks"
+import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
+import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
 import { publicText } from "@/lib/public-texts"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +24,9 @@ const navItems = [
 
 const languages = ["AZ", "RU", "EN"] as const
 
+const placeListingHref = "/account/seller/apply"
+const guestPlaceListingHref = "/login?returnUrl=/account/seller/apply"
+
 export function PublicHeader() {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -30,11 +35,19 @@ export function PublicHeader() {
   const currentUserQuery = useCurrentUser(true)
   const logoutMutation = useLogoutCustomer()
   const isAuthenticated = Boolean(currentUserQuery.data)
+  const sellerProfileQuery = useMySellerProfile(isAuthenticated)
+  const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
+  const resolvedPlaceListingHref = getPlaceListingHref(
+    isAuthenticated,
+    sellerStatus
+  )
 
   async function handleLogout() {
     await logoutMutation.mutateAsync("")
     queryClient.removeQueries({ queryKey: ["public-auth"] })
     queryClient.removeQueries({ queryKey: ["customer-favorites"] })
+    queryClient.removeQueries({ queryKey: ["customer-seller-application"] })
+    queryClient.removeQueries({ queryKey: ["seller-dashboard"] })
     setOpen(false)
     router.replace("/")
   }
@@ -73,6 +86,7 @@ export function PublicHeader() {
             isAuthenticated={isAuthenticated}
             isLoading={currentUserQuery.isLoading}
             isLoggingOut={logoutMutation.isPending}
+            placeListingHref={resolvedPlaceListingHref}
             onLogout={handleLogout}
           />
         </div>
@@ -111,6 +125,7 @@ export function PublicHeader() {
             isAuthenticated={isAuthenticated}
             isLoading={currentUserQuery.isLoading}
             isLoggingOut={logoutMutation.isPending}
+            placeListingHref={resolvedPlaceListingHref}
             onClose={() => setOpen(false)}
             onLogout={handleLogout}
           />
@@ -124,11 +139,13 @@ function HeaderActions({
   isAuthenticated,
   isLoading,
   isLoggingOut,
+  placeListingHref,
   onLogout,
 }: {
   isAuthenticated: boolean
   isLoading: boolean
   isLoggingOut: boolean
+  placeListingHref: string
   onLogout: () => void
 }) {
   if (isLoading) {
@@ -154,6 +171,12 @@ function HeaderActions({
           <LogOut className="size-4" />
           {publicText.auth.logout}
         </Button>
+        <Button asChild className="bg-red-600 text-white hover:bg-red-700">
+          <Link href={placeListingHref}>
+            <Plus className="size-4" />
+            {publicText.nav.placeListing}
+          </Link>
+        </Button>
       </>
     )
   }
@@ -167,7 +190,7 @@ function HeaderActions({
         <Link href="/register">{publicText.auth.register}</Link>
       </Button>
       <Button asChild className="bg-red-600 text-white hover:bg-red-700">
-        <Link href="/login?returnUrl=/account">
+        <Link href={guestPlaceListingHref}>
           <Plus className="size-4" />
           {publicText.nav.placeListing}
         </Link>
@@ -180,12 +203,14 @@ function MobileAuthActions({
   isAuthenticated,
   isLoading,
   isLoggingOut,
+  placeListingHref,
   onClose,
   onLogout,
 }: {
   isAuthenticated: boolean
   isLoading: boolean
   isLoggingOut: boolean
+  placeListingHref: string
   onClose: () => void
   onLogout: () => void
 }) {
@@ -211,6 +236,14 @@ function MobileAuthActions({
         >
           <Heart className="size-4" />
           {publicText.auth.favorites}
+        </Link>
+        <Link
+          href={placeListingHref}
+          className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-white"
+          onClick={onClose}
+        >
+          <Plus className="size-4" />
+          {publicText.nav.placeListing}
         </Link>
         <button
           type="button"
@@ -242,7 +275,7 @@ function MobileAuthActions({
         {publicText.auth.register}
       </Link>
       <Link
-        href="/login?returnUrl=/account"
+        href={guestPlaceListingHref}
         className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-white"
         onClick={onClose}
       >
@@ -251,6 +284,30 @@ function MobileAuthActions({
       </Link>
     </>
   )
+}
+
+function getPlaceListingHref(
+  isAuthenticated: boolean,
+  sellerStatus: ReturnType<typeof resolveApplicationStatus>
+) {
+  if (!isAuthenticated) {
+    return guestPlaceListingHref
+  }
+
+  if (sellerStatus === "approved") {
+    return "/seller"
+  }
+
+  if (
+    sellerStatus === "pending" ||
+    sellerStatus === "rejected" ||
+    sellerStatus === "blocked" ||
+    sellerStatus === "unknown"
+  ) {
+    return "/account/seller/status"
+  }
+
+  return placeListingHref
 }
 
 function LanguageSwitch({
