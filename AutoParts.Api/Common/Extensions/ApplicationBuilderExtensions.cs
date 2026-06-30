@@ -26,6 +26,7 @@ public static class ApplicationBuilderExtensions
         app.UseLocalUploadFiles();
         app.UseRouting();
         app.UseCors(ApiConstants.DefaultCorsPolicy);
+        app.UseMiddleware<CsrfProtectionMiddleware>();
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();

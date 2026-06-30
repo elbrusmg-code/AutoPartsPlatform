@@ -1,4 +1,5 @@
 import { apiClient, unwrapApiResponse } from "@/lib/api-client"
+import { clearAccessToken } from "@/lib/token-storage"
 
 import type {
   AdminUserDto,
@@ -30,5 +31,9 @@ export async function getCurrentAdmin() {
 }
 
 export async function logoutAdmin(refreshToken = "") {
-  await apiClient.post("/api/auth/logout", { refreshToken })
+  try {
+    await apiClient.post("/api/auth/logout", { refreshToken })
+  } finally {
+    clearAccessToken()
+  }
 }

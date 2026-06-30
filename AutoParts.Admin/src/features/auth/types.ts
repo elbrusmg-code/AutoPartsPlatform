@@ -9,7 +9,7 @@ export type BackendLoginRequest = {
 }
 
 export type AuthTokenDto = {
-  accessToken: string
+  accessToken?: string
   accessTokenExpiresAt?: string
   refreshToken?: string
   refreshTokenExpiresAt?: string
@@ -27,5 +27,7 @@ export type AdminUserDto = {
 
 export type AuthResponseDto = {
   user: AdminUserDto
-  tokens: AuthTokenDto
+  tokens?: AuthTokenDto
+  accessTokenExpiresAt?: string
+  refreshTokenExpiresAt?: string
 }

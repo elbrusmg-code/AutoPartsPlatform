@@ -50,12 +50,13 @@ The backend expects `{ login, password }`. The form uses an email field and maps
 
 On successful admin login:
 
-- access token is stored in localStorage for local admin development
+- auth cookies are set by the API
 - the app redirects to `/admin`
-- protected API calls attach the token as a Bearer token
-- `401` responses clear the token and redirect to `/admin/login`
+- protected API calls send cookies with `withCredentials`
+- unsafe requests send the readable `XSRF-TOKEN` cookie as the `X-XSRF-TOKEN` header
+- `401` responses attempt `/api/auth/refresh`; if refresh fails, admin routes redirect to `/admin/login` and customer account routes redirect to `/login`
 
-Refresh-token automation is intentionally not implemented yet.
+JWT values are not stored in localStorage or sessionStorage. Legacy token keys are cleared automatically during auth flows.
 
 ## Implemented Pages
 
@@ -179,6 +180,48 @@ Stage 19C added public sellers browsing:
 - seller cards link to detail
 - listing detail seller mini-card links to seller page where possible
 
+Stage 19D started public customer auth:
+
+- `/login`
+- `/register`
+- `/account`
+- customer protected account shell
+- public header auth state
+- logout flow
+
+Stage 19E added public customer favorites:
+
+- `/account/favorites`
+- favorites API/hooks
+- favorite button on listing cards/detail
+- guest login-required flow
+- customer remove favorite flow
+
+Stage 19E-UI polished the public/customer marketplace UI:
+
+- redesigned public header with compact nav, stronger brand styling, and AZ/RU/EN language placeholder
+- polished login/register pages with marketplace-style auth cards
+- compact public footer/auth layout
+- i18n-ready public text dictionary
+- polished listing/seller/favorite cards
+- polished account/favorites customer UI
+
+Stage 19E-UI-Fix refined the public/auth design:
+
+- redesigned login/register pages with a cleaner professional marketplace style
+- removed the large public footer from auth pages
+- cleaned public header visual style around navy/blue with red reserved for the listing CTA
+- clarified seller registration model: normal user first, seller application later
+- preserved favorites, auth, and admin behavior
+
+Stage 19E-SEC hardened auth:
+
+- moved browser auth to HttpOnly access and refresh cookies
+- removed frontend JWT storage and Bearer injection
+- added `withCredentials` API calls and refresh retry
+- added double-submit CSRF protection with `XSRF-TOKEN` and `X-XSRF-TOKEN`
+- kept backend Bearer support for compatibility clients
+
 ## Backend Integration
 
 Current dashboard call:
@@ -191,11 +234,12 @@ SignalR package is installed for later realtime admin notifications and messagin
 
 ## Next Stages
 
-- Customer auth/dashboard
-- Favorites UI
 - Part request creation UI
 - Messaging UI
+- Customer profile edit
 - Seller dashboard
+- Real seller application form
+- Full AZ/RU/EN language switching
 - Localization and SEO list endpoints if the backend adds broad search/pagination
 - Notification bell integration
 - SignalR admin realtime updates

@@ -14,6 +14,7 @@ import {
   Store,
 } from "lucide-react"
 
+import { FavoriteButton } from "@/components/public/favorite-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -134,6 +135,7 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
                     {formatMoney(listing.price, listing.currencyCode)}
                   </p>
                 </div>
+                <FavoriteButton listingId={listing.id} checkStatus />
                 <div className="grid gap-3 text-sm text-slate-600">
                   <DetailLine icon={MapPin} label={listing.cityName || "-"} />
                   <DetailLine icon={CalendarDays} label={formatDate(listing.createdAt)} />

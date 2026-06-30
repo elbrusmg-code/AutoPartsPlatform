@@ -1,31 +1,49 @@
-const accessTokenKey = "autoparts.admin.accessToken"
 const accessTokenChangedEvent = "autoparts.admin.accessTokenChanged"
-const accessTokenCookie = "autoparts_admin_access_token"
+
+const legacyKeys = [
+  "autoparts.admin.accessToken",
+  "autoparts_auth",
+  "accessToken",
+  "refreshToken",
+  "token",
+  "jwt",
+]
+
+const legacyCookies = [
+  "autoparts_admin_access_token",
+]
 
 function canUseStorage() {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined"
 }
 
 export function getAccessToken() {
-  return getAccessTokenFromStorage() ?? getAccessTokenCookie()
+  return null
 }
 
-export function setAccessToken(token: string) {
-  if (canUseStorage()) {
-    window.localStorage.setItem(accessTokenKey, token)
-  }
-
-  setAccessTokenCookie(token)
-  window.dispatchEvent(new Event(accessTokenChangedEvent))
+export function setAccessToken() {
+  clearLegacyTokenStorage()
+  dispatchAuthChanged()
 }
 
 export function clearAccessToken() {
+  clearLegacyTokenStorage()
+  dispatchAuthChanged()
+}
+
+export function clearLegacyTokenStorage() {
   if (canUseStorage()) {
-    window.localStorage.removeItem(accessTokenKey)
+    for (const key of legacyKeys) {
+      window.localStorage.removeItem(key)
+      window.sessionStorage?.removeItem(key)
+    }
   }
 
-  clearAccessTokenCookie()
-  window.dispatchEvent(new Event(accessTokenChangedEvent))
+  if (typeof document !== "undefined") {
+    for (const cookie of legacyCookies) {
+      document.cookie = `${cookie}=; path=/; max-age=0; SameSite=Lax`
+    }
+  }
 }
 
 export function subscribeToAccessTokenChanges(callback: () => void) {
@@ -34,7 +52,7 @@ export function subscribeToAccessTokenChanges(callback: () => void) {
   }
 
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === accessTokenKey) {
+    if (!event.key || legacyKeys.includes(event.key)) {
       callback()
     }
   }
@@ -48,38 +66,8 @@ export function subscribeToAccessTokenChanges(callback: () => void) {
   }
 }
 
-function getAccessTokenCookie() {
-  if (typeof document === "undefined") {
-    return null
+function dispatchAuthChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(accessTokenChangedEvent))
   }
-
-  const cookie = document.cookie
-    .split("; ")
-    .find((item) => item.startsWith(`${accessTokenCookie}=`))
-
-  return cookie ? decodeURIComponent(cookie.split("=").slice(1).join("=")) : null
-}
-
-function getAccessTokenFromStorage() {
-  if (!canUseStorage()) {
-    return null
-  }
-
-  return window.localStorage.getItem(accessTokenKey)
-}
-
-function setAccessTokenCookie(token: string) {
-  if (typeof document === "undefined") {
-    return
-  }
-
-  document.cookie = `${accessTokenCookie}=${encodeURIComponent(token)}; path=/; SameSite=Lax`
-}
-
-function clearAccessTokenCookie() {
-  if (typeof document === "undefined") {
-    return
-  }
-
-  document.cookie = `${accessTokenCookie}=; path=/; max-age=0; SameSite=Lax`
 }

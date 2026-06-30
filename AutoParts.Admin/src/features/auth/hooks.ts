@@ -13,6 +13,7 @@ export function useCurrentAdmin(enabled: boolean) {
     queryKey: ["auth", "me"],
     queryFn: getCurrentAdmin,
     enabled,
+    retry: false,
   })
 }
 

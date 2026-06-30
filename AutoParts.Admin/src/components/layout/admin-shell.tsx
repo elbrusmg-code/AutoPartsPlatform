@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
@@ -9,34 +9,27 @@ import { AdminSidebar } from "@/components/layout/admin-sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { setCurrentAdminSnapshot } from "@/features/auth/auth-store"
 import { useCurrentAdmin } from "@/features/auth/hooks"
-import {
-  clearAccessToken,
-  getAccessToken,
-  subscribeToAccessTokenChanges,
-} from "@/lib/token-storage"
+import { clearAccessToken } from "@/lib/token-storage"
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const isLoginPage = pathname === "/admin/login"
-  const hasToken = useSyncExternalStore(
-    subscribeToAccessTokenChanges,
-    () => Boolean(getAccessToken()),
-    () => false
-  )
-  const currentAdminQuery = useCurrentAdmin(hasToken && !isLoginPage)
-
-  useEffect(() => {
-    if (!hasToken && !isLoginPage) {
-      router.replace("/admin/login")
-    }
-  }, [hasToken, isLoginPage, router])
+  const currentAdminQuery = useCurrentAdmin(!isLoginPage)
 
   useEffect(() => {
     if (currentAdminQuery.data) {
       setCurrentAdminSnapshot(currentAdminQuery.data)
     }
   }, [currentAdminQuery.data])
+
+  useEffect(() => {
+    if (!isLoginPage && currentAdminQuery.isError) {
+      clearAccessToken()
+      setCurrentAdminSnapshot(null)
+      router.replace("/admin/login")
+    }
+  }, [currentAdminQuery.isError, isLoginPage, router])
 
   useEffect(() => {
     if (!currentAdminQuery.data) {
@@ -56,7 +49,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>
   }
 
-  if (hasToken && currentAdminQuery.isLoading) {
+  if (currentAdminQuery.isLoading) {
     return (
       <div className="flex min-h-screen bg-slate-50">
         <AdminSidebar />

@@ -27,7 +27,6 @@ import { Input } from "@/components/ui/input"
 import { setCurrentAdminSnapshot } from "@/features/auth/auth-store"
 import { useLoginAdmin } from "@/features/auth/hooks"
 import { getApiErrorMessage } from "@/lib/api-client"
-import { setAccessToken } from "@/lib/token-storage"
 
 const loginSchema = z.object({
   email: z.string().email("Düzgün email daxil edin."),
@@ -57,7 +56,6 @@ export default function AdminLoginPage() {
         return
       }
 
-      setAccessToken(result.tokens.accessToken)
       setCurrentAdminSnapshot(result.user)
       toast.success("Admin panelə xoş gəlmisiniz.")
       router.replace("/admin")

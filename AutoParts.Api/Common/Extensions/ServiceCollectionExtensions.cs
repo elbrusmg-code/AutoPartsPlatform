@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Threading.RateLimiting;
+using AutoParts.Api.Common.Auth;
 using AutoParts.Api.Common.Constants;
 using AutoParts.Api.Common.Models;
 using AutoParts.Api.Common.Options;
@@ -54,12 +55,14 @@ public static class ServiceCollectionExtensions
             });
 
         services.Configure<CorsOptions>(configuration.GetSection("Cors"));
+        services.Configure<AuthCookieOptions>(configuration.GetSection("AuthCookies"));
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
         services.Configure<FileStorageOptions>(configuration.GetSection("FileStorage"));
         services.Configure<AdminBootstrapOptions>(configuration.GetSection("AdminBootstrap"));
         services.Configure<DemoSeedOptions>(configuration.GetSection("DemoSeed"));
 
         services.AddHttpContextAccessor();
+        services.AddScoped<AuthCookieService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IImageOptimizationService, ImageOptimizationService>();
         services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
@@ -104,8 +107,15 @@ public static class ServiceCollectionExtensions
                 if (allowedOrigins.Length > 0)
                     policy.WithOrigins(allowedOrigins);
 
-                policy.AllowAnyHeader()
-                    .AllowAnyMethod();
+                policy
+                    .WithHeaders(
+                        "Accept",
+                        "Content-Type",
+                        "Authorization",
+                        "X-XSRF-TOKEN",
+                        "X-Correlation-ID")
+                    .AllowAnyMethod()
+                    .AllowCredentials();
             });
         });
 
@@ -180,6 +190,7 @@ public static class ServiceCollectionExtensions
     private static void AddJwtAuthentication(IServiceCollection services, IConfiguration configuration)
     {
         var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+        var authCookieOptions = configuration.GetSection("AuthCookies").Get<AuthCookieOptions>() ?? new AuthCookieOptions();
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey ?? string.Empty));
 
         services
@@ -202,6 +213,10 @@ public static class ServiceCollectionExtensions
                 {
                     OnMessageReceived = context =>
                     {
+                        var authorizationHeader = context.Request.Headers.Authorization.ToString();
+                        if (!string.IsNullOrWhiteSpace(authorizationHeader))
+                            return Task.CompletedTask;
+
                         var accessToken = context.Request.Query["access_token"];
                         var path = context.HttpContext.Request.Path;
 
@@ -209,6 +224,15 @@ public static class ServiceCollectionExtensions
                             path.StartsWithSegments("/hubs/messaging"))
                         {
                             context.Token = accessToken;
+                            return Task.CompletedTask;
+                        }
+
+                        if (context.Request.Cookies.TryGetValue(
+                                authCookieOptions.AccessTokenCookieName,
+                                out var cookieToken) &&
+                            !string.IsNullOrWhiteSpace(cookieToken))
+                        {
+                            context.Token = cookieToken;
                         }
 
                         return Task.CompletedTask;

@@ -24,14 +24,17 @@ import {
 } from "@/components/ui/sheet"
 import { siteConfig } from "@/config/site"
 import { setCurrentAdminSnapshot } from "@/features/auth/auth-store"
+import { useLogoutAdmin } from "@/features/auth/hooks"
 import type { AdminUserDto } from "@/features/auth/types"
 import { clearAccessToken } from "@/lib/token-storage"
 import { cn } from "@/lib/utils"
 
 export function AdminHeader({ admin }: { admin?: AdminUserDto | null }) {
   const router = useRouter()
+  const logoutMutation = useLogoutAdmin()
 
-  function handleLogout() {
+  async function handleLogout() {
+    await logoutMutation.mutateAsync("")
     clearAccessToken()
     setCurrentAdminSnapshot(null)
     router.replace("/admin/login")

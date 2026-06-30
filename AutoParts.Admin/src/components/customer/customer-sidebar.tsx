@@ -1,0 +1,59 @@
+"use client"
+
+import Link from "next/link"
+import { Heart, LayoutDashboard, MessageCircle, PackageSearch } from "lucide-react"
+import { usePathname } from "next/navigation"
+
+import { publicText } from "@/lib/public-texts"
+import { cn } from "@/lib/utils"
+
+const navItems = [
+  { label: publicText.auth.account, href: "/account", icon: LayoutDashboard, disabled: false },
+  { label: publicText.auth.favorites, href: "/account/favorites", icon: Heart, disabled: false },
+  { label: publicText.account.requests, href: "#", icon: PackageSearch, disabled: true },
+  { label: publicText.account.messages, href: "#", icon: MessageCircle, disabled: true },
+]
+
+export function CustomerSidebar() {
+  const pathname = usePathname()
+
+  return (
+    <aside className="border-b border-slate-200 bg-white lg:w-64 lg:border-r lg:border-b-0">
+      <nav className="flex gap-2 overflow-x-auto p-3 lg:grid lg:overflow-visible lg:p-4">
+        {navItems.map((item) => {
+          const Icon = item.icon
+          const active = pathname === item.href
+
+          if (item.disabled) {
+            return (
+              <span
+                key={item.label}
+                className="flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-400 lg:w-full"
+                title={publicText.common.nextStage}
+              >
+                <Icon className="size-4" />
+                {item.label}
+              </span>
+            )
+          }
+
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              className={cn(
+                "flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold lg:w-full",
+                active
+                  ? "bg-blue-50 text-blue-700 ring-1 ring-blue-100"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+              )}
+            >
+              <Icon className="size-4" />
+              {item.label}
+            </Link>
+          )
+        })}
+      </nav>
+    </aside>
+  )
+}

@@ -1,6 +1,27 @@
 # Frontend API Guide
 
-Protected endpoints require:
+Protected browser endpoints use secure cookies:
+
+- `autoparts_access_token` is an HttpOnly access-token cookie.
+- `autoparts_refresh_token` is an HttpOnly refresh-token cookie.
+- `XSRF-TOKEN` is a readable double-submit CSRF cookie.
+
+Frontend requests must send cookies:
+
+```ts
+axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+  withCredentials: true,
+});
+```
+
+For unsafe methods such as `POST`, `PUT`, `PATCH`, and `DELETE`, read the `XSRF-TOKEN` cookie and send it as:
+
+```txt
+X-XSRF-TOKEN: <XSRF-TOKEN cookie value>
+```
+
+Bearer tokens are still accepted for backward compatibility through:
 
 ```txt
 Authorization: Bearer <accessToken>
@@ -14,7 +35,13 @@ Authorization: Bearer <accessToken>
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
 
-Use `accessToken` for protected requests. Use `refreshToken` with `/api/auth/refresh` when the access token expires.
+Use cookies for protected browser requests. Login and register set the auth cookies and return safe session metadata without exposing token values in the JSON response.
+
+Call `GET /api/auth/me` on app load or route guard checks to restore the current user after a browser refresh.
+
+Call `POST /api/auth/refresh` with credentials when the access token expires. The refresh token is read from the HttpOnly cookie, and the response refreshes the auth cookies.
+
+Call `POST /api/auth/logout` with credentials and `X-XSRF-TOKEN` to revoke the refresh token when possible and clear auth cookies.
 
 ## Upload Flow
 
@@ -81,7 +108,7 @@ Message attachments should be uploaded first through `message-attachments`, then
 
 ## Admin Flow
 
-All admin endpoints require an admin or super admin token.
+All admin endpoints require an authenticated admin or super admin session.
 
 - `GET /api/admin/dashboard/summary`
 - `GET /api/admin/listings/moderation`

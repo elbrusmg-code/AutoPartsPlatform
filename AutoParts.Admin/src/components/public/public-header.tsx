@@ -1,54 +1,86 @@
 "use client"
 
 import Link from "next/link"
-import { Menu, Search, X } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
+import { Gauge, Heart, LogOut, Menu, Plus, UserRound, X } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import {
+  useCurrentUser,
+  useLogoutCustomer,
+} from "@/features/public-auth/hooks"
+import { publicText } from "@/lib/public-texts"
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { label: "Elanlar", href: "/listings" },
-  { label: "Satıcılar", href: "/sellers" },
-  { label: "Ehtiyat hissə sorğusu", href: "#" },
+  { label: publicText.nav.allListings, href: "/listings" },
+  { label: publicText.nav.sellers, href: "/sellers" },
+  { label: publicText.nav.partRequest, href: "#" },
 ]
 
+const languages = ["AZ", "RU", "EN"] as const
+
 export function PublicHeader() {
+  const router = useRouter()
+  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  const [language, setLanguage] = useState<(typeof languages)[number]>("AZ")
+  const currentUserQuery = useCurrentUser(true)
+  const logoutMutation = useLogoutCustomer()
+  const isAuthenticated = Boolean(currentUserQuery.data)
+
+  async function handleLogout() {
+    await logoutMutation.mutateAsync("")
+    queryClient.removeQueries({ queryKey: ["public-auth"] })
+    queryClient.removeQueries({ queryKey: ["customer-favorites"] })
+    setOpen(false)
+    router.replace("/")
+  }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-slate-950 text-white">
-            <Search className="size-5" />
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-[0_1px_8px_rgba(15,23,42,0.05)] backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 sm:px-5 lg:px-8">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2"
+          onClick={() => setOpen(false)}
+        >
+          <span className="flex size-9 items-center justify-center rounded-lg bg-slate-900 text-white shadow-sm">
+            <Gauge className="size-5 text-blue-300" />
           </span>
-          <span className="text-lg font-semibold tracking-normal text-slate-950">
-            AvtoHissə
+          <span className="text-lg font-bold text-slate-950">
+            {publicText.nav.brand}
           </span>
         </Link>
 
-        <nav className="ml-8 hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
+        <nav className="ml-5 hidden items-center gap-1 text-sm font-semibold text-slate-700 lg:flex">
           {navItems.map((item) => (
-            <Link key={item.label} href={item.href} className="hover:text-blue-700">
+            <Link
+              key={item.label}
+              href={item.href}
+              className="rounded-lg px-3 py-2 hover:bg-blue-50 hover:text-blue-700"
+            >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto hidden items-center gap-2 sm:flex">
-          <Button asChild variant="ghost" className="text-slate-700">
-            <Link href="/admin/login">Giriş</Link>
-          </Button>
-          <Button asChild className="bg-blue-700 text-white hover:bg-blue-800">
-            <Link href="#">Elan yerləşdir</Link>
-          </Button>
+        <div className="ml-auto hidden items-center gap-2 md:flex">
+          <LanguageSwitch value={language} onChange={setLanguage} />
+          <HeaderActions
+            isAuthenticated={isAuthenticated}
+            isLoading={currentUserQuery.isLoading}
+            isLoggingOut={logoutMutation.isPending}
+            onLogout={handleLogout}
+          />
         </div>
 
         <Button
           variant="outline"
           size="icon"
-          className="ml-auto sm:hidden"
+          className="ml-auto border-slate-300 md:hidden"
           onClick={() => setOpen((value) => !value)}
           aria-label="Menyu"
         >
@@ -58,37 +90,201 @@ export function PublicHeader() {
 
       <div
         className={cn(
-          "border-t border-slate-200 bg-white px-4 py-4 sm:hidden",
+          "border-t border-slate-200 bg-white px-3 py-3 md:hidden",
           open ? "block" : "hidden"
         )}
       >
-        <nav className="grid gap-2 text-sm font-medium text-slate-700">
+        <nav className="grid gap-1 text-sm font-semibold text-slate-700">
           {navItems.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="rounded-lg px-3 py-2 hover:bg-slate-50"
+              className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
               onClick={() => setOpen(false)}
             >
               {item.label}
             </Link>
           ))}
-          <Link
-            href="/admin/login"
-            className="rounded-lg px-3 py-2 hover:bg-slate-50"
-            onClick={() => setOpen(false)}
-          >
-            Giriş
-          </Link>
-          <Link
-            href="#"
-            className="rounded-lg bg-blue-700 px-3 py-2 text-white"
-            onClick={() => setOpen(false)}
-          >
-            Elan yerləşdir
-          </Link>
+          <div className="my-2 h-px bg-slate-100" />
+          <LanguageSwitch value={language} onChange={setLanguage} compact />
+          <MobileAuthActions
+            isAuthenticated={isAuthenticated}
+            isLoading={currentUserQuery.isLoading}
+            isLoggingOut={logoutMutation.isPending}
+            onClose={() => setOpen(false)}
+            onLogout={handleLogout}
+          />
         </nav>
       </div>
     </header>
+  )
+}
+
+function HeaderActions({
+  isAuthenticated,
+  isLoading,
+  isLoggingOut,
+  onLogout,
+}: {
+  isAuthenticated: boolean
+  isLoading: boolean
+  isLoggingOut: boolean
+  onLogout: () => void
+}) {
+  if (isLoading) {
+    return <span className="px-2 text-sm text-slate-500">{publicText.auth.checking}</span>
+  }
+
+  if (isAuthenticated) {
+    return (
+      <>
+        <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
+          <Link href="/account">
+            <UserRound className="size-4" />
+            {publicText.auth.account}
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
+          <Link href="/account/favorites">
+            <Heart className="size-4" />
+            {publicText.auth.favorites}
+          </Link>
+        </Button>
+        <Button variant="outline" onClick={onLogout} disabled={isLoggingOut}>
+          <LogOut className="size-4" />
+          {publicText.auth.logout}
+        </Button>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
+        <Link href="/login">{publicText.auth.login}</Link>
+      </Button>
+      <Button asChild variant="outline">
+        <Link href="/register">{publicText.auth.register}</Link>
+      </Button>
+      <Button asChild className="bg-red-600 text-white hover:bg-red-700">
+        <Link href="/login?returnUrl=/account">
+          <Plus className="size-4" />
+          {publicText.nav.placeListing}
+        </Link>
+      </Button>
+    </>
+  )
+}
+
+function MobileAuthActions({
+  isAuthenticated,
+  isLoading,
+  isLoggingOut,
+  onClose,
+  onLogout,
+}: {
+  isAuthenticated: boolean
+  isLoading: boolean
+  isLoggingOut: boolean
+  onClose: () => void
+  onLogout: () => void
+}) {
+  if (isLoading) {
+    return <span className="rounded-lg px-3 py-2 text-slate-500">{publicText.auth.checking}</span>
+  }
+
+  if (isAuthenticated) {
+    return (
+      <>
+        <Link
+          href="/account"
+          className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+          onClick={onClose}
+        >
+          <UserRound className="size-4" />
+          {publicText.auth.account}
+        </Link>
+        <Link
+          href="/account/favorites"
+          className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+          onClick={onClose}
+        >
+          <Heart className="size-4" />
+          {publicText.auth.favorites}
+        </Link>
+        <button
+          type="button"
+          className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-blue-50 hover:text-blue-700 disabled:text-slate-400"
+          onClick={onLogout}
+          disabled={isLoggingOut}
+        >
+          <LogOut className="size-4" />
+          {publicText.auth.logout}
+        </button>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Link
+        href="/login"
+        className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+        onClick={onClose}
+      >
+        {publicText.auth.login}
+      </Link>
+      <Link
+        href="/register"
+        className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+        onClick={onClose}
+      >
+        {publicText.auth.register}
+      </Link>
+      <Link
+        href="/login?returnUrl=/account"
+        className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-white"
+        onClick={onClose}
+      >
+        <Plus className="size-4" />
+        {publicText.nav.placeListing}
+      </Link>
+    </>
+  )
+}
+
+function LanguageSwitch({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: (typeof languages)[number]
+  onChange: (value: (typeof languages)[number]) => void
+  compact?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        "flex w-fit items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold text-slate-500",
+        compact && "mb-2"
+      )}
+      aria-label="Dil seçimi"
+    >
+      {languages.map((item) => (
+        <button
+          key={item}
+          type="button"
+          className={cn(
+            "h-6 rounded px-2 transition",
+            item === value
+              ? "bg-white text-blue-700 shadow-sm"
+              : "hover:bg-white hover:text-slate-800"
+          )}
+          onClick={() => onChange(item)}
+        >
+          {item}
+        </button>
+      ))}
+    </div>
   )
 }
