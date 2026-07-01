@@ -2,8 +2,8 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { Eye, Pencil, PlusCircle, Search, Tags, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Eye, Pencil, PlusCircle, Search, Trash2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,14 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useMySellerListings } from "@/features/seller-dashboard/hooks"
 import type { SellerListingItem } from "@/features/seller-dashboard/types"
 import { formatDate, formatMoney } from "@/lib/format"
@@ -49,38 +41,41 @@ export default function SellerListingsPage() {
     <div className="mx-auto max-w-7xl space-y-5">
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase text-blue-700">
-              Satıcı paneli
+              Professional mağaza paneli
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
               Elanlarım
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Yerləşdirdiyiniz elanları buradan izləyə və idarə edə bilərsiniz.
+              Mağaza adından yerləşdirdiyiniz elanların statusunu izləyin və
+              məlumatlarını yeniləyin. Silmə hələ aktiv deyil.
             </p>
           </div>
-          <Button disabled className="h-10 bg-slate-300 text-slate-600">
-            <PlusCircle className="size-4" />
-            Yeni elan
+          <Button asChild className="h-11 bg-red-600 text-white hover:bg-red-700">
+            <Link href="/seller/listings/create">
+              <PlusCircle className="size-4" />
+              Yeni elan
+            </Link>
           </Button>
         </div>
       </section>
 
       <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
         <CardContent className="space-y-4 p-4 sm:p-5">
-          <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+          <div className="grid gap-3 md:grid-cols-[1fr_220px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-10 pl-9"
-                placeholder="Elan və ya hissə adı üzrə axtar"
+                className="h-11 pl-9"
+                placeholder="Elan, hissə və ya şəhər üzrə axtar"
               />
             </div>
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="h-10 w-full md:w-52">
+              <SelectTrigger className="h-11 w-full">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -111,10 +106,11 @@ export default function SellerListingsPage() {
           ) : filteredListings.length === 0 ? (
             <EmptyState hasListings={listings.length > 0} />
           ) : (
-            <>
-              <DesktopListingsTable listings={filteredListings} />
-              <MobileListingsCards listings={filteredListings} />
-            </>
+            <div className="grid gap-3">
+              {filteredListings.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -122,163 +118,87 @@ export default function SellerListingsPage() {
   )
 }
 
-function DesktopListingsTable({ listings }: { listings: SellerListingItem[] }) {
-  return (
-    <div className="hidden overflow-hidden rounded-lg border border-slate-200 md:block">
-      <Table>
-        <TableHeader className="bg-slate-50">
-          <TableRow>
-            <TableHead className="px-4">Elan</TableHead>
-            <TableHead>Qiymət</TableHead>
-            <TableHead>Şəhər</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Moderasiya</TableHead>
-            <TableHead>Baxış</TableHead>
-            <TableHead>Tarix</TableHead>
-            <TableHead className="text-right">Əməliyyatlar</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {listings.map((listing) => (
-            <TableRow key={listing.id}>
-              <TableCell className="max-w-80 px-4">
-                <ListingIdentity listing={listing} />
-              </TableCell>
-              <TableCell>{formatMoney(listing.price, listing.currencyCode)}</TableCell>
-              <TableCell>{listing.cityName || "-"}</TableCell>
-              <TableCell>
-                <StatusBadge value={listing.status} />
-              </TableCell>
-              <TableCell>
-                <StatusBadge value={listing.moderationStatus} />
-              </TableCell>
-              <TableCell>
-                {(listing.viewCount ?? 0).toLocaleString("az-AZ")} /{" "}
-                {(listing.favoriteCount ?? 0).toLocaleString("az-AZ")}
-              </TableCell>
-              <TableCell>{formatDate(listing.createdAt)}</TableCell>
-              <TableCell>
-                <ListingActions listing={listing} align="end" />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  )
-}
-
-function MobileListingsCards({ listings }: { listings: SellerListingItem[] }) {
-  return (
-    <div className="grid gap-3 md:hidden">
-      {listings.map((listing) => (
-        <Card key={listing.id} className="rounded-lg border-slate-200 shadow-sm">
-          <CardContent className="space-y-4 p-4">
-            <ListingIdentity listing={listing} />
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <Info label="Qiymət" value={formatMoney(listing.price, listing.currencyCode)} />
-              <Info label="Şəhər" value={listing.cityName || "-"} />
-              <Info label="Baxış/seçilmiş" value={`${listing.viewCount ?? 0} / ${listing.favoriteCount ?? 0}`} />
-              <Info label="Tarix" value={formatDate(listing.createdAt)} />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <StatusBadge value={listing.status} />
-              <StatusBadge value={listing.moderationStatus} />
-            </div>
-            <ListingActions listing={listing} />
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
-}
-
-function ListingIdentity({ listing }: { listing: SellerListingItem }) {
+function ListingCard({ listing }: { listing: SellerListingItem }) {
   const title = listing.title || listing.partName || `Elan #${listing.id}`
+  const publicHref = listing.slug ? `/listings/${listing.slug}` : `/listings/${listing.id}`
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+    <article className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-[96px_1fr] xl:grid-cols-[112px_1fr_auto] xl:items-center">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
         {listing.mainImageUrl ? (
           <Image
             src={listing.mainImageUrl}
             alt={title}
             fill
-            sizes="56px"
+            sizes="(max-width: 768px) 100vw, 112px"
             className="object-cover"
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-xs font-bold text-slate-400">
-            IMG
+          <div className="flex h-full items-center justify-center text-xs font-semibold text-slate-400">
+            Şəkil yoxdur
           </div>
         )}
       </div>
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-slate-950">{title}</p>
-        <p className="truncate text-xs text-slate-500">
-          {listing.partName && listing.partName !== title ? listing.partName : `ID ${listing.id}`}
+
+      <div className="min-w-0 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="min-w-0 text-base font-bold text-slate-950">{title}</h2>
+          <StatusBadge value={listing.status ?? listing.moderationStatus} />
+        </div>
+        <p className="text-sm text-slate-600">
+          {listing.partName || "Hissə"} · {listing.cityName || "Şəhər seçilməyib"}
         </p>
+        <div className="grid gap-2 text-sm sm:grid-cols-4">
+          <Info label="Qiymət" value={formatMoney(listing.price, listing.currencyCode)} />
+          <Info label="Tarix" value={formatDate(listing.createdAt)} />
+          <Info label="Baxış" value={(listing.viewCount ?? 0).toLocaleString("az-AZ")} />
+          <Info label="Seçilmiş" value={(listing.favoriteCount ?? 0).toLocaleString("az-AZ")} />
+        </div>
       </div>
-    </div>
-  )
-}
 
-function ListingActions({
-  listing,
-  align = "start",
-}: {
-  listing: SellerListingItem
-  align?: "start" | "end"
-}) {
-  const publicHref = `/listings/${listing.slug || listing.id}`
-
-  return (
-    <div
-      className={`flex flex-wrap gap-2 ${
-        align === "end" ? "justify-end" : "justify-start"
-      }`}
-    >
-      <Button asChild size="sm" variant="outline">
-        <Link href={publicHref}>
-          <Eye className="size-4" />
-          Public bax
-        </Link>
-      </Button>
-      <Button size="sm" variant="outline" disabled title="Növbəti mərhələ">
-        <Pencil className="size-4" />
-        Redaktə et
-      </Button>
-      <Button size="sm" variant="outline" disabled title="Növbəti mərhələ">
-        <Trash2 className="size-4" />
-        Sil
-      </Button>
-    </div>
+      <div className="flex flex-col gap-2 sm:flex-row xl:flex-col">
+        <Button asChild variant="outline" className="h-10">
+          <Link href={publicHref}>
+            <Eye className="size-4" />
+            Public bax
+          </Link>
+        </Button>
+        <Button asChild variant="outline" className="h-10">
+          <Link href={`/seller/listings/${listing.id}/edit`}>
+            <Pencil className="size-4" />
+            Redaktə et
+          </Link>
+        </Button>
+        <Button variant="outline" className="h-10" disabled title="Növbəti mərhələ">
+          <Trash2 className="size-4" />
+          Sil
+        </Button>
+      </div>
+    </article>
   )
 }
 
 function StatusBadge({ value }: { value?: string | null }) {
-  if (!value) {
-    return <Badge className="bg-slate-100 text-slate-600">-</Badge>
-  }
-
-  const normalized = value.trim().toLowerCase()
-  const className =
+  const normalized = (value ?? "").trim().toLowerCase()
+  const badge =
     normalized === "approved" || normalized === "active"
-      ? "bg-emerald-100 text-emerald-800"
-      : normalized === "pending" || normalized === "pendingapproval"
-        ? "bg-amber-100 text-amber-800"
-        : normalized === "rejected" || normalized === "blocked"
-          ? "bg-rose-100 text-rose-800"
-          : "bg-slate-100 text-slate-700"
+      ? { label: "Aktiv", className: "bg-emerald-100 text-emerald-800" }
+      : normalized === "rejected"
+        ? { label: "Rədd edilib", className: "bg-rose-100 text-rose-800" }
+        : normalized === "blocked"
+          ? { label: "Bloklanıb", className: "bg-rose-100 text-rose-800" }
+          : normalized === "draft"
+            ? { label: "Qaralama", className: "bg-slate-100 text-slate-700" }
+            : { label: "Yoxlamada", className: "bg-amber-100 text-amber-800" }
 
-  return <Badge className={className}>{formatStatus(value)}</Badge>
+  return <Badge className={badge.className}>{badge.label}</Badge>
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="rounded-md bg-slate-50 px-3 py-2">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-0.5 font-semibold text-slate-900">{value}</p>
+      <p className="mt-0.5 truncate font-semibold text-slate-900">{value}</p>
     </div>
   )
 }
@@ -286,14 +206,25 @@ function Info({ label, value }: { label: string; value: string }) {
 function EmptyState({ hasListings }: { hasListings: boolean }) {
   return (
     <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-      <h2 className="text-lg font-bold text-slate-950">
+      <span className="mx-auto flex size-12 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+        <Tags className="size-6" />
+      </span>
+      <h2 className="mt-4 text-lg font-bold text-slate-950">
         {hasListings ? "Uyğun elan tapılmadı" : "Hələ elan yoxdur"}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
         {hasListings
           ? "Axtarış və status filtrini dəyişərək yenidən yoxlayın."
-          : "Yeni elan formu növbəti mərhələdə aktiv olacaq. Bu səhifə hazırda mövcud elanları izləmək üçündür."}
+          : "İlk mağaza elanınızı yaradın və admin yoxlamasına göndərin."}
       </p>
+      {!hasListings ? (
+        <Button asChild className="mt-5 bg-red-600 text-white hover:bg-red-700">
+          <Link href="/seller/listings/create">
+            <PlusCircle className="size-4" />
+            Yeni elan yerləşdir
+          </Link>
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -301,9 +232,9 @@ function EmptyState({ hasListings }: { hasListings: boolean }) {
 function ListingsSkeleton() {
   return (
     <div className="space-y-3">
-      <Skeleton className="h-16 rounded-lg" />
-      <Skeleton className="h-16 rounded-lg" />
-      <Skeleton className="h-16 rounded-lg" />
+      <Skeleton className="h-32 rounded-lg" />
+      <Skeleton className="h-32 rounded-lg" />
+      <Skeleton className="h-32 rounded-lg" />
     </div>
   )
 }

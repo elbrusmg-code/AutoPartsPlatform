@@ -2,10 +2,9 @@
 
 import Link from "next/link"
 import {
-  BarChart3,
-  CheckCircle2,
   Eye,
-  Heart,
+  MessageCircle,
+  PackageSearch,
   PlusCircle,
   Store,
   Tags,
@@ -14,7 +13,7 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   getSellerDashboardName,
@@ -43,134 +42,175 @@ export default function SellerDashboardPage() {
     <div className="mx-auto max-w-6xl space-y-5">
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase text-blue-700">
-              Satıcı paneli
+              Professional mağaza paneli
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
               Salam, {sellerName}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Satıcı panelinizdən elanlarınızı və gələcək təkliflərinizi idarə edə bilərsiniz.
+              Bu panel təsdiqlənmiş mağaza/professional satıcılar üçündür.
+              Adi şəxsi elanlarınızı müştəri hesabınızdan da idarə edə
+              bilərsiniz.
             </p>
           </div>
-          <Button disabled className="h-10 bg-slate-300 text-slate-600">
-            <PlusCircle className="size-4" />
-            Yeni elan
+          <Button asChild className="h-11 bg-red-600 text-white hover:bg-red-700">
+            <Link href="/seller/listings/create">
+              <PlusCircle className="size-4" />
+              Yeni elan
+            </Link>
           </Button>
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
-        <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <CheckCircle2 className="size-5 text-emerald-600" />
-              Satıcı statusu
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Badge className="bg-emerald-100 text-emerald-800">
-              {status === "approved" ? "Təsdiqlənib" : profile?.status || "-"}
-            </Badge>
-            <p className="text-sm leading-6 text-slate-600">
-              Profil təsdiqləndiyi üçün satıcı panelinə giriş aktivdir. Mağaza məlumatlarını status səhifəsindən izləyə bilərsiniz.
-            </p>
-            <Button asChild variant="outline" className="w-full justify-center">
-              <Link href="/account/seller/status">
-                <Store className="size-4" />
-                Mağaza statusu
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <StatCard label="Elanlarım" value={stats.total} icon={Tags} />
-          <StatCard label="Aktiv elanlar" value={stats.active} icon={BarChart3} />
-          <StatCard label="Yoxlamada olanlar" value={stats.pending} icon={Timer} />
-          <StatCard
-            label="Baxışlar / seçilmişlər"
-            value={`${stats.views} / ${stats.favorites}`}
-            icon={Eye}
-          />
-        </div>
-      </div>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <DashboardCard
+          title="Mağaza statusu"
+          description={status === "approved" ? "Profil təsdiqlənib və panel aktivdir." : "Mağaza statusunuzu izləyin."}
+          href="/account/seller/status"
+          icon={Store}
+          badge={status === "approved" ? "Təsdiqlənib" : "Status"}
+        />
+        <DashboardCard
+          title="Elanlarım"
+          description={`${stats.total} elan · ${stats.active} aktiv · ${stats.pending} yoxlamada`}
+          href="/seller/listings"
+          icon={Tags}
+        />
+        <DashboardCard
+          title="Yeni elan"
+          description="Mağaza adından yeni ehtiyat hissəsi elanı yaradın."
+          href="/seller/listings/create"
+          icon={PlusCircle}
+          primary
+        />
+        <DashboardCard
+          title="Public mağaza səhifəsi"
+          description="Alıcıların gördüyü mağaza profilinə baxın."
+          href={profile?.slug ? `/sellers/${profile.slug}` : "/sellers"}
+          icon={Eye}
+        />
+        <DashboardCard
+          title="Gələcək: Sorğular"
+          description="Alıcı sorğularına cavab vermək növbəti mərhələdə aktiv olacaq."
+          icon={PackageSearch}
+          disabled
+        />
+        <DashboardCard
+          title="Gələcək: Mesajlar"
+          description="Müştərilərlə yazışma funksiyası sonrakı mərhələdə gələcək."
+          icon={MessageCircle}
+          disabled
+        />
+      </section>
 
       <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-lg">Sürətli əməliyyatlar</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Button disabled variant="outline" className="h-auto justify-start py-3">
-            <PlusCircle className="size-4" />
-            <span className="text-left">
-              <span className="block font-semibold">Yeni elan yerləşdir</span>
-              <span className="block text-xs font-normal text-slate-500">
-                Yeni elan formu növbəti mərhələdə aktiv olacaq.
-              </span>
-            </span>
-          </Button>
-          <Button asChild variant="outline" className="h-auto justify-start py-3">
-            <Link href="/seller/listings">
-              <Tags className="size-4" />
-              <span className="text-left">
-                <span className="block font-semibold">Elanlarımı gör</span>
-                <span className="block text-xs font-normal text-slate-500">
-                  Mövcud elanların statusuna bax.
-                </span>
-              </span>
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-auto justify-start py-3">
-            <Link href="/account/seller/status">
-              <Store className="size-4" />
-              <span className="text-left">
-                <span className="block font-semibold">Mağaza statusu</span>
-                <span className="block text-xs font-normal text-slate-500">
-                  Profil və müraciət statusu.
-                </span>
-              </span>
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-auto justify-start py-3">
-            <Link href={profile?.slug ? `/sellers/${profile.slug}` : `/sellers/${profile?.id ?? ""}`}>
-              <Heart className="size-4" />
-              <span className="text-left">
-                <span className="block font-semibold">Public profilə bax</span>
-                <span className="block text-xs font-normal text-slate-500">
-                  Alıcıların gördüyü səhifə.
-                </span>
-              </span>
-            </Link>
-          </Button>
+        <CardContent className="grid gap-4 p-5 sm:grid-cols-3">
+          <Metric label="Bütün elanlar" value={stats.total} icon={Tags} />
+          <Metric label="Aktiv elanlar" value={stats.active} icon={Eye} />
+          <Metric label="Yoxlamada" value={stats.pending} icon={Timer} />
         </CardContent>
       </Card>
     </div>
   )
 }
 
-function StatCard({
+function DashboardCard({
+  title,
+  description,
+  href,
+  icon: Icon,
+  primary = false,
+  disabled = false,
+  badge,
+}: {
+  title: string
+  description: string
+  href?: string
+  icon: typeof Store
+  primary?: boolean
+  disabled?: boolean
+  badge?: string
+}) {
+  const content = (
+    <Card
+      className={
+        primary
+          ? "h-full rounded-lg border-blue-200 bg-blue-700 text-white shadow-sm transition hover:bg-blue-800"
+          : disabled
+            ? "h-full rounded-lg border-slate-200 bg-slate-50 shadow-none"
+            : "h-full rounded-lg border-slate-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md"
+      }
+    >
+      <CardContent className="flex h-full gap-4 p-5">
+        <span
+          className={
+            primary
+              ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"
+              : disabled
+                ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400"
+                : "flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"
+          }
+        >
+          <Icon className="size-5" />
+        </span>
+        <span className="min-w-0">
+          <span className={disabled ? "block font-bold text-slate-500" : "block font-bold"}>
+            {title}
+          </span>
+          <span
+            className={
+              primary
+                ? "mt-1 block text-sm leading-6 text-blue-50"
+                : disabled
+                  ? "mt-1 block text-sm leading-6 text-slate-400"
+                  : "mt-1 block text-sm leading-6 text-slate-600"
+            }
+          >
+            {description}
+          </span>
+          {badge ? (
+            <Badge className="mt-3 bg-emerald-100 text-emerald-800">{badge}</Badge>
+          ) : null}
+          {disabled ? (
+            <Badge className="mt-3 bg-slate-200 text-slate-600">Gələcək</Badge>
+          ) : null}
+        </span>
+      </CardContent>
+    </Card>
+  )
+
+  if (disabled || !href) {
+    return <div aria-disabled="true">{content}</div>
+  }
+
+  return (
+    <Link href={href} className="block h-full">
+      {content}
+    </Link>
+  )
+}
+
+function Metric({
   label,
   value,
   icon: Icon,
 }: {
   label: string
-  value: number | string
+  value: number
   icon: typeof Tags
 }) {
   return (
-    <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
-      <CardContent className="flex items-center gap-4 p-5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-950">{value}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+        <Icon className="size-5" />
+      </span>
+      <div>
+        <p className="text-sm text-slate-500">{label}</p>
+        <p className="mt-1 text-2xl font-bold text-slate-950">{value}</p>
+      </div>
+    </div>
   )
 }
 
@@ -182,8 +222,6 @@ function getListingStats(listings: SellerListingItem[]) {
         .toLowerCase()
 
       acc.total += 1
-      acc.views += listing.viewCount ?? 0
-      acc.favorites += listing.favoriteCount ?? 0
 
       if (status === "approved" || status === "active") {
         acc.active += 1
@@ -195,24 +233,20 @@ function getListingStats(listings: SellerListingItem[]) {
 
       return acc
     },
-    { total: 0, active: 0, pending: 0, views: 0, favorites: 0 }
+    { total: 0, active: 0, pending: 0 }
   )
 }
 
 function DashboardSkeleton() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <Skeleton className="h-32 rounded-lg" />
-      <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
-        <Skeleton className="h-64 rounded-lg" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Skeleton className="h-32 rounded-lg" />
-          <Skeleton className="h-32 rounded-lg" />
-          <Skeleton className="h-32 rounded-lg" />
-          <Skeleton className="h-32 rounded-lg" />
-        </div>
-      </div>
       <Skeleton className="h-36 rounded-lg" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Skeleton className="h-36 rounded-lg" />
+        <Skeleton className="h-36 rounded-lg" />
+        <Skeleton className="h-36 rounded-lg" />
+      </div>
+      <Skeleton className="h-32 rounded-lg" />
     </div>
   )
 }

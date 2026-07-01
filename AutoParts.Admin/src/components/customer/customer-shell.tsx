@@ -32,11 +32,11 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-950">
+    <div className="min-h-screen overflow-x-hidden bg-slate-100 text-slate-950">
       <CustomerHeader user={currentUserQuery.data} />
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col lg:flex-row">
         <CustomerSidebar />
-        <main className="min-w-0 flex-1 p-4 sm:p-5 lg:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">{children}</main>
       </div>
     </div>
   )

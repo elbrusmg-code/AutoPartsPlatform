@@ -7,25 +7,23 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
+import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
 import {
   useCurrentUser,
   useLogoutCustomer,
 } from "@/features/public-auth/hooks"
-import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
-import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
-import { publicText } from "@/lib/public-texts"
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { label: publicText.nav.allListings, href: "/listings" },
-  { label: publicText.nav.sellers, href: "/sellers" },
-  { label: publicText.nav.partRequest, href: "#" },
+  { label: "Bütün elanlar", href: "/listings" },
+  { label: "Mağazalar", href: "/sellers" },
+  { label: "Hissə sorğusu", href: "#" },
 ]
 
 const languages = ["AZ", "RU", "EN"] as const
-
-const placeListingHref = "/account/seller/apply"
-const guestPlaceListingHref = "/login?returnUrl=/account/seller/apply"
+const accountListingHref = "/account/listings/create"
+const guestListingHref = "/listings/create"
 
 export function PublicHeader() {
   const router = useRouter()
@@ -37,10 +35,7 @@ export function PublicHeader() {
   const isAuthenticated = Boolean(currentUserQuery.data)
   const sellerProfileQuery = useMySellerProfile(isAuthenticated)
   const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
-  const resolvedPlaceListingHref = getPlaceListingHref(
-    isAuthenticated,
-    sellerStatus
-  )
+  const placeListingHref = getPlaceListingHref(isAuthenticated, sellerStatus)
 
   async function handleLogout() {
     await logoutMutation.mutateAsync("")
@@ -54,30 +49,40 @@ export function PublicHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-[0_1px_8px_rgba(15,23,42,0.05)] backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 sm:px-5 lg:px-8">
+      <div className="mx-auto flex h-14 min-w-0 max-w-7xl items-center gap-3 px-3 sm:px-5 lg:px-8">
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2"
+          className="flex min-w-0 shrink-0 items-center gap-2"
           onClick={() => setOpen(false)}
         >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-slate-900 text-white shadow-sm">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-sm">
             <Gauge className="size-5 text-blue-300" />
           </span>
-          <span className="text-lg font-bold text-slate-950">
-            {publicText.nav.brand}
+          <span className="truncate text-lg font-bold text-slate-950">
+            AvtoHissə
           </span>
         </Link>
 
         <nav className="ml-5 hidden items-center gap-1 text-sm font-semibold text-slate-700 lg:flex">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="rounded-lg px-3 py-2 hover:bg-blue-50 hover:text-blue-700"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) =>
+            item.href === "#" ? (
+              <span
+                key={item.label}
+                className="rounded-lg px-3 py-2 text-slate-400"
+                title="Növbəti mərhələdə aktiv olacaq"
+              >
+                {item.label}
+              </span>
+            ) : (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="rounded-lg px-3 py-2 hover:bg-blue-50 hover:text-blue-700"
+              >
+                {item.label}
+              </Link>
+            )
+          )}
         </nav>
 
         <div className="ml-auto hidden items-center gap-2 md:flex">
@@ -86,7 +91,7 @@ export function PublicHeader() {
             isAuthenticated={isAuthenticated}
             isLoading={currentUserQuery.isLoading}
             isLoggingOut={logoutMutation.isPending}
-            placeListingHref={resolvedPlaceListingHref}
+            placeListingHref={placeListingHref}
             onLogout={handleLogout}
           />
         </div>
@@ -109,23 +114,32 @@ export function PublicHeader() {
         )}
       >
         <nav className="grid gap-1 text-sm font-semibold text-slate-700">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
-              onClick={() => setOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) =>
+            item.href === "#" ? (
+              <span
+                key={item.label}
+                className="rounded-lg px-3 py-2.5 text-slate-400"
+              >
+                {item.label}
+              </span>
+            ) : (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+                onClick={() => setOpen(false)}
+              >
+                {item.label}
+              </Link>
+            )
+          )}
           <div className="my-2 h-px bg-slate-100" />
           <LanguageSwitch value={language} onChange={setLanguage} compact />
           <MobileAuthActions
             isAuthenticated={isAuthenticated}
             isLoading={currentUserQuery.isLoading}
             isLoggingOut={logoutMutation.isPending}
-            placeListingHref={resolvedPlaceListingHref}
+            placeListingHref={placeListingHref}
             onClose={() => setOpen(false)}
             onLogout={handleLogout}
           />
@@ -149,7 +163,7 @@ function HeaderActions({
   onLogout: () => void
 }) {
   if (isLoading) {
-    return <span className="px-2 text-sm text-slate-500">{publicText.auth.checking}</span>
+    return <span className="px-2 text-sm text-slate-500">Yoxlanılır...</span>
   }
 
   if (isAuthenticated) {
@@ -158,23 +172,23 @@ function HeaderActions({
         <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
           <Link href="/account">
             <UserRound className="size-4" />
-            {publicText.auth.account}
+            Hesabım
           </Link>
         </Button>
         <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
           <Link href="/account/favorites">
             <Heart className="size-4" />
-            {publicText.auth.favorites}
+            Seçilmişlər
           </Link>
         </Button>
         <Button variant="outline" onClick={onLogout} disabled={isLoggingOut}>
           <LogOut className="size-4" />
-          {publicText.auth.logout}
+          Çıxış
         </Button>
         <Button asChild className="bg-red-600 text-white hover:bg-red-700">
           <Link href={placeListingHref}>
             <Plus className="size-4" />
-            {publicText.nav.placeListing}
+            Elan yerləşdir
           </Link>
         </Button>
       </>
@@ -184,15 +198,15 @@ function HeaderActions({
   return (
     <>
       <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
-        <Link href="/login">{publicText.auth.login}</Link>
+        <Link href="/login">Daxil ol</Link>
       </Button>
       <Button asChild variant="outline">
-        <Link href="/register">{publicText.auth.register}</Link>
+        <Link href="/register">Qeydiyyat</Link>
       </Button>
       <Button asChild className="bg-red-600 text-white hover:bg-red-700">
-        <Link href={guestPlaceListingHref}>
+        <Link href={guestListingHref}>
           <Plus className="size-4" />
-          {publicText.nav.placeListing}
+          Elan yerləşdir
         </Link>
       </Button>
     </>
@@ -215,7 +229,7 @@ function MobileAuthActions({
   onLogout: () => void
 }) {
   if (isLoading) {
-    return <span className="rounded-lg px-3 py-2 text-slate-500">{publicText.auth.checking}</span>
+    return <span className="rounded-lg px-3 py-2 text-slate-500">Yoxlanılır...</span>
   }
 
   if (isAuthenticated) {
@@ -227,7 +241,7 @@ function MobileAuthActions({
           onClick={onClose}
         >
           <UserRound className="size-4" />
-          {publicText.auth.account}
+          Hesabım
         </Link>
         <Link
           href="/account/favorites"
@@ -235,7 +249,7 @@ function MobileAuthActions({
           onClick={onClose}
         >
           <Heart className="size-4" />
-          {publicText.auth.favorites}
+          Seçilmişlər
         </Link>
         <Link
           href={placeListingHref}
@@ -243,7 +257,7 @@ function MobileAuthActions({
           onClick={onClose}
         >
           <Plus className="size-4" />
-          {publicText.nav.placeListing}
+          Elan yerləşdir
         </Link>
         <button
           type="button"
@@ -252,7 +266,7 @@ function MobileAuthActions({
           disabled={isLoggingOut}
         >
           <LogOut className="size-4" />
-          {publicText.auth.logout}
+          Çıxış
         </button>
       </>
     )
@@ -265,22 +279,22 @@ function MobileAuthActions({
         className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
         onClick={onClose}
       >
-        {publicText.auth.login}
+        Daxil ol
       </Link>
       <Link
         href="/register"
         className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
         onClick={onClose}
       >
-        {publicText.auth.register}
+        Qeydiyyat
       </Link>
       <Link
-        href={guestPlaceListingHref}
+        href={guestListingHref}
         className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-white"
         onClick={onClose}
       >
         <Plus className="size-4" />
-        {publicText.nav.placeListing}
+        Elan yerləşdir
       </Link>
     </>
   )
@@ -291,23 +305,14 @@ function getPlaceListingHref(
   sellerStatus: ReturnType<typeof resolveApplicationStatus>
 ) {
   if (!isAuthenticated) {
-    return guestPlaceListingHref
+    return guestListingHref
   }
 
   if (sellerStatus === "approved") {
-    return "/seller"
+    return "/seller/listings/create"
   }
 
-  if (
-    sellerStatus === "pending" ||
-    sellerStatus === "rejected" ||
-    sellerStatus === "blocked" ||
-    sellerStatus === "unknown"
-  ) {
-    return "/account/seller/status"
-  }
-
-  return placeListingHref
+  return accountListingHref
 }
 
 function LanguageSwitch({

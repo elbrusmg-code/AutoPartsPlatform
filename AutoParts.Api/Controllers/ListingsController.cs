@@ -61,6 +61,21 @@ public class ListingsController : ControllerBase
         return result.ToActionResult(this);
     }
 
+    [HttpPost("guest")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateGuest(
+        [FromBody] CreateListingRequest request,
+        CancellationToken cancellationToken)
+    {
+        request ??= new CreateListingRequest();
+        request.UserId = 0;
+        request.SellerProfileId = null;
+
+        var result = await _listingService.CreateGuestAsync(request, cancellationToken);
+        return result.ToActionResult(this);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

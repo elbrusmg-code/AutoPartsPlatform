@@ -80,6 +80,7 @@ public static class ListingMappingExtensions
             Description = listing.Description,
             PartName = listing.PartName,
             Price = listing.Price,
+            CurrencyId = listing.CurrencyId,
             CurrencyCode = listing.Currency?.Code,
             CurrencySymbol = listing.Currency?.Symbol,
             BrandId = listing.BrandId,
@@ -100,6 +101,7 @@ public static class ListingMappingExtensions
             CityName = listing.City?.Name,
             IsVip = listing.IsVip,
             IsFeatured = listing.IsFeatured,
+            Status = listing.Status.ToString(),
             ViewCount = listing.ViewCount,
             CreatedAt = listing.CreatedAt,
             Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null,
@@ -158,12 +160,12 @@ public static class ListingMappingExtensions
         };
     }
 
-    public static Listing ToEntity(this CreateListingRequest request, string slug)
+    public static Listing ToEntity(this CreateListingRequest request, string slug, bool isGuestListing = false)
     {
         return new Listing
         {
-            OwnerUserId = request.UserId,
-            SellerProfileId = request.SellerProfileId,
+            OwnerUserId = isGuestListing ? null : request.UserId,
+            SellerProfileId = isGuestListing ? null : request.SellerProfileId,
             Title = request.Title.Trim(),
             Slug = slug,
             Description = request.Description,
@@ -179,7 +181,7 @@ public static class ListingMappingExtensions
             BodyCodeId = request.BodyCodeId,
             EngineCodeId = request.EngineCodeId,
             Status = ListingStatus.PendingApproval,
-            IsGuestListing = false
+            IsGuestListing = isGuestListing
         };
     }
 

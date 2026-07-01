@@ -278,6 +278,89 @@ Known not implemented in Stage 19G:
 - full AZ/RU/EN routing
 - deployment
 
+Stage 19H added seller listing create:
+
+- `/seller/listings/create`
+- approved seller guard inherited from the seller shell
+- catalog-driven listing form using cities, currencies, brands, models,
+  generations, body codes, engine codes, part categories, and subcategories
+- listing image selection with local previews and upload through
+  `POST /api/uploads/listing-images/many`
+- protected create flow through `POST /api/my/listings`
+- successful create redirects to `/seller/listings`
+- created listings enter backend moderation as `PendingApproval`
+
+Stage 19H-FIX-1 corrected listing ownership and dashboard routing:
+
+- `/listings/create` is the public guest listing form.
+- `/account/listings` and `/account/listings/create` are the logged-in user
+  listing list/create flow.
+- `/seller/listings/create` remains the approved seller professional-store flow.
+- the public "Elan yerləşdir" button now routes guests to `/listings/create`,
+  logged-in users to `/account/listings/create`, and approved sellers to
+  `/seller/listings/create`.
+- the shared `src/components/listings/listing-create-form.tsx` powers guest,
+  user, and seller create modes.
+- guest listings submit to `POST /api/listings/guest`; user and seller listings
+  submit to `POST /api/my/listings`.
+- listing image upload remains `POST /api/uploads/listing-images/many`, with the
+  `listing-images` scope allowed for guest listing photos.
+
+Stage 19H-FIX-2 cleaned up dashboard UX and mobile navigation:
+
+- customer dashboard simplified around clear action cards and a primary
+  `Elan yerləşdir` CTA
+- `/account/listings` polished with mobile-friendly listing cards, readable
+  status badges, public detail action, and disabled future edit action
+- seller dashboard clarified as a professional store panel with store status,
+  listings, new listing, public store page, and future request/message cards
+- customer and seller navigation improved for mobile with compact horizontal
+  tabs and clear disabled/future states
+- public header CTA flow preserved:
+  guest -> `/listings/create`, logged-in user -> `/account/listings/create`,
+  approved seller -> `/seller/listings/create`
+
+Known not implemented in Stage 19H:
+
+- listing edit UI
+- listing image management after create
+- part request UI
+- seller offer UI
+- messaging UI
+- OEM / part-number API integration
+- full AZ/RU/EN routing
+- deployment
+
+Stage 19I added listing edit and image management:
+
+- `/account/listings/{id}/edit` for authenticated users editing their own listings
+- `/seller/listings/{id}/edit` for approved sellers editing their own listings
+- shared listing form supports create and edit modes for guest, user, and seller
+  ownership flows
+- edit forms prefill listing fields, contact data, catalog selections,
+  price/currency, city, and existing images
+- `src/features/listing-management` wraps `GET /api/my/listings/{id}`,
+  `PUT /api/my/listings/{id}`, and listing image upload
+- existing images can be removed locally before submit; existing and newly
+  selected images can be reordered within their groups
+- image updates use the backend's full `images` array replacement on
+  `PUT /api/my/listings/{id}`; there are no separate image delete/reorder
+  endpoints
+- `/account/listings` and `/seller/listings` now link `Redaktə et` to the edit
+  pages
+- delete/deactivate actions remain disabled/not exposed
+
+Known not implemented in Stage 19I:
+
+- guest listing edit
+- listing delete/deactivate UI
+- part request UI
+- seller offer UI
+- messaging UI
+- OEM / part-number API integration
+- full AZ/RU/EN routing
+- deployment
+
 ## Backend Integration
 
 Current dashboard call:
@@ -293,7 +376,6 @@ SignalR package is installed for later realtime admin notifications and messagin
 - Part request creation UI
 - Messaging UI
 - Customer profile edit
-- Seller listing create/edit UI
 - Full AZ/RU/EN language switching
 - Localization and SEO list endpoints if the backend adds broad search/pagination
 - Notification bell integration

@@ -9,6 +9,7 @@ public class ListingDetailDto
     public string? PartName { get; set; }
 
     public decimal? Price { get; set; }
+    public int? CurrencyId { get; set; }
     public string? CurrencyCode { get; set; }
     public string? CurrencySymbol { get; set; }
 
@@ -38,6 +39,7 @@ public class ListingDetailDto
 
     public bool IsVip { get; set; }
     public bool IsFeatured { get; set; }
+    public string? Status { get; set; }
 
     public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }

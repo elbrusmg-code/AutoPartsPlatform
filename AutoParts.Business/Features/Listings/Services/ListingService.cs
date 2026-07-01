@@ -282,6 +282,30 @@ public class ListingService : IListingService
             _localizer["Listings.UserListingsLoaded"]);
     }
 
+    public async Task<ServiceResult<ListingDetailDto>> GetUserListingDetailAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || userId <= 0)
+            return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(listingId, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        if (!IsOwner(listing, userId))
+            return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.InvalidOwner"]);
+
+        var detail = listing.ToDetailDto();
+        await EnrichSellerSummaryAsync(detail, listing.SellerProfileId, cancellationToken);
+
+        return ServiceResult<ListingDetailDto>.Success(
+            detail,
+            _localizer["Listings.DetailLoaded"]);
+    }
+
     public async Task<ServiceResult<bool>> TrackViewAsync(
         TrackListingViewRequest request,
         CancellationToken cancellationToken = default)
@@ -316,7 +340,28 @@ public class ListingService : IListingService
         CreateListingRequest request,
         CancellationToken cancellationToken = default)
     {
-        var validationErrors = ValidateCreateRequest(request);
+        return await CreateInternalAsync(request, isGuestListing: false, cancellationToken);
+    }
+
+    public async Task<ServiceResult<ListingMutationResultDto>> CreateGuestAsync(
+        CreateListingRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await CreateInternalAsync(request, isGuestListing: true, cancellationToken);
+    }
+
+    private async Task<ServiceResult<ListingMutationResultDto>> CreateInternalAsync(
+        CreateListingRequest request,
+        bool isGuestListing,
+        CancellationToken cancellationToken = default)
+    {
+        if (isGuestListing)
+        {
+            request.UserId = 0;
+            request.SellerProfileId = null;
+        }
+
+        var validationErrors = ValidateCreateRequest(request, isGuestListing);
         if (validationErrors.Count > 0)
             return ServiceResult<ListingMutationResultDto>.Failure(validationErrors);
 
@@ -334,7 +379,7 @@ public class ListingService : IListingService
                 string.IsNullOrWhiteSpace(request.Slug) ? request.Title : request.Slug,
                 cancellationToken: cancellationToken);
 
-            var listing = request.ToEntity(slug);
+            var listing = request.ToEntity(slug, isGuestListing);
 
             await _unitOfWork.Repository<Listing>().AddAsync(listing, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -634,7 +679,7 @@ public class ListingService : IListingService
             request.PageSize = 100;
     }
 
-    private List<string> ValidateCreateRequest(CreateListingRequest? request)
+    private List<string> ValidateCreateRequest(CreateListingRequest? request, bool isGuestListing = false)
     {
         if (request is null)
             return new List<string> { _localizer["Listings.CreateFailed"] };
@@ -648,8 +693,15 @@ public class ListingService : IListingService
             request.CityId,
             request.Contact);
 
-        if (request.UserId <= 0)
+        if (!isGuestListing && request.UserId <= 0)
             errors.Add(_localizer["Listings.InvalidOwner"]);
+
+        if (isGuestListing &&
+            (string.IsNullOrWhiteSpace(request.Contact?.ContactName) ||
+                string.IsNullOrWhiteSpace(request.Contact?.PhoneNumber)))
+        {
+            errors.Add(_localizer["Listings.ContactRequired"]);
+        }
 
         return errors;
     }

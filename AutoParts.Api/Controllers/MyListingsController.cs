@@ -38,6 +38,26 @@ public class MyListingsController : ControllerBase
         return result.ToActionResult(this);
     }
 
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetMineById(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized();
+
+        var result = await _listingService.GetUserListingDetailAsync(
+            id,
+            userId.Value,
+            cancellationToken);
+
+        return result.ToActionResult(this);
+    }
+
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

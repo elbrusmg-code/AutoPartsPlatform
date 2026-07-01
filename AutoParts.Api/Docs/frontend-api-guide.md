@@ -61,11 +61,17 @@ Uploads validate file type and content, optimize images, and return metadata wit
 - `GET /api/listings/by-slug/{slug}`
 - `POST /api/my/listings`
 - `GET /api/my/listings`
+- `GET /api/my/listings/{id}`
 - `PUT /api/my/listings/{id}`
 - `PATCH /api/my/listings/{id}/status`
+- `GET /api/my/listings/{id}/status-history`
 - `POST /api/listings/{id}/favorite`
 
 Create or update listing images by sending previously uploaded image URLs in the listing DTO.
+`PUT /api/my/listings/{id}` replaces the stored listing image rows from the
+submitted `images` array, so the frontend can remove and reorder images by
+sending the final ordered URL list. There are no separate listing image
+delete/reorder endpoints.
 
 ## Seller Profile Flow
 
@@ -131,6 +137,68 @@ frontend normalizes both array responses and future `{ items, totalCount, page,
 pageSize }` envelopes. Create/edit/image management UI is intentionally not
 implemented in Stage 19G. Existing backend mutation routes remain documented for
 future stages but are not exposed as active seller-panel controls yet.
+
+### Seller listing create (Stage 19H)
+
+Approved sellers create listings from:
+
+- `/seller/listings/create`
+
+The form uses existing catalog endpoints:
+
+- `GET /api/catalog/cities`
+- `GET /api/catalog/currencies`
+- `GET /api/catalog/brands`
+- `GET /api/catalog/brands/{brandId}/models`
+- `GET /api/catalog/models/{modelId}/generations`
+- `GET /api/catalog/models/{modelId}/body-codes`
+- `GET /api/catalog/models/{modelId}/engine-codes`
+- `GET /api/catalog/part-categories`
+- `GET /api/catalog/part-categories/{categoryId}/sub-categories`
+
+Images are uploaded before create:
+
+- `POST /api/uploads/listing-images/many`
+- form field: `files`
+
+Create supports three listing ownership modes:
+
+- guest public listing: `POST /api/listings/guest`
+- logged-in user listing: `POST /api/my/listings`
+- approved seller listing: `POST /api/my/listings` with `sellerProfileId`
+
+The frontend sends the supported `CreateListingRequest` fields only:
+`sellerProfileId`, `title`, `description`, `partName`, `price`, `currencyId`,
+vehicle/catalog IDs, `partCategoryId`, optional `partSubCategoryId`, `cityId`,
+`contact`, and `images`. The backend sets `UserId` from the cookie session for
+`/api/my/listings`. Guest listings are stored with nullable owner/seller profile
+IDs and `IsGuestListing = true`. All create paths store listings as
+`PendingApproval`, so public detail may not show the listing until admin
+moderation approves it.
+
+### Listing edit + image management (Stage 19I)
+
+Authenticated users and approved sellers edit their own listings through:
+
+- `/account/listings/{id}/edit`
+- `/seller/listings/{id}/edit`
+
+Frontend edit flow:
+
+- `GET /api/my/listings/{id}` loads the owner-scoped listing detail for prefill.
+- `POST /api/uploads/listing-images/many` uploads newly selected images.
+- `PUT /api/my/listings/{id}` saves listing fields and the complete ordered
+  `images` array.
+
+Image behavior:
+
+- existing images are displayed from the listing detail response
+- existing images can be removed locally before submit
+- existing and newly selected images can be reordered within their groups
+- submit sends the final image URL list, with the first image marked as main
+
+Backend moderation behavior after edit is unchanged in Stage 19I: the current
+listing status is kept by the existing update service.
 
 ## Part Request And Offers Flow
 

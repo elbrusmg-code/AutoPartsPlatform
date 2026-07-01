@@ -1,60 +1,33 @@
 "use client"
 
 import Link from "next/link"
-import { useQueryClient } from "@tanstack/react-query"
 import {
   Heart,
-  LogOut,
   MessageCircle,
   PackageSearch,
-  Search,
+  PlusCircle,
+  ShieldCheck,
   Store,
+  Tags,
   UserRound,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
 import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
 import { getUserRole, isAdminRole } from "@/features/public-auth/api"
-import {
-  useCurrentUser,
-  useLogoutCustomer,
-} from "@/features/public-auth/hooks"
-import { publicText } from "@/lib/public-texts"
-
-const placeholderCards = [
-  {
-    title: publicText.account.requests,
-    description:
-      "Ehtiyat hissə sorğuları üçün ayrıca səhifə sonra əlavə ediləcək.",
-    icon: PackageSearch,
-  },
-  {
-    title: publicText.account.messages,
-    description:
-      "Satıcılarla yazışma interfeysi növbəti mərhələlərdə gələcək.",
-    icon: MessageCircle,
-  },
-]
+import { useCurrentUser } from "@/features/public-auth/hooks"
+import type { PublicAuthUser } from "@/features/public-auth/types"
 
 export default function AccountOverviewPage() {
-  const router = useRouter()
-  const queryClient = useQueryClient()
   const currentUserQuery = useCurrentUser(true)
-  const logoutMutation = useLogoutCustomer()
+  const sellerProfileQuery = useMySellerProfile(Boolean(currentUserQuery.data))
   const user = currentUserQuery.data
   const role = getUserRole(user)
-
-  async function handleLogout() {
-    await logoutMutation.mutateAsync("")
-    queryClient.removeQueries({ queryKey: ["public-auth"] })
-    queryClient.removeQueries({ queryKey: ["customer-favorites"] })
-    router.replace("/")
-  }
+  const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
 
   if (currentUserQuery.isLoading || !user) {
     return <AccountSkeleton />
@@ -62,188 +35,226 @@ export default function AccountOverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase text-blue-700">Müştəri paneli</p>
+      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase text-blue-700">Hesabım</p>
             <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
-              {publicText.account.title}
+              Salam, {getDisplayName(user)}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              {publicText.account.subtitle}
+              Elan yerləşdirin, öz elanlarınızı izləyin və seçilmiş hissələri
+              bir yerdə saxlayın.
             </p>
           </div>
-          {isAdminRole(role) ? (
-            <Button asChild variant="outline">
-              <Link href="/admin">Admin panelə keç</Link>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {isAdminRole(role) ? (
+              <Button asChild variant="outline" className="h-11">
+                <Link href="/admin">
+                  <ShieldCheck className="size-4" />
+                  Admin panel
+                </Link>
+              </Button>
+            ) : null}
+            <Button asChild className="h-11 bg-red-600 text-white hover:bg-red-700">
+              <Link href="/account/listings/create">
+                <PlusCircle className="size-4" />
+                Elan yerləşdir
+              </Link>
             </Button>
-          ) : null}
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg font-bold">
-              <UserRound className="size-5 text-blue-700" />
-              {publicText.account.profile}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <ProfileItem label="Ad/Soyad" value={user.fullName} />
-              <ProfileItem label="Email" value={user.email} />
-              <ProfileItem label="Telefon" value={user.phoneNumber} />
-              <ProfileItem label="Rol" value={role} />
-              <div>
-                <dt className="text-sm text-slate-500">Status</dt>
-                <dd className="mt-1">
-                  <Badge
-                    className={
-                      user.isActive
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-slate-100 text-slate-700"
-                    }
-                  >
-                    {user.isActive ? publicText.account.active : publicText.account.inactive}
-                  </Badge>
-                </dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ActionCard
+          title="Elan yerləşdir"
+          description="Mağaza profili olmadan şəxsi ehtiyat hissəsi elanı yaradın."
+          href="/account/listings/create"
+          icon={PlusCircle}
+          primary
+        />
+        <ActionCard
+          title="Elanlarım"
+          description="Göndərdiyiniz elanların moderasiya və aktivlik statusuna baxın."
+          href="/account/listings"
+          icon={Tags}
+        />
+        <ActionCard
+          title="Seçilmişlər"
+          description="Bəyəndiyiniz elanları daha sonra baxmaq üçün saxlayın."
+          href="/account/favorites"
+          icon={Heart}
+        />
+        <ActionCard
+          title="Mağaza aç"
+          description="Professional satıcı profili üçün ayrıca müraciət edin."
+          href={getSellerApplicationHref(sellerStatus)}
+          icon={Store}
+        />
+        <ActionCard
+          title="Hissə sorğusu"
+          description="Axtardığınız hissə üçün sorğu yaratmaq növbəti mərhələdə aktiv olacaq."
+          icon={PackageSearch}
+          disabled
+        />
+        <ActionCard
+          title="Mesajlar"
+          description="Satıcılarla yazışma funksiyası növbəti mərhələdə əlavə ediləcək."
+          icon={MessageCircle}
+          disabled
+        />
+      </section>
 
-        <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">
-              {publicText.account.quickLinks}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2">
-            <Button asChild className="h-10 justify-start bg-blue-700 text-white hover:bg-blue-800">
-              <Link href="/listings">
-                <Search className="size-4" />
-                {publicText.account.viewListings}
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="h-10 justify-start">
-              <Link href="/account/favorites">
-                <Heart className="size-4" />
-                {publicText.account.goToFavorites}
-              </Link>
-            </Button>
-            <Button disabled variant="outline" className="h-10 justify-start">
-              <PackageSearch className="size-4" />
-              {publicText.account.createRequest}
-            </Button>
-            <Button
-              variant="outline"
-              className="h-10 justify-start"
-              onClick={handleLogout}
-              disabled={logoutMutation.isPending}
-            >
-              <LogOut className="size-4" />
-              {publicText.auth.logout}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <SellerApplicationCard />
-
-        <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
-          <CardContent className="p-5">
-            <span className="flex size-11 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
-              <Heart className="size-5" />
-            </span>
-            <h2 className="mt-4 font-bold text-slate-950">
-              {publicText.favorites.title}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              {publicText.favorites.description}
-            </p>
-            <Button asChild variant="outline" className="mt-4 w-full">
-              <Link href="/account/favorites">{publicText.account.goToFavorites}</Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        {placeholderCards.map((item) => {
-          const Icon = item.icon
-
-          return (
-            <Card key={item.title} className="rounded-lg border-slate-200 bg-white shadow-sm">
-              <CardContent className="p-5">
-                <span className="flex size-11 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                  <Icon className="size-5" />
-                </span>
-                <h2 className="mt-4 font-bold text-slate-950">{item.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  {item.description}
-                </p>
-                <Button disabled variant="outline" className="mt-4 w-full">
-                  {publicText.account.future}
-                </Button>
-              </CardContent>
-            </Card>
-          )
-        })}
+      <div className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
+        <ProfileSummary user={user} role={role} />
+        <SellerSummary
+          status={sellerStatus}
+          isLoading={sellerProfileQuery.isLoading}
+        />
       </div>
     </div>
   )
 }
 
-function SellerApplicationCard() {
-  const text = publicText.sellerApplication
-  const profileQuery = useMySellerProfile(true)
-  const status = resolveApplicationStatus(profileQuery.data)
+function ActionCard({
+  title,
+  description,
+  href,
+  icon: Icon,
+  primary = false,
+  disabled = false,
+}: {
+  title: string
+  description: string
+  href?: string
+  icon: typeof PlusCircle
+  primary?: boolean
+  disabled?: boolean
+}) {
+  const content = (
+    <Card
+      className={
+        primary
+          ? "h-full rounded-lg border-blue-200 bg-blue-700 text-white shadow-sm transition hover:bg-blue-800"
+          : disabled
+            ? "h-full rounded-lg border-slate-200 bg-slate-50 shadow-none"
+            : "h-full rounded-lg border-slate-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md"
+      }
+    >
+      <CardContent className="flex h-full gap-4 p-5">
+        <span
+          className={
+            primary
+              ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"
+              : disabled
+                ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400"
+                : "flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"
+          }
+        >
+          <Icon className="size-5" />
+        </span>
+        <span className="min-w-0">
+          <span className={disabled ? "block font-bold text-slate-500" : "block font-bold"}>
+            {title}
+          </span>
+          <span
+            className={
+              primary
+                ? "mt-1 block text-sm leading-6 text-blue-50"
+                : disabled
+                  ? "mt-1 block text-sm leading-6 text-slate-400"
+                  : "mt-1 block text-sm leading-6 text-slate-600"
+            }
+          >
+            {description}
+          </span>
+          {disabled ? (
+            <Badge className="mt-3 bg-slate-200 text-slate-600">Gələcək</Badge>
+          ) : null}
+        </span>
+      </CardContent>
+    </Card>
+  )
 
-  let href = "/account/seller/apply"
-  let cta: string = text.openStore
-  let ctaVariant: "primary" | "outline" = "primary"
-
-  if (profileQuery.isLoading) {
-    cta = publicText.auth.checking
-  } else if (status === "pending") {
-    href = "/account/seller/status"
-    cta = text.pendingShort
-    ctaVariant = "outline"
-  } else if (status === "approved") {
-    href = "/seller"
-    cta = text.sellerPanel
-    ctaVariant = "outline"
-  } else if (status === "rejected") {
-    href = "/account/seller/status"
-    cta = text.viewStatus
-    ctaVariant = "outline"
-  } else if (status === "blocked" || status === "unknown") {
-    href = "/account/seller/status"
-    cta = text.viewStatus
-    ctaVariant = "outline"
+  if (disabled || !href) {
+    return <div aria-disabled="true">{content}</div>
   }
+
+  return (
+    <Link href={href} className="block h-full">
+      {content}
+    </Link>
+  )
+}
+
+function ProfileSummary({
+  user,
+  role,
+}: {
+  user: PublicAuthUser
+  role?: string | null
+}) {
+  return (
+    <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+      <CardContent className="p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+            <UserRound className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-bold text-slate-950">Profil məlumatları</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Bu məlumatlar hesabınızın əsas əlaqə məlumatlarıdır.
+            </p>
+          </div>
+        </div>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+          <ProfileItem label="Ad/Soyad" value={user.fullName} />
+          <ProfileItem label="Email" value={user.email} />
+          <ProfileItem label="Telefon" value={user.phoneNumber} />
+          <ProfileItem label="Rol" value={role} />
+        </dl>
+      </CardContent>
+    </Card>
+  )
+}
+
+function SellerSummary({
+  status,
+  isLoading,
+}: {
+  status: ReturnType<typeof resolveApplicationStatus>
+  isLoading: boolean
+}) {
+  const href = getSellerApplicationHref(status)
+  const badge = getSellerBadge(status)
 
   return (
     <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
       <CardContent className="p-5">
-        <span className="flex size-11 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-          <Store className="size-5" />
-        </span>
-        <h2 className="mt-4 font-bold text-slate-950">{text.cardTitle}</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {text.cardDescription}
-        </p>
-        <Button
-          asChild
-          variant={ctaVariant === "primary" ? "default" : "outline"}
-          className={
-            ctaVariant === "primary"
-              ? "mt-4 w-full bg-blue-700 text-white hover:bg-blue-800"
-              : "mt-4 w-full"
-          }
-        >
-          <Link href={href}>{cta}</Link>
-        </Button>
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+            <Store className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-bold text-slate-950">Mağaza müraciəti</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Mağaza müraciəti yalnız professional satıcı profili üçündür. Adi
+              elan yerləşdirmək üçün “Elan yerləşdir” düyməsindən istifadə edin.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {isLoading ? (
+            <Skeleton className="h-7 w-32 rounded-full" />
+          ) : (
+            <Badge className={badge.className}>{badge.label}</Badge>
+          )}
+          <Button asChild variant="outline" className="h-10">
+            <Link href={href}>{status === "approved" ? "Satıcı paneli" : "Statusa bax"}</Link>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   )
@@ -257,22 +268,62 @@ function ProfileItem({
   value?: string | null
 }) {
   return (
-    <div>
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="mt-1 font-semibold text-slate-900">{value || "-"}</dd>
+    <div className="rounded-lg bg-slate-50 p-3">
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-1 truncate text-sm font-semibold text-slate-900">
+        {value || "-"}
+      </dd>
     </div>
   )
+}
+
+function getDisplayName(user: PublicAuthUser) {
+  return user.fullName || user.email || "istifadəçi"
+}
+
+function getSellerApplicationHref(status: ReturnType<typeof resolveApplicationStatus>) {
+  if (status === "none") {
+    return "/account/seller/apply"
+  }
+
+  if (status === "approved") {
+    return "/seller"
+  }
+
+  return "/account/seller/status"
+}
+
+function getSellerBadge(status: ReturnType<typeof resolveApplicationStatus>) {
+  switch (status) {
+    case "approved":
+      return {
+        label: "Təsdiqlənib",
+        className: "bg-emerald-100 text-emerald-800",
+      }
+    case "pending":
+      return { label: "Yoxlamada", className: "bg-amber-100 text-amber-800" }
+    case "rejected":
+      return { label: "Rədd edilib", className: "bg-rose-100 text-rose-800" }
+    case "blocked":
+      return { label: "Bloklanıb", className: "bg-rose-100 text-rose-800" }
+    default:
+      return { label: "Müraciət yoxdur", className: "bg-slate-100 text-slate-700" }
+  }
 }
 
 function AccountSkeleton() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <Skeleton className="h-32 rounded-lg" />
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <Skeleton className="h-60 rounded-lg" />
-        <Skeleton className="h-60 rounded-lg" />
+      <Skeleton className="h-36 rounded-lg" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Skeleton className="h-36 rounded-lg" />
+        <Skeleton className="h-36 rounded-lg" />
+        <Skeleton className="h-36 rounded-lg" />
       </div>
-      <Skeleton className="h-44 rounded-lg" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-52 rounded-lg" />
+        <Skeleton className="h-52 rounded-lg" />
+      </div>
     </div>
   )
 }

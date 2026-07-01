@@ -73,6 +73,16 @@ export async function createSellerListing(
   return unwrapApiResponse<SellerListingMutationResult>(response.data)
 }
 
+export async function createGuestListing(
+  payload: CreateSellerListingPayload
+) {
+  const response = await apiClient.post<
+    SellerListingMutationResult | { data: SellerListingMutationResult }
+  >("/api/listings/guest", toCreateListingRequest(payload))
+
+  return unwrapApiResponse<SellerListingMutationResult>(response.data)
+}
+
 export async function uploadListingImage(file: File) {
   const formData = new FormData()
   formData.append("file", file)

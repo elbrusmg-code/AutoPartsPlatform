@@ -39,11 +39,20 @@ public interface IListingService
         int take = 20,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<ListingDetailDto>> GetUserListingDetailAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<bool>> TrackViewAsync(
         TrackListingViewRequest request,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<ListingMutationResultDto>> CreateAsync(
+        CreateListingRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<ListingMutationResultDto>> CreateGuestAsync(
         CreateListingRequest request,
         CancellationToken cancellationToken = default);
 

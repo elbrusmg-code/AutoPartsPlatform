@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace AutoParts.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[AllowAnonymous]
 [Route("api/uploads")]
 public class UploadsController : ControllerBase
 {
@@ -27,6 +27,9 @@ public class UploadsController : ControllerBase
         [FromForm] IFormFile? file,
         CancellationToken cancellationToken)
     {
+        if (!IsUploadAllowed(scope))
+            return Unauthorized();
+
         if (file is null)
         {
             var missingResult = await _fileStorageService.UploadAsync(
@@ -54,6 +57,9 @@ public class UploadsController : ControllerBase
         [FromForm] List<IFormFile>? files,
         CancellationToken cancellationToken)
     {
+        if (!IsUploadAllowed(scope))
+            return Unauthorized();
+
         if (files is null || files.Count == 0)
         {
             var missingResult = await _fileStorageService.UploadManyAsync(
@@ -88,6 +94,16 @@ public class UploadsController : ControllerBase
                 stream.Dispose();
             }
         }
+    }
+
+    private bool IsUploadAllowed(string scope)
+    {
+        return IsPublicUploadScope(scope) || User.Identity?.IsAuthenticated == true;
+    }
+
+    private static bool IsPublicUploadScope(string scope)
+    {
+        return string.Equals(scope, "listing-images", StringComparison.OrdinalIgnoreCase);
     }
 
     private static FileUploadRequest CreateUploadRequest(
