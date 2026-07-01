@@ -14,6 +14,7 @@ import {
   useVipListings,
 } from "@/features/public-listings/hooks"
 import type { PublicListingCard } from "@/features/public-listings/types"
+import { useCurrentUser } from "@/features/public-auth/hooks"
 import { useLatestSellers } from "@/features/public-sellers/hooks"
 
 const benefits = [
@@ -28,6 +29,10 @@ export default function PublicHomePage() {
   const featuredListings = useFeaturedListings(4)
   const vipListings = useVipListings(4)
   const latestSellers = useLatestSellers(4)
+  const currentUserQuery = useCurrentUser(true)
+  const requestCreateHref = currentUserQuery.data
+    ? "/account/requests/create"
+    : "/requests/create"
   const selectedListings: PublicListingCard[] =
     (featuredListings.data?.length ?? 0) > 0
       ? featuredListings.data ?? []
@@ -146,7 +151,7 @@ export default function PublicHomePage() {
             </p>
           </div>
           <Link
-            href="#"
+            href={requestCreateHref}
             className="mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 lg:mt-0"
           >
             Sorğu yarat

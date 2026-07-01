@@ -21,6 +21,11 @@ public class PartRequestCardDto
     public int? CityId { get; set; }
     public string? CityName { get; set; }
 
+    public decimal? MaxBudget { get; set; }
+    public int? CurrencyId { get; set; }
+    public string? CurrencyCode { get; set; }
+    public string? CurrencySymbol { get; set; }
+
     public string Status { get; set; } = string.Empty;
     public int OfferCount { get; set; }
 

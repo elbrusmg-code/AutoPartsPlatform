@@ -34,6 +34,10 @@ public static class PartRequestMappingExtensions
             PartCategoryName = request.PartCategory?.Name,
             CityId = request.CityId,
             CityName = request.City?.Name,
+            MaxBudget = request.MaxBudget,
+            CurrencyId = request.CurrencyId,
+            CurrencyCode = request.Currency?.Code,
+            CurrencySymbol = request.Currency?.Symbol,
             Status = request.Status.ToString(),
             OfferCount = request.Offers.Count,
             CreatedAt = request.CreatedAt
@@ -65,6 +69,10 @@ public static class PartRequestMappingExtensions
             PartSubCategoryName = request.PartSubCategory?.Name,
             CityId = request.CityId,
             CityName = request.City?.Name,
+            MaxBudget = request.MaxBudget,
+            CurrencyId = request.CurrencyId,
+            CurrencyCode = request.Currency?.Code,
+            CurrencySymbol = request.Currency?.Symbol,
             ContactName = request.ContactName,
             PhoneNumber = request.PhoneNumber,
             WhatsAppNumber = request.WhatsAppNumber,
@@ -92,6 +100,8 @@ public static class PartRequestMappingExtensions
             WhatsAppNumber = request.WhatsAppNumber?.Trim(),
             Email = request.Email?.Trim(),
             CityId = request.CityId,
+            MaxBudget = request.MaxBudget,
+            CurrencyId = request.CurrencyId,
             BrandId = request.BrandId,
             CarModelId = request.CarModelId,
             CarGenerationId = request.CarGenerationId,
@@ -113,6 +123,8 @@ public static class PartRequestMappingExtensions
         entity.WhatsAppNumber = request.WhatsAppNumber?.Trim();
         entity.Email = request.Email?.Trim();
         entity.CityId = request.CityId;
+        entity.MaxBudget = request.MaxBudget;
+        entity.CurrencyId = request.CurrencyId;
         entity.BrandId = request.BrandId;
         entity.CarModelId = request.CarModelId;
         entity.CarGenerationId = request.CarGenerationId;

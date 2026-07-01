@@ -93,7 +93,7 @@ export default function SellerDashboardPage() {
         />
         <DashboardCard
           title="Gələcək: Sorğular"
-          description="Alıcı sorğularına cavab vermək növbəti mərhələdə aktiv olacaq."
+          description="Satıcılar üçün sorğulara təklif göndərmə növbəti mərhələdə aktiv olacaq."
           icon={PackageSearch}
           disabled
         />

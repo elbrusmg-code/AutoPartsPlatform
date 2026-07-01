@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 const navItems = [
   { label: "Bütün elanlar", href: "/listings" },
   { label: "Mağazalar", href: "/sellers" },
-  { label: "Hissə sorğusu", href: "#" },
+  { label: "Hissə sorğusu", href: "/requests/create" },
 ]
 
 const languages = ["AZ", "RU", "EN"] as const
@@ -64,25 +64,15 @@ export function PublicHeader() {
         </Link>
 
         <nav className="ml-5 hidden items-center gap-1 text-sm font-semibold text-slate-700 lg:flex">
-          {navItems.map((item) =>
-            item.href === "#" ? (
-              <span
-                key={item.label}
-                className="rounded-lg px-3 py-2 text-slate-400"
-                title="Növbəti mərhələdə aktiv olacaq"
-              >
-                {item.label}
-              </span>
-            ) : (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="rounded-lg px-3 py-2 hover:bg-blue-50 hover:text-blue-700"
-              >
-                {item.label}
-              </Link>
-            )
-          )}
+          {navItems.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="rounded-lg px-3 py-2 hover:bg-blue-50 hover:text-blue-700"
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
         <div className="ml-auto hidden items-center gap-2 md:flex">
@@ -114,25 +104,16 @@ export function PublicHeader() {
         )}
       >
         <nav className="grid gap-1 text-sm font-semibold text-slate-700">
-          {navItems.map((item) =>
-            item.href === "#" ? (
-              <span
-                key={item.label}
-                className="rounded-lg px-3 py-2.5 text-slate-400"
-              >
-                {item.label}
-              </span>
-            ) : (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </Link>
-            )
-          )}
+          {navItems.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+              onClick={() => setOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
           <div className="my-2 h-px bg-slate-100" />
           <LanguageSwitch value={language} onChange={setLanguage} compact />
           <MobileAuthActions

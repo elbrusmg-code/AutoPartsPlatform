@@ -29,7 +29,9 @@ export function PublicFooter() {
             <Link href="/sellers" className="hover:text-blue-700">
               Mağazalar
             </Link>
-            <span className="text-slate-400">Sorğu yarat</span>
+            <Link href="/requests/create" className="hover:text-blue-700">
+              Sorğu yarat
+            </Link>
           </div>
         </div>
         <div>

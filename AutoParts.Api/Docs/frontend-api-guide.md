@@ -208,11 +208,40 @@ listing status is kept by the existing update service.
 - `GET /api/part-requests/my`
 - `PUT /api/part-requests/{id}`
 - `PATCH /api/part-requests/{id}/status`
+- `GET /api/part-requests/{id}/status-history`
 - `POST /api/part-requests/{partRequestId}/offers`
 - `PUT /api/part-requests/offers/{offerId}`
 - `PATCH /api/part-requests/offers/{offerId}/status`
 
-Upload part request or offer images first, then include their URLs in the request or offer DTO.
+Upload part request or offer images first, then include their URLs in the request or offer DTO:
+
+- `POST /api/uploads/part-request-images/many`
+- `POST /api/uploads/part-request-images/single`
+
+### Customer part requests (Stage 19J)
+
+Customer request pages:
+
+- `/account/requests`
+- `/account/requests/create`
+- `/requests/create` public shortcut; guests are sent to
+  `/login?returnUrl=/account/requests/create`
+
+Frontend request creation flow:
+
+- protected customer route loads catalog lookups for city, currency, brand/model,
+  generation, body code, engine code, part category, and subcategory
+- selected images are uploaded to `part-request-images` before create
+- `POST /api/part-requests` creates the request with title, partName,
+  description, optional vehicle/catalog IDs, cityId, contact fields, optional
+  `maxBudget`/`currencyId`, and `images`
+- `GET /api/part-requests/my?take=50` renders the customer's own requests
+
+Backend note: the existing schema supports `MaxBudget` and `CurrencyId`; Stage
+19J exposes those fields through the part request DTOs without a migration. A
+separate minimum budget field is not part of the backend contract.
+
+Seller offer UI remains intentionally unimplemented in Stage 19J.
 
 ## Messaging Flow
 

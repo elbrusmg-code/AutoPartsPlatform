@@ -19,6 +19,9 @@ public class CreatePartRequestRequest
 
     public int CityId { get; set; }
 
+    public decimal? MaxBudget { get; set; }
+    public int? CurrencyId { get; set; }
+
     public string? ContactName { get; set; }
     public string? PhoneNumber { get; set; }
     public string? WhatsAppNumber { get; set; }

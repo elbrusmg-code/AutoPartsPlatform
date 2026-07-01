@@ -94,9 +94,15 @@ export default function AccountOverviewPage() {
         />
         <ActionCard
           title="Hissə sorğusu"
-          description="Axtardığınız hissə üçün sorğu yaratmaq növbəti mərhələdə aktiv olacaq."
+          description="Axtardığınız hissəni tapa bilmirsinizsə, satıcılar üçün sorğu yaradın."
+          href="/account/requests/create"
           icon={PackageSearch}
-          disabled
+        />
+        <ActionCard
+          title="Sorğularım"
+          description="Yaratdığınız hissə sorğularının statusunu və təklif sayını izləyin."
+          href="/account/requests"
+          icon={PackageSearch}
         />
         <ActionCard
           title="Mesajlar"

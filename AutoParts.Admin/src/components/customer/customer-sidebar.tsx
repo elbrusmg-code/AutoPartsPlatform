@@ -41,9 +41,9 @@ const navItems = [
   },
   {
     label: "Sorğularım",
-    href: "#",
+    href: "/account/requests",
     icon: PackageSearch,
-    disabled: true,
+    disabled: false,
   },
   {
     label: "Mesajlarım",

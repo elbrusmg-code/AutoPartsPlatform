@@ -361,6 +361,32 @@ Known not implemented in Stage 19I:
 - full AZ/RU/EN routing
 - deployment
 
+Stage 19J added customer part request creation:
+
+- `/account/requests` for authenticated customers to view their own requests
+- `/account/requests/create` protected request creation form
+- `/requests/create` public shortcut that routes guests to
+  `/login?returnUrl=/account/requests/create`
+- `src/features/customer-part-requests` wraps `GET /api/part-requests/my`,
+  `POST /api/part-requests`, optional request detail, and
+  `POST /api/uploads/part-request-images/many`
+- request create form includes part details, optional vehicle/catalog fields,
+  city, optional maximum budget/currency, contact fields, and image previews
+- request images upload first, then submitted as image URLs in the create DTO
+- account dashboard and customer sidebar now link to request creation/listing
+- public header, homepage CTA, and footer "Sorğu yarat" links are active
+- backend DTOs now expose existing `MaxBudget` and `CurrencyId` fields without a
+  schema migration
+
+Known not implemented in Stage 19J:
+
+- seller offer UI
+- request detail/edit UI
+- messaging UI
+- OEM / part-number API integration
+- full AZ/RU/EN routing
+- deployment
+
 ## Backend Integration
 
 Current dashboard call:
@@ -373,7 +399,6 @@ SignalR package is installed for later realtime admin notifications and messagin
 
 ## Next Stages
 
-- Part request creation UI
 - Messaging UI
 - Customer profile edit
 - Full AZ/RU/EN language switching
