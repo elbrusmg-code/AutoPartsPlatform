@@ -30,4 +30,6 @@ public class PartRequestCardDto
     public int OfferCount { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public List<PartRequestImageDto> Images { get; set; } = new();
 }

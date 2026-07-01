@@ -209,6 +209,8 @@ listing status is kept by the existing update service.
 - `PUT /api/part-requests/{id}`
 - `PATCH /api/part-requests/{id}/status`
 - `GET /api/part-requests/{id}/status-history`
+- `GET /api/part-requests/{partRequestId}/offers`
+- `GET /api/part-requests/offers/{offerId}`
 - `POST /api/part-requests/{partRequestId}/offers`
 - `PUT /api/part-requests/offers/{offerId}`
 - `PATCH /api/part-requests/offers/{offerId}/status`
@@ -217,6 +219,8 @@ Upload part request or offer images first, then include their URLs in the reques
 
 - `POST /api/uploads/part-request-images/many`
 - `POST /api/uploads/part-request-images/single`
+- `POST /api/uploads/seller-offer-images/many`
+- `POST /api/uploads/seller-offer-images/single`
 
 ### Customer part requests (Stage 19J)
 
@@ -242,6 +246,44 @@ Backend note: the existing schema supports `MaxBudget` and `CurrencyId`; Stage
 separate minimum budget field is not part of the backend contract.
 
 Seller offer UI remains intentionally unimplemented in Stage 19J.
+
+### Seller offers (Stage 19K)
+
+Approved seller request pages:
+
+- `/seller/requests`
+- `/seller/requests/{id}`
+
+Frontend seller offer flow:
+
+- seller routes use `GET /api/my/seller-profile` for the approved-seller guard
+- `GET /api/part-requests/open?take=50` loads open/offer-received request cards
+- `GET /api/part-requests/{id}` loads request detail
+- `GET /api/part-requests/{partRequestId}/offers` loads current offers for the
+  request
+- selected offer images upload through `seller-offer-images` before create
+- `POST /api/part-requests/{partRequestId}/offers` creates an offer with
+  `sellerProfileId`, `price`, `currencyId`, optional `message`, optional
+  `deliveryNote`, and optional `images`
+
+Backend Stage 19K notes:
+
+- offer image support uses the existing upload and seller-offer image schema
+- `GET /api/part-requests/open` now includes requests in `Open` and
+  `OfferReceived` status so multiple sellers can continue to see active
+  requests after the first offer
+- request cards now include images and accurate offer counts
+- offer creation requires an active approved seller profile owned by the
+  authenticated user, rejects offers on the seller's own request, and only
+  allows active requests (`Open` or `OfferReceived`)
+
+Known not implemented in Stage 19K:
+
+- customer offer comparison/detail UI
+- offer accept/reject flow
+- messaging UI
+- payment/checkout
+- OEM/VIN integration
 
 ## Messaging Flow
 

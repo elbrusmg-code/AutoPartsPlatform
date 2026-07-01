@@ -14,6 +14,7 @@ internal static class FileUploadValidationHelper
         "seller-logos",
         "seller-covers",
         "part-request-images",
+        "seller-offer-images",
         "message-attachments",
         "admin-content"
     };

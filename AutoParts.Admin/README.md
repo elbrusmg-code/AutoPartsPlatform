@@ -387,6 +387,34 @@ Known not implemented in Stage 19J:
 - full AZ/RU/EN routing
 - deployment
 
+Stage 19K added seller offers:
+
+- `/seller/requests` approved-seller request marketplace
+- `/seller/requests/{id}` request detail with offer form
+- `src/features/seller-requests` wraps open request list, request detail,
+  request offers, offer creation, and seller-offer image upload
+- approved sellers can view open and offer-received customer part requests
+- sellers can send offers with price, currency, message, delivery note, and
+  optional images
+- seller offer images upload first through
+  `POST /api/uploads/seller-offer-images/many`
+- seller dashboard and sidebar now link to request opportunities
+- customer request cards continue to show offer counts, while customer offer
+  detail/comparison stays disabled for a later stage
+- backend offer creation now enforces active approved seller ownership, prevents
+  offers on the seller's own request, and rejects closed/cancelled/expired
+  requests without a schema migration
+
+Known not implemented in Stage 19K:
+
+- customer offer comparison/detail UI
+- offer accept/reject flow
+- messaging UI
+- payment/checkout
+- OEM/VIN integration
+- full AZ/RU/EN routing
+- deployment
+
 ## Backend Integration
 
 Current dashboard call:

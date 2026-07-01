@@ -15,18 +15,23 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { label: "Panel", href: "/seller", icon: LayoutDashboard, disabled: false },
+  { label: "Dashboard", href: "/seller", icon: LayoutDashboard, disabled: false },
   { label: "Elanlarım", href: "/seller/listings", icon: Tags, disabled: false },
   { label: "Yeni elan", href: "/seller/listings/create", icon: PlusCircle, disabled: false },
-  { label: "Sorğular", href: "#", icon: PackageSearch, disabled: true },
+  {
+    label: "Hissə sorğuları",
+    href: "/seller/requests",
+    icon: PackageSearch,
+    disabled: false,
+  },
   { label: "Mesajlar", href: "#", icon: MessageCircle, disabled: true },
   {
-    label: "Mağaza statusu",
+    label: "Mağaza profili",
     href: "/account/seller/status",
     icon: Store,
     disabled: false,
   },
-  { label: "Sayta qayıt", href: "/", icon: ArrowLeft, disabled: false },
+  { label: "Public sayta qayıt", href: "/", icon: ArrowLeft, disabled: false },
 ]
 
 export function SellerSidebar() {
@@ -52,7 +57,9 @@ export function SellerSidebar() {
                 >
                   <Icon className="size-4" />
                   {item.label}
-                  <span className="hidden text-xs font-medium lg:inline">Gələcək</span>
+                  <span className="hidden text-xs font-medium lg:inline">
+                    Gələcək
+                  </span>
                 </span>
               )
             }

@@ -287,6 +287,12 @@ public class PartRequestService : IPartRequestService
         if (partRequest is null)
             return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["PartRequests.NotFound"]);
 
+        if (!CanReceiveSellerOffers(partRequest))
+            return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+
+        if (IsRequestOwner(partRequest, request.UserId))
+            return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["PartRequests.InvalidOwner"]);
+
         var sellerValidation = await ValidateSellerOwnerAsync(
             request.SellerProfileId,
             request.UserId,
@@ -494,6 +500,9 @@ public class PartRequestService : IPartRequestService
         if (userId <= 0 || seller.OwnerUserId != userId)
             return ServiceResult<SellerProfile>.Failure(_localizer["SellerOffers.InvalidOwner"]);
 
+        if (!seller.IsActive || seller.Status != ModerationStatus.Approved)
+            return ServiceResult<SellerProfile>.Failure(_localizer["SellerOffers.InvalidOwner"]);
+
         return ServiceResult<SellerProfile>.Success(seller);
     }
 
@@ -648,6 +657,11 @@ public class PartRequestService : IPartRequestService
     private static bool IsRequestOwner(PartRequest request, int userId)
     {
         return userId > 0 && request.UserId == userId;
+    }
+
+    private static bool CanReceiveSellerOffers(PartRequest request)
+    {
+        return request.Status is PartRequestStatus.Open or PartRequestStatus.OfferReceived;
     }
 
     private static PartRequestStatusHistory CreateStatusHistory(

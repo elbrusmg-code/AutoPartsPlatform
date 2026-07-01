@@ -36,6 +36,7 @@ export default function AccountRequestsPage() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
               Axtardığınız hissələr üçün yaratdığınız sorğuları izləyin.
+              Təkliflərə baxış növbəti mərhələdə aktiv olacaq.
             </p>
           </div>
           <Button asChild className="h-11 bg-blue-700 text-white hover:bg-blue-800">
@@ -92,27 +93,13 @@ function RequestCard({ request }: { request: CustomerPartRequest }) {
     <article className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 lg:grid-cols-[1fr_auto] lg:items-center">
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 text-base font-bold text-slate-950">
-            {title}
-          </h2>
+          <h2 className="min-w-0 text-base font-bold text-slate-950">{title}</h2>
           <StatusBadge value={request.status} />
         </div>
         <div className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
-          <Info
-            icon={CarFront}
-            label="Avtomobil"
-            value={vehicle || "Seçilməyib"}
-          />
-          <Info
-            icon={PackageSearch}
-            label="Kateqoriya"
-            value={category || "Seçilməyib"}
-          />
-          <Info
-            icon={MapPin}
-            label="Şəhər"
-            value={request.cityName || "Şəhər seçilməyib"}
-          />
+          <Info icon={CarFront} label="Avtomobil" value={vehicle || "Seçilməyib"} />
+          <Info icon={PackageSearch} label="Kateqoriya" value={category || "Seçilməyib"} />
+          <Info icon={MapPin} label="Şəhər" value={request.cityName || "Şəhər seçilməyib"} />
           <Info
             icon={HandCoins}
             label="Büdcə / təklif"
@@ -128,7 +115,12 @@ function RequestCard({ request }: { request: CustomerPartRequest }) {
           <Eye className="size-4" />
           Ətraflı bax
         </Button>
-        <Button variant="outline" className="h-10" disabled title="Növbəti mərhələ">
+        <Button
+          variant="outline"
+          className="h-10"
+          disabled
+          title="Təkliflərə baxış növbəti mərhələdə aktiv olacaq."
+        >
           <HandCoins className="size-4" />
           Təkliflər
         </Button>

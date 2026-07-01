@@ -19,6 +19,8 @@ public class PartRequestRepository : IPartRequestRepository
     {
         return _context.PartRequests
             .AsNoTracking()
+            .Include(request => request.Images)
+            .Include(request => request.Offers)
             .Include(request => request.City)
             .Include(request => request.Brand)
             .Include(request => request.CarModel)
@@ -38,7 +40,8 @@ public class PartRequestRepository : IPartRequestRepository
         var utcNow = DateTime.UtcNow;
 
         return await GetQueryable()
-            .Where(request => request.Status == PartRequestStatus.Open &&
+            .Where(request => (request.Status == PartRequestStatus.Open ||
+                    request.Status == PartRequestStatus.OfferReceived) &&
                 (!request.ExpiresAt.HasValue || request.ExpiresAt > utcNow))
             .OrderByDescending(request => request.CreatedAt)
             .Take(take)

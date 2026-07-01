@@ -67,7 +67,11 @@ export default function SellerDashboardPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <DashboardCard
           title="Mağaza statusu"
-          description={status === "approved" ? "Profil təsdiqlənib və panel aktivdir." : "Mağaza statusunuzu izləyin."}
+          description={
+            status === "approved"
+              ? "Profil təsdiqlənib və panel aktivdir."
+              : "Mağaza statusunuzu izləyin."
+          }
           href="/account/seller/status"
           icon={Store}
           badge={status === "approved" ? "Təsdiqlənib" : "Status"}
@@ -92,10 +96,10 @@ export default function SellerDashboardPage() {
           icon={Eye}
         />
         <DashboardCard
-          title="Gələcək: Sorğular"
-          description="Satıcılar üçün sorğulara təklif göndərmə növbəti mərhələdə aktiv olacaq."
+          title="Hissə sorğuları"
+          description="Müştərilərin hissə sorğularına təklif göndərin."
+          href="/seller/requests"
           icon={PackageSearch}
-          disabled
         />
         <DashboardCard
           title="Gələcək: Mesajlar"

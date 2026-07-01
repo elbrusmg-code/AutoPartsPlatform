@@ -40,7 +40,11 @@ public static class PartRequestMappingExtensions
             CurrencySymbol = request.Currency?.Symbol,
             Status = request.Status.ToString(),
             OfferCount = request.Offers.Count,
-            CreatedAt = request.CreatedAt
+            CreatedAt = request.CreatedAt,
+            Images = request.Images
+                .OrderBy(image => image.DisplayOrder)
+                .Select(image => image.ToImageDto())
+                .ToList()
         };
     }
 
