@@ -8,4 +8,5 @@ public class PartCategoryDto
     public string? Description { get; set; }
     public string? IconUrl { get; set; }
     public int DisplayOrder { get; set; }
+    public Dictionary<string, string> NameTranslations { get; set; } = new();
 }

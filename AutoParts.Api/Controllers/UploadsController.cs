@@ -103,7 +103,8 @@ public class UploadsController : ControllerBase
 
     private static bool IsPublicUploadScope(string scope)
     {
-        return string.Equals(scope, "listing-images", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(scope, "listing-images", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(scope, "part-request-images", StringComparison.OrdinalIgnoreCase);
     }
 
     private static FileUploadRequest CreateUploadRequest(

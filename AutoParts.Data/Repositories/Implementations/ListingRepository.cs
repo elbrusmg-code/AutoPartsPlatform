@@ -1,4 +1,5 @@
 using AutoParts.Core.Entities.Listings;
+using AutoParts.Core.Entities.Parts;
 using AutoParts.Core.Enums;
 using AutoParts.Data.Context;
 using AutoParts.Data.Repositories.Interfaces;
@@ -83,6 +84,7 @@ public class ListingRepository : IListingRepository
         var keyword = query.Keyword?.Trim();
         if (!string.IsNullOrWhiteSpace(keyword))
         {
+            var normalizedKeyword = keyword.ToLowerInvariant();
             listings = listings.Where(listing =>
                 listing.Title.Contains(keyword) ||
                 listing.PartName.Contains(keyword) ||
@@ -104,8 +106,30 @@ public class ListingRepository : IListingRepository
                 (listing.EngineCode != null &&
                     (listing.EngineCode.Code.Contains(keyword) ||
                         (listing.EngineCode.Name != null && listing.EngineCode.Name.Contains(keyword)))) ||
-                (listing.PartCategory != null && listing.PartCategory.Name.Contains(keyword)) ||
-                (listing.PartSubCategory != null && listing.PartSubCategory.Name.Contains(keyword)));
+                (listing.PartCategory != null &&
+                    (listing.PartCategory.Name.Contains(keyword) ||
+                        _context.EntityTranslations.Any(translation =>
+                            translation.IsActive &&
+                            translation.EntityName == nameof(PartCategory) &&
+                            translation.EntityId == listing.PartCategoryId &&
+                            translation.FieldName == "Name" &&
+                            translation.Value.ToLower().Contains(normalizedKeyword)) ||
+                        listing.PartCategory.Aliases.Any(alias =>
+                            alias.IsActive &&
+                            (alias.NormalizedKeyword.Contains(normalizedKeyword) ||
+                                alias.Keyword.Contains(keyword))))) ||
+                (listing.PartSubCategory != null &&
+                    (listing.PartSubCategory.Name.Contains(keyword) ||
+                        _context.EntityTranslations.Any(translation =>
+                            translation.IsActive &&
+                            translation.EntityName == nameof(PartSubCategory) &&
+                            translation.EntityId == listing.PartSubCategoryId &&
+                            translation.FieldName == "Name" &&
+                            translation.Value.ToLower().Contains(normalizedKeyword)) ||
+                        listing.PartSubCategory.Aliases.Any(alias =>
+                            alias.IsActive &&
+                            (alias.NormalizedKeyword.Contains(normalizedKeyword) ||
+                                alias.Keyword.Contains(keyword))))));
         }
 
         if (query.BrandId.HasValue)
@@ -187,18 +211,30 @@ public class ListingRepository : IListingRepository
 
         if (!string.IsNullOrWhiteSpace(query.PartAliasKeyword))
         {
-            var partAliasKeyword = query.PartAliasKeyword.Trim().ToLower();
+            var partAliasKeyword = query.PartAliasKeyword.Trim().ToLowerInvariant();
             listings = listings.Where(listing =>
                 (listing.PartCategory != null &&
-                    listing.PartCategory.Aliases.Any(alias =>
-                        alias.IsActive &&
-                        (alias.NormalizedKeyword.Contains(partAliasKeyword) ||
-                            alias.Keyword.Contains(query.PartAliasKeyword)))) ||
+                    (_context.EntityTranslations.Any(translation =>
+                        translation.IsActive &&
+                        translation.EntityName == nameof(PartCategory) &&
+                        translation.EntityId == listing.PartCategoryId &&
+                        translation.FieldName == "Name" &&
+                        translation.Value.ToLower().Contains(partAliasKeyword)) ||
+                        listing.PartCategory.Aliases.Any(alias =>
+                            alias.IsActive &&
+                            (alias.NormalizedKeyword.Contains(partAliasKeyword) ||
+                                alias.Keyword.ToLower().Contains(partAliasKeyword))))) ||
                 (listing.PartSubCategory != null &&
-                    listing.PartSubCategory.Aliases.Any(alias =>
-                        alias.IsActive &&
-                        (alias.NormalizedKeyword.Contains(partAliasKeyword) ||
-                            alias.Keyword.Contains(query.PartAliasKeyword)))));
+                    (_context.EntityTranslations.Any(translation =>
+                        translation.IsActive &&
+                        translation.EntityName == nameof(PartSubCategory) &&
+                        translation.EntityId == listing.PartSubCategoryId &&
+                        translation.FieldName == "Name" &&
+                        translation.Value.ToLower().Contains(partAliasKeyword)) ||
+                        listing.PartSubCategory.Aliases.Any(alias =>
+                            alias.IsActive &&
+                            (alias.NormalizedKeyword.Contains(partAliasKeyword) ||
+                                alias.Keyword.ToLower().Contains(partAliasKeyword))))));
         }
 
         if (!string.IsNullOrWhiteSpace(query.CompatibilityKeyword))
@@ -218,8 +254,22 @@ public class ListingRepository : IListingRepository
                 (listing.EngineCode != null &&
                     (listing.EngineCode.Code.Contains(compatibilityKeyword) ||
                         (listing.EngineCode.Name != null && listing.EngineCode.Name.Contains(compatibilityKeyword)))) ||
-                (listing.PartCategory != null && listing.PartCategory.Name.Contains(compatibilityKeyword)) ||
-                (listing.PartSubCategory != null && listing.PartSubCategory.Name.Contains(compatibilityKeyword)));
+                (listing.PartCategory != null &&
+                    (listing.PartCategory.Name.Contains(compatibilityKeyword) ||
+                        _context.EntityTranslations.Any(translation =>
+                            translation.IsActive &&
+                            translation.EntityName == nameof(PartCategory) &&
+                            translation.EntityId == listing.PartCategoryId &&
+                            translation.FieldName == "Name" &&
+                            translation.Value.Contains(compatibilityKeyword)))) ||
+                (listing.PartSubCategory != null &&
+                    (listing.PartSubCategory.Name.Contains(compatibilityKeyword) ||
+                        _context.EntityTranslations.Any(translation =>
+                            translation.IsActive &&
+                            translation.EntityName == nameof(PartSubCategory) &&
+                            translation.EntityId == listing.PartSubCategoryId &&
+                            translation.FieldName == "Name" &&
+                            translation.Value.Contains(compatibilityKeyword)))));
         }
 
         return query.SortBy switch

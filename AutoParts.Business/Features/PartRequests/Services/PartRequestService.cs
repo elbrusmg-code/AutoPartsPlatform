@@ -44,6 +44,26 @@ public class PartRequestService : IPartRequestService
             _localizer["PartRequests.Loaded"]);
     }
 
+    public async Task<ServiceResult<List<PublicPartRequestCardDto>>> GetPublicOpenRequestsAsync(
+        PublicPartRequestQueryRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        request ??= new PublicPartRequestQueryRequest();
+        request.Query = NormalizeOptional(request.Query);
+        request.OemCode = NormalizeOptional(request.OemCode);
+        request.AlternativeCode = NormalizeOptional(request.AlternativeCode);
+        request.Page = request.Page < 1 ? 1 : request.Page;
+        request.Take = NormalizeTake(request.Take);
+
+        var requests = await _partRequestRepository.SearchPublicRequestsAsync(
+            request.ToSearchQuery(),
+            cancellationToken);
+
+        return ServiceResult<List<PublicPartRequestCardDto>>.Success(
+            requests.Select(item => item.ToPublicCardDto()).ToList(),
+            _localizer["PartRequests.Loaded"]);
+    }
+
     public async Task<ServiceResult<List<PartRequestCardDto>>> GetUserRequestsAsync(
         int userId,
         int take = 20,
@@ -73,6 +93,20 @@ public class PartRequestService : IPartRequestService
 
         return ServiceResult<PartRequestDetailDto>.Success(
             request.ToDetailDto(),
+            _localizer["PartRequests.DetailLoaded"]);
+    }
+
+    public async Task<ServiceResult<PublicPartRequestDetailDto>> GetPublicDetailAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var request = await _partRequestRepository.GetPublicDetailByIdAsync(id, cancellationToken);
+
+        if (request is null)
+            return ServiceResult<PublicPartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        return ServiceResult<PublicPartRequestDetailDto>.Success(
+            request.ToPublicDetailDto(),
             _localizer["PartRequests.DetailLoaded"]);
     }
 
@@ -699,9 +733,11 @@ public class PartRequestService : IPartRequestService
             request.Title,
             request.PartName,
             request.CityId,
+            request.ContactName,
             request.PhoneNumber,
             request.WhatsAppNumber,
-            request.Email);
+            request.Email,
+            requireOwner: false);
     }
 
     private List<string> ValidateUpdateRequest(UpdatePartRequestRequest? request)
@@ -714,9 +750,11 @@ public class PartRequestService : IPartRequestService
             request.Title,
             request.PartName,
             request.CityId,
+            request.ContactName,
             request.PhoneNumber,
             request.WhatsAppNumber,
-            request.Email);
+            request.Email,
+            requireOwner: true);
     }
 
     private List<string> ValidatePartRequest(
@@ -724,13 +762,15 @@ public class PartRequestService : IPartRequestService
         string? title,
         string? partName,
         int cityId,
+        string? contactName,
         string? phoneNumber,
         string? whatsAppNumber,
-        string? email)
+        string? email,
+        bool requireOwner)
     {
         var errors = new List<string>();
 
-        if (userId <= 0)
+        if (requireOwner && userId <= 0)
             errors.Add(_localizer["PartRequests.InvalidOwner"]);
 
         if (string.IsNullOrWhiteSpace(title))
@@ -741,6 +781,9 @@ public class PartRequestService : IPartRequestService
 
         if (cityId <= 0)
             errors.Add(_localizer["PartRequests.CityRequired"]);
+
+        if (string.IsNullOrWhiteSpace(contactName))
+            errors.Add(_localizer["PartRequests.ContactRequired"]);
 
         if (!HasContactInformation(phoneNumber, whatsAppNumber, email))
             errors.Add(_localizer["PartRequests.ContactRequired"]);
@@ -857,5 +900,10 @@ public class PartRequestService : IPartRequestService
             return 20;
 
         return take > 50 ? 50 : take;
+    }
+
+    private static string? NormalizeOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 }

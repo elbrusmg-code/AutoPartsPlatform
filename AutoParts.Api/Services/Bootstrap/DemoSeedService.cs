@@ -21,6 +21,7 @@ public class DemoSeedService : IDemoSeedService
     private const string DemoPassword = "Demo12345!";
 
     private readonly DemoSeedOptions _options;
+    private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
@@ -28,12 +29,14 @@ public class DemoSeedService : IDemoSeedService
 
     public DemoSeedService(
         IOptions<DemoSeedOptions> options,
+        IConfiguration configuration,
         IWebHostEnvironment environment,
         IUnitOfWork unitOfWork,
         IPasswordHasher passwordHasher,
         ILogger<DemoSeedService> logger)
     {
         _options = options.Value;
+        _configuration = configuration;
         _environment = environment;
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
@@ -48,7 +51,10 @@ public class DemoSeedService : IDemoSeedService
             return;
         }
 
-        if (!_options.Enabled)
+        var isDemoSeedEnabled = _options.Enabled ||
+            _configuration.GetValue<bool>("SeedOptions:EnableDemoSeed");
+
+        if (!isDemoSeedEnabled)
         {
             _logger.LogInformation("Demo seed is disabled.");
             return;

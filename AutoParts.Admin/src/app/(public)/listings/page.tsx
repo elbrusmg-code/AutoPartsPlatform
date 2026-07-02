@@ -26,6 +26,9 @@ import {
   usePartCategories,
   useSubCategoriesByCategory,
 } from "@/features/public-catalog/hooks"
+import { t } from "@/features/language/dictionary"
+import { getLocalizedName } from "@/features/language/helpers"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import { useSearchListings } from "@/features/public-listings/hooks"
 import type { PublicListingSearchParams } from "@/features/public-listings/types"
 
@@ -69,6 +72,8 @@ function PublicListingsContent() {
   )
   const listingsQuery = useSearchListings(activeParams)
   const items = listingsQuery.data?.items ?? []
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const activeFilterLabels = getActiveListingFilterLabels(activeParams)
 
   function clearFilters() {
     router.push("/listings")
@@ -88,11 +93,30 @@ function PublicListingsContent() {
       </section>
 
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[280px_1fr] lg:px-8">
-        <ListingsFilterForm
-          key={searchParams.toString()}
-          initialFilters={toFilterState(activeParams)}
-          onClear={clearFilters}
-        />
+        <div className="lg:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full justify-between border-blue-100 bg-white text-blue-700"
+            onClick={() => setFiltersOpen((value) => !value)}
+          >
+            <span className="inline-flex items-center gap-2">
+              <SlidersHorizontal className="size-4" />
+              Filtrlər və axtarış
+            </span>
+            <span className="text-xs text-slate-500">
+              {activeFilterLabels.length ? `${activeFilterLabels.length} aktiv` : "Aç"}
+            </span>
+          </Button>
+        </div>
+
+        <div className={filtersOpen ? "block" : "hidden lg:block"}>
+          <ListingsFilterForm
+            key={searchParams.toString()}
+            initialFilters={toFilterState(activeParams)}
+            onClear={clearFilters}
+          />
+        </div>
 
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -110,6 +134,7 @@ function PublicListingsContent() {
               </p>
             ) : null}
           </div>
+          <ActiveFilterChips labels={activeFilterLabels} onClear={clearFilters} />
 
           {listingsQuery.isLoading ? (
             <ListingsSkeleton />
@@ -163,6 +188,7 @@ function ListingsFilterForm({
   onClear: () => void
 }) {
   const router = useRouter()
+  const language = useCurrentLanguage()
   const [filters, setFilters] = useState<FilterState>(initialFilters)
   const brands = useBrands()
   const categories = usePartCategories()
@@ -187,7 +213,7 @@ function ListingsFilterForm({
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <SlidersHorizontal className="size-4" />
-            Filtrlər
+            {t("search.filters", language)}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -200,7 +226,7 @@ function ListingsFilterForm({
                   query: event.target.value,
                 }))
               }
-              placeholder="OEM, hissə kodu, model və ya açar söz yazın"
+              placeholder={t("search.placeholder", language)}
             />
           </FilterField>
 
@@ -362,7 +388,7 @@ function ListingsFilterForm({
                 <SelectItem value="all">Hamısı</SelectItem>
                 {(categories.data ?? []).map((category) => (
                   <SelectItem key={category.id} value={String(category.id)}>
-                    {category.name}
+                    {getLocalizedName(category, language)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -408,7 +434,7 @@ function ListingsFilterForm({
                 <SelectItem value="all">Hamısı</SelectItem>
                 {(subCategories.data ?? []).map((subCategory) => (
                   <SelectItem key={subCategory.id} value={String(subCategory.id)}>
-                    {subCategory.name}
+                    {getLocalizedName(subCategory, language)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -542,6 +568,39 @@ function StateCard({
   )
 }
 
+function ActiveFilterChips({
+  labels,
+  onClear,
+}: {
+  labels: string[]
+  onClear: () => void
+}) {
+  if (labels.length === 0) {
+    return null
+  }
+
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      {labels.map((label) => (
+        <span
+          key={label}
+          className="inline-flex max-w-full items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700"
+        >
+          <span className="truncate">{label}</span>
+        </span>
+      ))}
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:border-blue-200 hover:text-blue-700"
+        onClick={onClear}
+      >
+        <X className="size-3" />
+        Təmizlə
+      </button>
+    </div>
+  )
+}
+
 function readSearchParams(
   params: ReturnType<typeof useSearchParams>
 ): PublicListingSearchParams {
@@ -654,6 +713,23 @@ function readSelectNumber(value: string) {
 
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function getActiveListingFilterLabels(params: PublicListingSearchParams) {
+  const labels: string[] = []
+  if (params.query) labels.push(`Axtarış: ${params.query}`)
+  if (params.partNumber) labels.push(`Kod: ${params.partNumber}`)
+  if (params.brandId) labels.push("Marka seçilib")
+  if (params.modelId) labels.push("Model seçilib")
+  if (params.categoryId) labels.push("Kateqoriya seçilib")
+  if (params.partSubCategoryId) labels.push("Alt kateqoriya seçilib")
+  if (params.cityId) labels.push("Şəhər seçilib")
+  if (params.minPrice) labels.push(`Min: ${params.minPrice}`)
+  if (params.maxPrice) labels.push(`Max: ${params.maxPrice}`)
+  if (params.compatibilityKeyword) {
+    labels.push(`Uyğunluq: ${params.compatibilityKeyword}`)
+  }
+  return labels
 }
 
 function formatGenerationLabel(generation: {

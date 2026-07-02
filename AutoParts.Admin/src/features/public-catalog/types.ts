@@ -13,6 +13,7 @@ export type BrandOption = CatalogOption & {
 export type PartCategoryOption = CatalogOption & {
   description?: string | null
   iconUrl?: string | null
+  nameTranslations?: Record<string, string> | null
 }
 
 export type CityOption = CatalogOption

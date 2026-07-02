@@ -28,6 +28,8 @@ import {
   useCities,
   usePartCategories,
 } from "@/features/public-catalog/hooks"
+import { getLocalizedName } from "@/features/language/helpers"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import { useOpenPartRequests } from "@/features/seller-requests/hooks"
 import type { SellerOpenPartRequest } from "@/features/seller-requests/types"
 import { formatDate, formatMoney, truncateText } from "@/lib/format"
@@ -38,6 +40,7 @@ export default function SellerRequestsPage() {
   const [query, setQuery] = useState("")
   const [cityName, setCityName] = useState(allValue)
   const [categoryName, setCategoryName] = useState(allValue)
+  const language = useCurrentLanguage()
   const requestsQuery = useOpenPartRequests({ take: 50 }, true)
   const citiesQuery = useCities()
   const categoriesQuery = usePartCategories()
@@ -121,7 +124,7 @@ export default function SellerRequestsPage() {
                 <SelectItem value={allValue}>Bütün kateqoriyalar</SelectItem>
                 {(categoriesQuery.data ?? []).map((category) => (
                   <SelectItem key={category.id} value={category.name}>
-                    {category.name}
+                    {getLocalizedName(category, language)}
                   </SelectItem>
                 ))}
               </SelectContent>

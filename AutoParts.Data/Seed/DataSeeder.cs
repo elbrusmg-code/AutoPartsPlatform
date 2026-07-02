@@ -6,6 +6,7 @@ using AutoParts.Core.Entities.Payments;
 using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
+using AutoParts.Core.Entities.Localization;
 using AutoParts.Data.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +28,9 @@ public class DataSeeder : IDataSeeder
         await SeedCitiesAsync(cancellationToken);
         await SeedBrandsAsync(cancellationToken);
         await SeedPartCategoriesAsync(cancellationToken);
+        await SeedPartSubCategoriesAsync(cancellationToken);
+        await SeedPartAliasesAsync(cancellationToken);
+        await SeedCatalogTranslationsAsync(cancellationToken);
         await SeedSellerProfileTypesAsync(cancellationToken);
         await SeedConversationStatusTypesAsync(cancellationToken);
         await SeedMessageTypesAsync(cancellationToken);
@@ -132,6 +136,187 @@ public class DataSeeder : IDataSeeder
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    private async Task SeedPartSubCategoriesAsync(CancellationToken cancellationToken)
+    {
+        var categories = await _context.PartCategories
+            .Where(category => category.IsActive)
+            .ToDictionaryAsync(category => category.Slug, cancellationToken);
+
+        var subCategories = new[]
+        {
+            ("muherrik", "Starter", "starter", 1),
+            ("muherrik", "Generator", "generator", 2),
+            ("muherrik", "Radiator", "radiator", 3),
+            ("muherrik", "Turbo", "turbo", 4),
+            ("kuzov", "Far", "far", 1),
+            ("kuzov", "Qapı", "qapi", 2),
+            ("kuzov", "Bamper", "bamper", 3),
+            ("elektrik", "ABS blok", "abs-blok", 1),
+            ("asqi", "Amortizator", "amortizator", 1),
+            ("asqi", "Sükan reykası", "sukan-reykasi", 2),
+            ("eylec", "Əyləc qəlibi", "eylec-qelibi", 1)
+        };
+
+        foreach (var (categorySlug, name, slug, order) in subCategories)
+        {
+            if (!categories.TryGetValue(categorySlug, out var category))
+                continue;
+
+            if (await _context.PartSubCategories.AnyAsync(
+                    existing => existing.PartCategoryId == category.Id && existing.Slug == slug,
+                    cancellationToken))
+            {
+                continue;
+            }
+
+            await _context.PartSubCategories.AddAsync(
+                new PartSubCategory
+                {
+                    PartCategoryId = category.Id,
+                    Name = name,
+                    Slug = slug,
+                    DisplayOrder = order,
+                    IsActive = true
+                },
+                cancellationToken);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedPartAliasesAsync(CancellationToken cancellationToken)
+    {
+        var subCategories = await _context.PartSubCategories
+            .Include(subCategory => subCategory.PartCategory)
+            .Where(subCategory => subCategory.IsActive)
+            .ToDictionaryAsync(subCategory => subCategory.Slug, cancellationToken);
+
+        var aliases = new[]
+        {
+            ("eylec-qelibi", "az", "Əyləc qəlibi"),
+            ("eylec-qelibi", "az", "nakladka"),
+            ("eylec-qelibi", "az", "kolodka"),
+            ("eylec-qelibi", "ru", "накладка"),
+            ("eylec-qelibi", "en", "brake pad"),
+            ("eylec-qelibi", "en", "brake pads"),
+            ("far", "az", "Far"),
+            ("far", "az", "Faralar"),
+            ("far", "ru", "фара"),
+            ("far", "en", "headlight"),
+            ("far", "en", "headlights"),
+            ("amortizator", "az", "Amortizator"),
+            ("amortizator", "az", "amartizator"),
+            ("amortizator", "ru", "амортизатор"),
+            ("amortizator", "en", "shock absorber"),
+            ("sukan-reykasi", "az", "Sükan reykası"),
+            ("sukan-reykasi", "az", "rulevoy reyka"),
+            ("sukan-reykasi", "az", "rulevaya reyka"),
+            ("sukan-reykasi", "ru", "рулевая рейка"),
+            ("sukan-reykasi", "en", "steering rack"),
+            ("radiator", "az", "Radiator"),
+            ("radiator", "ru", "радиатор"),
+            ("radiator", "en", "radiator"),
+            ("qapi", "az", "Qapı"),
+            ("qapi", "ru", "дверь"),
+            ("qapi", "en", "door"),
+            ("bamper", "az", "Bamper"),
+            ("bamper", "ru", "бампер"),
+            ("bamper", "en", "bumper"),
+            ("abs-blok", "az", "ABS blok"),
+            ("abs-blok", "ru", "блок ABS"),
+            ("abs-blok", "en", "ABS module"),
+            ("starter", "az", "Starter"),
+            ("starter", "ru", "стартер"),
+            ("starter", "en", "starter"),
+            ("generator", "az", "Generator"),
+            ("generator", "ru", "генератор"),
+            ("generator", "en", "alternator"),
+            ("turbo", "az", "Turbo"),
+            ("turbo", "ru", "турбина"),
+            ("turbo", "en", "turbo"),
+            ("turbo", "en", "turbocharger")
+        };
+
+        foreach (var (subCategorySlug, languageCode, keyword) in aliases)
+        {
+            if (!subCategories.TryGetValue(subCategorySlug, out var subCategory))
+                continue;
+
+            var normalized = NormalizeCatalogKeyword(keyword);
+            if (await _context.PartAliases.AnyAsync(
+                    existing => existing.PartSubCategoryId == subCategory.Id &&
+                        existing.LanguageCode == languageCode &&
+                        existing.NormalizedKeyword == normalized,
+                    cancellationToken))
+            {
+                continue;
+            }
+
+            await _context.PartAliases.AddAsync(
+                new PartAlias
+                {
+                    PartCategoryId = subCategory.PartCategoryId,
+                    PartSubCategoryId = subCategory.Id,
+                    Keyword = keyword,
+                    NormalizedKeyword = normalized,
+                    LanguageCode = languageCode,
+                    IsActive = true
+                },
+                cancellationToken);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedCatalogTranslationsAsync(CancellationToken cancellationToken)
+    {
+        var languages = await _context.Languages
+            .Where(language => language.IsActive)
+            .ToDictionaryAsync(language => language.Code, cancellationToken);
+
+        foreach (var (slug, values) in CategoryTranslations())
+        {
+            var category = await _context.PartCategories
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Slug == slug, cancellationToken);
+
+            if (category is null)
+                continue;
+
+            foreach (var (languageCode, value) in values)
+                await EnsureEntityTranslationAsync(
+                    languages,
+                    nameof(PartCategory),
+                    category.Id,
+                    "Name",
+                    languageCode,
+                    value,
+                    cancellationToken);
+        }
+
+        foreach (var (slug, values) in SubCategoryTranslations())
+        {
+            var subCategory = await _context.PartSubCategories
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Slug == slug, cancellationToken);
+
+            if (subCategory is null)
+                continue;
+
+            foreach (var (languageCode, value) in values)
+                await EnsureEntityTranslationAsync(
+                    languages,
+                    nameof(PartSubCategory),
+                    subCategory.Id,
+                    "Name",
+                    languageCode,
+                    value,
+                    cancellationToken);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task SeedSellerProfileTypesAsync(CancellationToken cancellationToken)
     {
         var profileTypes = new[]
@@ -150,6 +335,80 @@ public class DataSeeder : IDataSeeder
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static Dictionary<string, Dictionary<string, string>> CategoryTranslations()
+    {
+        return new Dictionary<string, Dictionary<string, string>>
+        {
+            ["muherrik"] = new() { ["az"] = "Mühərrik hissələri", ["ru"] = "Детали двигателя", ["en"] = "Engine parts" },
+            ["kuzov"] = new() { ["az"] = "Kuzov hissələri", ["ru"] = "Кузовные детали", ["en"] = "Body parts" },
+            ["elektrik"] = new() { ["az"] = "Elektrik sistemi", ["ru"] = "Электрика", ["en"] = "Electrical system" },
+            ["asqi"] = new() { ["az"] = "Asqı və sükan sistemi", ["ru"] = "Подвеска и рулевое управление", ["en"] = "Suspension and steering" },
+            ["eylec"] = new() { ["az"] = "Əyləc sistemi", ["ru"] = "Тормозная система", ["en"] = "Brake system" }
+        };
+    }
+
+    private static Dictionary<string, Dictionary<string, string>> SubCategoryTranslations()
+    {
+        return new Dictionary<string, Dictionary<string, string>>
+        {
+            ["starter"] = new() { ["az"] = "Starter", ["ru"] = "Стартер", ["en"] = "Starter" },
+            ["generator"] = new() { ["az"] = "Generator", ["ru"] = "Генератор", ["en"] = "Alternator" },
+            ["radiator"] = new() { ["az"] = "Radiator", ["ru"] = "Радиатор", ["en"] = "Radiator" },
+            ["turbo"] = new() { ["az"] = "Turbo", ["ru"] = "Турбина", ["en"] = "Turbocharger" },
+            ["far"] = new() { ["az"] = "Faralar", ["ru"] = "Фары", ["en"] = "Headlights" },
+            ["qapi"] = new() { ["az"] = "Qapı", ["ru"] = "Дверь", ["en"] = "Door" },
+            ["bamper"] = new() { ["az"] = "Bamper", ["ru"] = "Бампер", ["en"] = "Bumper" },
+            ["abs-blok"] = new() { ["az"] = "ABS blok", ["ru"] = "Блок ABS", ["en"] = "ABS module" },
+            ["amortizator"] = new() { ["az"] = "Amortizator", ["ru"] = "Амортизатор", ["en"] = "Shock absorber" },
+            ["sukan-reykasi"] = new() { ["az"] = "Sükan reykası", ["ru"] = "Рулевая рейка", ["en"] = "Steering rack" },
+            ["eylec-qelibi"] = new() { ["az"] = "Əyləc qəlibi", ["ru"] = "Накладки", ["en"] = "Brake pads" }
+        };
+    }
+
+    private async Task EnsureEntityTranslationAsync(
+        IReadOnlyDictionary<string, Language> languages,
+        string entityName,
+        int entityId,
+        string fieldName,
+        string languageCode,
+        string value,
+        CancellationToken cancellationToken)
+    {
+        if (!languages.TryGetValue(languageCode, out var language))
+            return;
+
+        var existing = await _context.EntityTranslations.FirstOrDefaultAsync(
+            translation => translation.LanguageId == language.Id &&
+                translation.EntityName == entityName &&
+                translation.EntityId == entityId &&
+                translation.FieldName == fieldName,
+            cancellationToken);
+
+        if (existing is not null)
+        {
+            existing.Value = value;
+            existing.IsActive = true;
+            return;
+        }
+
+        await _context.EntityTranslations.AddAsync(
+            new EntityTranslation
+            {
+                LanguageId = language.Id,
+                EntityName = entityName,
+                EntityId = entityId,
+                FieldName = fieldName,
+                Value = value,
+                IsActive = true
+            },
+            cancellationToken);
+    }
+
+    private static string NormalizeCatalogKeyword(string keyword)
+    {
+        return keyword.Trim().ToLowerInvariant();
     }
 
     private async Task SeedConversationStatusTypesAsync(CancellationToken cancellationToken)

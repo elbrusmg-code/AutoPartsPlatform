@@ -545,6 +545,115 @@ Known not implemented in Stage 19Q:
 - external OEM/VIN integration
 - deployment
 
+Stage 19R-Fix cleaned up core product logic before adding more marketplace features:
+
+- normal registered users remain individual users and can create their own
+  listings and part requests
+- seller/store access is an approved profile upgrade, not the default
+  registration state
+- admin seller approval now updates the linked user's role from `User` to
+  `Seller` while preserving admin/super-admin roles
+- pending, rejected, or blocked seller applicants remain outside `/seller`; the
+  seller shell still requires an approved seller profile
+- `/account` is an individual account dashboard with listing, request,
+  favorite, message, notification, and store-application actions
+- approved sellers see a clear "Mağaza paneli" entry while `/account` remains
+  secondary as the individual account area
+- `/requests/create` is now the public guest request form; authenticated users
+  can use the same form and still have the request attached to their account
+- public header navigation is blue marketplace-oriented: `Elanlar`, `Hissə
+  sorğuları`, `Mağazalar`, `Elan yerləşdir`, and `Sorğu yarat`
+- default seed remains foundation-only; demo users, sellers, listings, requests,
+  offers, messages, notifications, and payment/report samples stay behind demo
+  seed configuration
+- catalog category/subcategory DTOs can expose AZ/RU/EN `nameTranslations`, and
+  request forms can display localized catalog labels when available
+- touched customer/public/seller surfaces use blue CTAs instead of Turbo.az red
+
+Known not implemented in Stage 19R-Fix:
+
+- full public request board (`/requests` and `/requests/{id}`) is deferred
+- guest request tracking link/token is deferred
+- individual user responses to requests are deferred
+- full UI translation for every page is deferred
+- payment/checkout, order creation, delivery tracking, escrow, external OEM/VIN
+  providers, and deployment remain intentionally out of scope
+
+Stage 19S added the public request board:
+
+- `/requests` lists open marketplace part requests for guests, users, and
+  sellers
+- `/requests/{id}` shows a safe read-only public detail page
+- `/requests/create` remains the public request creation page
+- guest and logged-in requests can appear publicly while `Open` or
+  `OfferReceived`
+- public detail does not expose registered-user private profile data, internal
+  user ids, or owner-scoped seller offer comparison data
+- guest contact is handled as a masked `contactPreview` only when the backend
+  intentionally provides it; full phone/WhatsApp values are not shown publicly
+- seller CTAs send guests to login, non-sellers to seller application/status,
+  and approved sellers to `/seller/requests/{id}`
+- homepage now includes a light "Son hissə sorğuları" section with links to the
+  full board and request creation
+- public header `Hissə sorğuları` now opens `/requests`
+- owner request lifecycle in `/account/requests` and seller offer flow in
+  `/seller/requests` remain separate
+
+Known not implemented in Stage 19S:
+
+- guest tracking link/token
+- individual user responses to requests
+- public offer list for guests
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- full UI translation
+- deployment
+
+Stage 19T added the multilingual catalog/UI foundation:
+
+- public, customer, and seller headers expose an AZ/RU/EN language switcher
+- selected language is stored only as the UI preference
+  `autoparts.ui.language` in `localStorage`; auth tokens remain out of
+  `localStorage`
+- `?lang=az|ru|en` is adopted by the frontend when present and then persisted
+  as the UI preference
+- public listings, public requests, listing create/edit, request create, and
+  seller request filters display category/subcategory labels from
+  `nameTranslations` when available, falling back to AZ/name
+- shared public cards use localized common CTA labels for view details/send
+  offer
+- full professional page translation and localized routes remain out of scope
+
+Stage 19U added marketplace polish and mobile UX improvements:
+
+- homepage now has a stronger marketplace hero, quick part/category searches,
+  listing/request/seller sections, trust cards, and a mobile-friendly CTA strip
+- reusable listing, request, and seller cards were polished with clearer image
+  ratios, badges, metadata hierarchy, and blue marketplace CTAs
+- public listings and request boards now use mobile-collapsible filters and
+  active filter chips while preserving URL-synced query params and localized
+  catalog labels
+- public/customer/seller headers keep the language switcher and avoid tablet
+  overflow by switching to the compact menu before desktop action buttons
+- customer and seller dashboard headers received a lighter marketplace-style
+  treatment instead of an admin-heavy feel
+- public detail pages continue to use prominent gallery/summary/sidebar layouts
+  with safe request privacy behavior
+
+Known not implemented in Stage 19U:
+
+- full app translation
+- seller store profile edit
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- deployment
+
 ## Backend Integration
 
 Current dashboard call:

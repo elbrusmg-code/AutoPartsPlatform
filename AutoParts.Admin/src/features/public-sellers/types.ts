@@ -17,6 +17,7 @@ export type PublicSellerCard = {
   logoUrl?: string | null
   ratingAverage?: number | null
   listingsCount?: number | null
+  workingHoursPreview?: string | null
   isVerified?: boolean | null
   createdAt?: string | null
 }

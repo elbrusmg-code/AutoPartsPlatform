@@ -2,13 +2,37 @@
 
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
-import { Gauge, Heart, LogOut, Menu, Plus, UserRound, X } from "lucide-react"
+import {
+  Bell,
+  Gauge,
+  LogOut,
+  Menu,
+  MessageCircle,
+  PackageSearch,
+  Plus,
+  ShieldCheck,
+  Store,
+  Tags,
+  UserRound,
+  X,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useState, type ComponentType } from "react"
 
+import { LanguageSwitcher } from "@/components/language/language-switcher"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
 import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
+import { getUserRole, isAdminRole } from "@/features/public-auth/api"
 import {
   useCurrentUser,
   useLogoutCustomer,
@@ -16,12 +40,11 @@ import {
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { label: "Bütün elanlar", href: "/listings" },
-  { label: "Mağazalar", href: "/sellers" },
-  { label: "Hissə sorğusu", href: "/requests/create" },
+  { key: "nav.listings" as const, href: "/listings" },
+  { key: "nav.requests" as const, href: "/requests" },
+  { key: "nav.sellers" as const, href: "/sellers" },
 ]
 
-const languages = ["AZ", "RU", "EN"] as const
 const accountListingHref = "/account/listings/create"
 const guestListingHref = "/listings/create"
 
@@ -29,12 +52,14 @@ export function PublicHeader() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  const [language, setLanguage] = useState<(typeof languages)[number]>("AZ")
+  const language = useCurrentLanguage()
   const currentUserQuery = useCurrentUser(true)
+  const currentUser = currentUserQuery.data
   const logoutMutation = useLogoutCustomer()
-  const isAuthenticated = Boolean(currentUserQuery.data)
+  const isAuthenticated = Boolean(currentUser)
   const sellerProfileQuery = useMySellerProfile(isAuthenticated)
   const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
+  const userRole = getUserRole(currentUser)
   const placeListingHref = getPlaceListingHref(isAuthenticated, sellerStatus)
 
   async function handleLogout() {
@@ -66,22 +91,25 @@ export function PublicHeader() {
         <nav className="ml-5 hidden items-center gap-1 text-sm font-semibold text-slate-700 lg:flex">
           {navItems.map((item) => (
             <Link
-              key={item.label}
+              key={item.key}
               href={item.href}
               className="rounded-lg px-3 py-2 hover:bg-blue-50 hover:text-blue-700"
             >
-              {item.label}
+              {t(item.key, language)}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto hidden items-center gap-2 md:flex">
-          <LanguageSwitch value={language} onChange={setLanguage} />
+        <div className="ml-auto hidden items-center gap-2 lg:flex">
+          <LanguageSwitcher />
           <HeaderActions
             isAuthenticated={isAuthenticated}
             isLoading={currentUserQuery.isLoading}
             isLoggingOut={logoutMutation.isPending}
             placeListingHref={placeListingHref}
+            sellerStatus={sellerStatus}
+            userRole={userRole}
+            language={language}
             onLogout={handleLogout}
           />
         </div>
@@ -89,7 +117,7 @@ export function PublicHeader() {
         <Button
           variant="outline"
           size="icon"
-          className="ml-auto border-slate-300 md:hidden"
+          className="ml-auto border-slate-300 lg:hidden"
           onClick={() => setOpen((value) => !value)}
           aria-label="Menyu"
         >
@@ -99,28 +127,31 @@ export function PublicHeader() {
 
       <div
         className={cn(
-          "border-t border-slate-200 bg-white px-3 py-3 md:hidden",
+          "border-t border-slate-200 bg-white px-3 py-3 lg:hidden",
           open ? "block" : "hidden"
         )}
       >
         <nav className="grid gap-1 text-sm font-semibold text-slate-700">
           {navItems.map((item) => (
             <Link
-              key={item.label}
+              key={item.key}
               href={item.href}
               className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
               onClick={() => setOpen(false)}
             >
-              {item.label}
+              {t(item.key, language)}
             </Link>
           ))}
           <div className="my-2 h-px bg-slate-100" />
-          <LanguageSwitch value={language} onChange={setLanguage} compact />
+          <LanguageSwitcher compact />
           <MobileAuthActions
             isAuthenticated={isAuthenticated}
             isLoading={currentUserQuery.isLoading}
             isLoggingOut={logoutMutation.isPending}
             placeListingHref={placeListingHref}
+            sellerStatus={sellerStatus}
+            userRole={userRole}
+            language={language}
             onClose={() => setOpen(false)}
             onLogout={handleLogout}
           />
@@ -135,62 +166,127 @@ function HeaderActions({
   isLoading,
   isLoggingOut,
   placeListingHref,
+  sellerStatus,
+  userRole,
+  language,
   onLogout,
-}: {
-  isAuthenticated: boolean
-  isLoading: boolean
-  isLoggingOut: boolean
-  placeListingHref: string
-  onLogout: () => void
-}) {
+}: HeaderActionProps) {
   if (isLoading) {
-    return <span className="px-2 text-sm text-slate-500">Yoxlanılır...</span>
+    return <span className="px-2 text-sm text-slate-500">{t("common.loading", language)}...</span>
   }
 
-  if (isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <>
         <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
-          <Link href="/account">
-            <UserRound className="size-4" />
-            Hesabım
-          </Link>
+          <Link href="/login">{t("nav.login", language)}</Link>
         </Button>
-        <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
-          <Link href="/account/favorites">
-            <Heart className="size-4" />
-            Seçilmişlər
-          </Link>
+        <Button asChild variant="outline">
+          <Link href="/register">{t("nav.register", language)}</Link>
         </Button>
-        <Button variant="outline" onClick={onLogout} disabled={isLoggingOut}>
-          <LogOut className="size-4" />
-          Çıxış
-        </Button>
-        <Button asChild className="bg-red-600 text-white hover:bg-red-700">
-          <Link href={placeListingHref}>
-            <Plus className="size-4" />
-            Elan yerləşdir
-          </Link>
-        </Button>
+        <RequestButton language={language} />
+        <PlaceListingButton href={guestListingHref} language={language} />
       </>
     )
   }
 
   return (
     <>
-      <Button asChild variant="ghost" className="text-slate-700 hover:text-blue-700">
-        <Link href="/login">Daxil ol</Link>
-      </Button>
-      <Button asChild variant="outline">
-        <Link href="/register">Qeydiyyat</Link>
-      </Button>
-      <Button asChild className="bg-red-600 text-white hover:bg-red-700">
-        <Link href={guestListingHref}>
-          <Plus className="size-4" />
-          Elan yerləşdir
-        </Link>
-      </Button>
+      <AccountMenu
+        sellerStatus={sellerStatus}
+        userRole={userRole}
+        isLoggingOut={isLoggingOut}
+        language={language}
+        onLogout={onLogout}
+      />
+      <RequestButton language={language} />
+      <PlaceListingButton href={placeListingHref} language={language} />
     </>
+  )
+}
+
+function AccountMenu({
+  sellerStatus,
+  userRole,
+  isLoggingOut,
+  language,
+  onLogout,
+}: {
+  sellerStatus: ReturnType<typeof resolveApplicationStatus>
+  userRole?: string | null
+  isLoggingOut: boolean
+  language: ReturnType<typeof useCurrentLanguage>
+  onLogout: () => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="text-slate-700 hover:text-blue-700">
+          <UserRound className="size-4" />
+          {t("nav.account", language)}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56 bg-white">
+        {isAdminRole(userRole) ? (
+          <AccountMenuItem href="/admin" icon={ShieldCheck} label="Admin panel" />
+        ) : null}
+        {sellerStatus === "approved" ? (
+          <AccountMenuItem
+            href="/seller"
+            icon={Store}
+            label={t("nav.storeDashboard", language)}
+          />
+        ) : null}
+        <AccountMenuItem href="/account" icon={UserRound} label="Fərdi hesab" />
+        <AccountMenuItem href="/account/listings" icon={Tags} label="Elanlarım" />
+        <AccountMenuItem
+          href="/account/requests"
+          icon={PackageSearch}
+          label="Sorğularım"
+        />
+        <AccountMenuItem
+          href="/account/messages"
+          icon={MessageCircle}
+          label="Mesajlarım"
+        />
+        <AccountMenuItem
+          href="/account/notifications"
+          icon={Bell}
+          label="Bildirişlər"
+        />
+        {sellerStatus !== "approved" ? (
+          <AccountMenuItem href="/account/seller/apply" icon={Store} label="Mağaza aç" />
+        ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="text-red-700 focus:text-red-700"
+          disabled={isLoggingOut}
+          onClick={onLogout}
+        >
+          <LogOut className="size-4" />
+          Çıxış
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function AccountMenuItem({
+  href,
+  icon: Icon,
+  label,
+}: {
+  href: string
+  icon: IconComponent
+  label: string
+}) {
+  return (
+    <DropdownMenuItem asChild>
+      <Link href={href}>
+        <Icon className="size-4" />
+        {label}
+      </Link>
+    </DropdownMenuItem>
   )
 }
 
@@ -199,85 +295,149 @@ function MobileAuthActions({
   isLoading,
   isLoggingOut,
   placeListingHref,
+  sellerStatus,
+  userRole,
+  language,
   onClose,
   onLogout,
-}: {
-  isAuthenticated: boolean
-  isLoading: boolean
-  isLoggingOut: boolean
-  placeListingHref: string
+}: HeaderActionProps & {
   onClose: () => void
-  onLogout: () => void
 }) {
   if (isLoading) {
-    return <span className="rounded-lg px-3 py-2 text-slate-500">Yoxlanılır...</span>
+    return (
+      <span className="rounded-lg px-3 py-2 text-slate-500">
+        {t("common.loading", language)}...
+      </span>
+    )
   }
 
-  if (isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <>
-        <Link
-          href="/account"
-          className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+        <MobileLink href="/login" label={t("nav.login", language)} onClick={onClose} />
+        <MobileLink href="/register" label={t("nav.register", language)} onClick={onClose} />
+        <MobileLink
+          href="/requests/create"
+          label={t("nav.createRequest", language)}
+          icon={PackageSearch}
           onClick={onClose}
-        >
-          <UserRound className="size-4" />
-          Hesabım
-        </Link>
-        <Link
-          href="/account/favorites"
-          className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+        />
+        <MobileLink
+          href={guestListingHref}
+          label={t("nav.createListing", language)}
+          icon={Plus}
+          primary
           onClick={onClose}
-        >
-          <Heart className="size-4" />
-          Seçilmişlər
-        </Link>
-        <Link
-          href={placeListingHref}
-          className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-white"
-          onClick={onClose}
-        >
-          <Plus className="size-4" />
-          Elan yerləşdir
-        </Link>
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-blue-50 hover:text-blue-700 disabled:text-slate-400"
-          onClick={onLogout}
-          disabled={isLoggingOut}
-        >
-          <LogOut className="size-4" />
-          Çıxış
-        </button>
+        />
       </>
     )
   }
 
   return (
     <>
-      <Link
-        href="/login"
-        className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+      {isAdminRole(userRole) ? (
+        <MobileLink href="/admin" label="Admin panel" icon={ShieldCheck} onClick={onClose} />
+      ) : null}
+      {sellerStatus === "approved" ? (
+        <MobileLink
+          href="/seller"
+          label={t("nav.storeDashboard", language)}
+          icon={Store}
+          onClick={onClose}
+        />
+      ) : null}
+      <MobileLink href="/account" label="Fərdi hesab" icon={UserRound} onClick={onClose} />
+      <MobileLink href="/account/listings" label="Elanlarım" icon={Tags} onClick={onClose} />
+      <MobileLink href="/account/requests" label="Sorğularım" icon={PackageSearch} onClick={onClose} />
+      <MobileLink href="/account/messages" label="Mesajlarım" icon={MessageCircle} onClick={onClose} />
+      {sellerStatus !== "approved" ? (
+        <MobileLink href="/account/seller/apply" label="Mağaza aç" icon={Store} onClick={onClose} />
+      ) : null}
+      <MobileLink
+        href="/requests/create"
+        label={t("nav.createRequest", language)}
+        icon={PackageSearch}
         onClick={onClose}
-      >
-        Daxil ol
-      </Link>
-      <Link
-        href="/register"
-        className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
+      />
+      <MobileLink
+        href={placeListingHref}
+        label={t("nav.createListing", language)}
+        icon={Plus}
+        primary
         onClick={onClose}
+      />
+      <button
+        type="button"
+        className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-blue-50 hover:text-blue-700 disabled:text-slate-400"
+        onClick={onLogout}
+        disabled={isLoggingOut}
       >
-        Qeydiyyat
-      </Link>
-      <Link
-        href={guestListingHref}
-        className="flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-white"
-        onClick={onClose}
-      >
-        <Plus className="size-4" />
-        Elan yerləşdir
-      </Link>
+        <LogOut className="size-4" />
+        Çıxış
+      </button>
     </>
+  )
+}
+
+function MobileLink({
+  href,
+  label,
+  icon: Icon,
+  primary = false,
+  onClick,
+}: {
+  href: string
+  label: string
+  icon?: IconComponent
+  primary?: boolean
+  onClick: () => void
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex items-center gap-2 rounded-lg px-3 py-2.5",
+        primary
+          ? "bg-blue-600 text-white"
+          : "hover:bg-blue-50 hover:text-blue-700"
+      )}
+      onClick={onClick}
+    >
+      {Icon ? <Icon className="size-4" /> : null}
+      {label}
+    </Link>
+  )
+}
+
+function RequestButton({
+  language,
+}: {
+  language: ReturnType<typeof useCurrentLanguage>
+}) {
+  return (
+    <Button asChild variant="outline" className="border-blue-200 text-blue-700">
+      <Link href="/requests/create">
+        <PackageSearch className="size-4" />
+        {t("nav.createRequest", language)}
+      </Link>
+    </Button>
+  )
+}
+
+function PlaceListingButton({
+  href,
+  language,
+}: {
+  href: string
+  language: ReturnType<typeof useCurrentLanguage>
+}) {
+  return (
+    <Button asChild className="bg-blue-600 text-white hover:bg-blue-700">
+      <Link href={href}>
+        <Plus className="size-4" />
+        {t("nav.createListing", language)}
+      </Link>
+    </Button>
   )
 }
 
@@ -296,38 +456,15 @@ function getPlaceListingHref(
   return accountListingHref
 }
 
-function LanguageSwitch({
-  value,
-  onChange,
-  compact = false,
-}: {
-  value: (typeof languages)[number]
-  onChange: (value: (typeof languages)[number]) => void
-  compact?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        "flex w-fit items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold text-slate-500",
-        compact && "mb-2"
-      )}
-      aria-label="Dil seçimi"
-    >
-      {languages.map((item) => (
-        <button
-          key={item}
-          type="button"
-          className={cn(
-            "h-6 rounded px-2 transition",
-            item === value
-              ? "bg-white text-blue-700 shadow-sm"
-              : "hover:bg-white hover:text-slate-800"
-          )}
-          onClick={() => onChange(item)}
-        >
-          {item}
-        </button>
-      ))}
-    </div>
-  )
+type IconComponent = ComponentType<{ className?: string }>
+
+type HeaderActionProps = {
+  isAuthenticated: boolean
+  isLoading: boolean
+  isLoggingOut: boolean
+  placeListingHref: string
+  sellerStatus: ReturnType<typeof resolveApplicationStatus>
+  userRole?: string | null
+  language: ReturnType<typeof useCurrentLanguage>
+  onLogout: () => void
 }

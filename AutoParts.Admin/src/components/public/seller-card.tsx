@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { MapPin, PackageSearch, ShieldCheck, Store } from "lucide-react"
+import { Clock3, MapPin, PackageSearch, ShieldCheck, Store } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
 import type { PublicSellerCard } from "@/features/public-sellers/types"
@@ -14,7 +14,7 @@ export function SellerCard({ seller }: { seller: PublicSellerCard }) {
     publicText.sellers.noName
 
   return (
-    <Card className="rounded-lg border-slate-200 bg-white py-0 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+    <Card className="h-full rounded-lg border-slate-200 bg-white py-0 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg">
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <SellerLogo src={seller.logoUrl} name={name} />
@@ -42,15 +42,21 @@ export function SellerCard({ seller }: { seller: PublicSellerCard }) {
               : publicText.sellers.listingsComing}
           </span>
           {seller.isVerified ? (
-            <span className="flex items-center gap-2 text-emerald-700">
+            <span className="flex items-center gap-2 rounded-md bg-emerald-50 px-2 py-1 text-emerald-700">
               <ShieldCheck className="size-4" />
               {publicText.sellers.verified}
+            </span>
+          ) : null}
+          {seller.workingHoursPreview ? (
+            <span className="flex items-center gap-2">
+              <Clock3 className="size-4 text-slate-400" />
+              {seller.workingHoursPreview}
             </span>
           ) : null}
         </div>
         <Link
           href={`/sellers/${seller.slug || seller.id}`}
-          className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+          className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-sm font-bold text-blue-700 hover:border-blue-200 hover:bg-blue-100"
         >
           {publicText.sellers.viewSeller}
         </Link>

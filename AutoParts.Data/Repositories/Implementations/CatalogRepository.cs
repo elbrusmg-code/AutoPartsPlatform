@@ -1,4 +1,5 @@
 using AutoParts.Core.Entities.Common;
+using AutoParts.Core.Entities.Localization;
 using AutoParts.Core.Entities.Parts;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
@@ -126,8 +127,29 @@ public class CatalogRepository : ICatalogRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<EntityTranslation>> GetEntityTranslationsAsync(
+        string entityName,
+        string fieldName,
+        IReadOnlyCollection<int> entityIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (entityIds.Count == 0)
+            return new List<EntityTranslation>();
+
+        return await _context.EntityTranslations
+            .AsNoTracking()
+            .Include(translation => translation.Language)
+            .Where(translation => translation.IsActive &&
+                translation.EntityName == entityName &&
+                translation.FieldName == fieldName &&
+                entityIds.Contains(translation.EntityId))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<List<PartAlias>> SearchPartAliasesAsync(string normalizedKeyword, CancellationToken cancellationToken = default)
     {
+        normalizedKeyword = normalizedKeyword.Trim().ToLowerInvariant();
+
         return await _context.PartAliases
             .AsNoTracking()
             .Include(alias => alias.PartCategory)

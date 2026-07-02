@@ -1,4 +1,5 @@
 using AutoParts.Core.Entities.Common;
+using AutoParts.Core.Entities.Localization;
 using AutoParts.Core.Entities.Parts;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
@@ -20,6 +21,11 @@ public interface ICatalogRepository
 
     Task<List<PartCategory>> GetActivePartCategoriesAsync(CancellationToken cancellationToken = default);
     Task<List<PartSubCategory>> GetSubCategoriesByCategoryAsync(int partCategoryId, CancellationToken cancellationToken = default);
+    Task<List<EntityTranslation>> GetEntityTranslationsAsync(
+        string entityName,
+        string fieldName,
+        IReadOnlyCollection<int> entityIds,
+        CancellationToken cancellationToken = default);
 
     Task<List<PartAlias>> SearchPartAliasesAsync(string normalizedKeyword, CancellationToken cancellationToken = default);
     Task<List<OemNumber>> SearchOemNumbersAsync(string number, CancellationToken cancellationToken = default);

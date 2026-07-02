@@ -22,7 +22,7 @@ export async function getSellerDashboardProfile(): Promise<SellerDashboardProfil
   } catch (error) {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status
-      if (status === 400 || status === 404) {
+      if (status === 400 || status === 401 || status === 404) {
         return null
       }
     }

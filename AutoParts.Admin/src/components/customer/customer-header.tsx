@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Bell, Gauge, LogOut, PlusCircle, ShieldCheck } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import { LanguageSwitcher } from "@/components/language/language-switcher"
 import { NotificationBadge } from "@/components/notifications/notification-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -40,9 +41,12 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
         </Link>
 
         <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="hidden sm:block">
+            <LanguageSwitcher />
+          </div>
           <Button
             asChild
-            className="hidden h-10 bg-red-600 text-white hover:bg-red-700 sm:inline-flex"
+            className="hidden h-10 bg-blue-600 text-white hover:bg-blue-700 sm:inline-flex"
           >
             <Link href="/account/listings/create">
               <PlusCircle className="size-4" />

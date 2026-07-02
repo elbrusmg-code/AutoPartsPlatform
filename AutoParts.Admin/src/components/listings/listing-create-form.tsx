@@ -56,6 +56,8 @@ import {
   usePartCategories,
   useSubCategoriesByCategory,
 } from "@/features/public-catalog/hooks"
+import { getLocalizedName } from "@/features/language/helpers"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import {
   getSellerDashboardName,
   resolveSellerDashboardStatus,
@@ -227,6 +229,7 @@ export function ListingCreateForm({
   const updateListing = useUpdateMyListing()
   const resubmitListing = useResubmitMyListing()
   const uploadImages = useUploadListingImages()
+  const language = useCurrentLanguage()
 
   const brandsQuery = useBrands()
   const citiesQuery = useCities()
@@ -624,7 +627,7 @@ export function ListingCreateForm({
                 placeholder="Kateqoriya seçin"
                 options={(categoriesQuery.data ?? []).map((item) => ({
                   value: String(item.id),
-                  label: item.name,
+                  label: getLocalizedName(item, language),
                 }))}
                 onChangeExtra={() => form.setValue("partSubCategoryId", noneValue)}
               />
@@ -637,7 +640,7 @@ export function ListingCreateForm({
                   { value: noneValue, label: "Seçilməyib" },
                   ...(subCategoriesQuery.data ?? []).map((item) => ({
                     value: String(item.id),
-                    label: item.name,
+                    label: getLocalizedName(item, language),
                   })),
                 ]}
                 disabled={!categoryId || subCategoriesQuery.isLoading}

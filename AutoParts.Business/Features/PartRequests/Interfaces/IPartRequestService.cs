@@ -9,12 +9,20 @@ public interface IPartRequestService
         int take = 20,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<List<PublicPartRequestCardDto>>> GetPublicOpenRequestsAsync(
+        PublicPartRequestQueryRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<List<PartRequestCardDto>>> GetUserRequestsAsync(
         int userId,
         int take = 20,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<PartRequestDetailDto>> GetDetailAsync(
+        int id,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<PublicPartRequestDetailDto>> GetPublicDetailAsync(
         int id,
         CancellationToken cancellationToken = default);
 

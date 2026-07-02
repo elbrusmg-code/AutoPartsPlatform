@@ -21,10 +21,12 @@ public class PartRequestsController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOpenRequests(
-        [FromQuery] int take = 20,
+        [FromQuery] PublicPartRequestQueryRequest request,
         CancellationToken cancellationToken = default)
     {
-        var result = await _partRequestService.GetOpenRequestsAsync(take, cancellationToken);
+        request ??= new PublicPartRequestQueryRequest();
+
+        var result = await _partRequestService.GetPublicOpenRequestsAsync(request, cancellationToken);
         return result.ToActionResult(this);
     }
 
@@ -36,7 +38,7 @@ public class PartRequestsController : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        var result = await _partRequestService.GetDetailAsync(id, cancellationToken);
+        var result = await _partRequestService.GetPublicDetailAsync(id, cancellationToken);
         return result.ToActionResult(this);
     }
 
@@ -62,20 +64,16 @@ public class PartRequestsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create(
         [FromBody] CreatePartRequestRequest request,
         CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
-        if (!userId.HasValue)
-            return Unauthorized();
-
         request ??= new CreatePartRequestRequest();
-        request.UserId = userId.Value;
+        request.UserId = userId.GetValueOrDefault();
 
         var result = await _partRequestService.CreateAsync(request, cancellationToken);
         return result.ToActionResult(this);

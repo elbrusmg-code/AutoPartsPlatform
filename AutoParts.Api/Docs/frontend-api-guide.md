@@ -547,3 +547,174 @@ All admin endpoints require an authenticated admin or super admin session.
 - `POST /api/admin/seo/metadata`
 
 Use development admin bootstrap only for local setup. Never expose admin creation through the frontend.
+
+## Stage 19R-Fix Core Product Logic Cleanup
+
+Role and seller rules:
+
+- A normal registered user is an individual user with `User` role by default.
+- Store/seller access is granted only after a linked `SellerProfile` is approved.
+- Admin seller approval changes the seller profile status to approved/active and
+  promotes the linked user from `User` to `Seller`.
+- Pending, rejected, or blocked seller applications must not grant `/seller`
+  access; the frontend seller shell should continue checking the current seller
+  profile status, not role alone.
+
+Guest part requests:
+
+- `POST /api/part-requests` accepts anonymous requests.
+- If the caller is authenticated, the API attaches the current user id.
+- If the caller is anonymous, `UserId` remains null and `IsGuestRequest=true`.
+- Guest request contact fields are the fields the guest intentionally submits:
+  contact name plus phone, WhatsApp, or email.
+- `part-request-images` uploads are allowed as a public upload scope for the
+  request create flow.
+
+Seed and catalog:
+
+- Default/foundation seed is limited to useful marketplace data: languages,
+  currencies, cities, vehicle brands/models/catalog values, seller profile
+  types, categories/subcategories, aliases, system settings, and admin bootstrap
+  when configured.
+- Demo users, sellers, listings, part requests, offers, conversations, messages,
+  notifications, payments, reports, and logs remain optional development demo
+  data. Use `DemoSeed:Enabled=true` or `SeedOptions:EnableDemoSeed=true` only
+  when fake demo data is intentionally wanted.
+- Part categories/subcategories can return `nameTranslations` keyed by language
+  code for AZ/RU/EN catalog display.
+- Listing search matches normal keyword fields, OEM/alternative codes, vehicle
+  fields, category/subcategory names, and category/subcategory aliases including
+  Azerbaijani, Russian, transliteration, and English seed terms.
+
+Frontend routing:
+
+- `/requests/create` is public and should not redirect guests to login.
+- `/account/requests/create` remains the authenticated account route using the
+  same request form.
+- `Elan yerləşdir` routes guests to `/listings/create`, individual users to
+  `/account/listings/create`, and approved sellers to `/seller/listings/create`.
+- `Sorğu yarat` always routes to `/requests/create`.
+
+Known not implemented in Stage 19R-Fix:
+
+- full public request board (`/requests`, `/requests/{id}`)
+- guest request tracking link/token
+- individual user request responses
+- full UI translation for every page
+- payment/checkout, order creation, delivery tracking, escrow
+- external OEM/VIN integration
+- deployment
+
+## Stage 19S Public Request Board
+
+Public request visibility:
+
+- `GET /api/part-requests/open` is anonymous and returns safe public request
+  cards for `Open` and `OfferReceived` requests only.
+- Query filters supported by the public board: `query`, `brandId`,
+  `carModelId`, `carGenerationId`, `partCategoryId`, `partSubCategoryId`,
+  `cityId`, `oemCode`, `alternativeCode`, `status`, `page`, and `take`.
+- Public search matches title/part name, description, OEM/alternative codes,
+  brand/model, city, category/subcategory names, and category/subcategory
+  aliases seeded for AZ/RU/EN-style search.
+- `GET /api/part-requests/{id}` is anonymous and now returns the safe public
+  detail DTO for visible open requests. Closed, cancelled, expired, deleted, or
+  otherwise non-public requests return the normal not-found failure envelope.
+
+Privacy and contact handling:
+
+- Public request DTOs do not expose registered-user email, internal user id,
+  owner-private profile data, admin notes, or owner offer-comparison data.
+- Public detail does not expose seller offer lists. Owner offer comparison
+  remains scoped to `GET /api/my/part-requests/{id}`.
+- Guest phone/WhatsApp is not shown in full. If the request is a guest request
+  and public contact preview is intentionally allowed by the stored contact
+  flags, public detail returns a masked `contactPreview`; otherwise it is null.
+- Sellers should use the existing approved-seller offer flow instead of public
+  phone scraping.
+
+Frontend routes:
+
+- `/requests` is the public marketplace board for open part requests.
+- `/requests/{id}` is a safe, read-only public detail page.
+- `/requests/create` remains the public guest/authenticated create form.
+- `/account/requests` and `/account/requests/{id}` remain authenticated owner
+  lifecycle and offer comparison surfaces.
+- Seller CTAs route guests to login, non-sellers to the seller application or
+  status page, and approved sellers to `/seller/requests/{id}`.
+
+Known not implemented in Stage 19S:
+
+- guest tracking link/token
+- individual user responses to requests
+- public offer list for guests
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- full UI translation
+- deployment
+
+## Stage 19T Multilingual Catalog Foundation
+
+Catalog APIs:
+
+- `GET /api/catalog/part-categories` and category subcategory endpoints return
+  `nameTranslations` dictionaries keyed by language code when seed/admin
+  translations exist.
+- Frontend catalog labels should use selected `az`, `ru`, or `en`, then fall
+  back to `az`, then `name`.
+
+Search:
+
+- Public listing search now sends the main `query` as `partAliasKeyword` too.
+- Listing and public request search match category/subcategory names,
+  AZ/RU/EN entity translations, aliases, OEM/alternative codes, vehicle fields,
+  and normal title/description/part-name fields.
+- Seed aliases include common AZ/RU/EN/transliteration terms such as
+  `nakladka`, `far`, `amartizator`, `amortizator`, `rulevoy reyka`,
+  `rulevaya reyka`, `ABS blok`, and `turbo`.
+
+Frontend language preference:
+
+- Supported UI languages are `az`, `ru`, and `en`; default is `az`.
+- `?lang=az|ru|en` can set the UI language.
+- The selected language is stored only in `localStorage` under
+  `autoparts.ui.language`. It is not an auth token and must not be used for
+  authentication or authorization.
+
+Out of scope for Stage 19T:
+
+- full admin translation workflow
+- localized SEO routes
+- external translation/OEM/VIN APIs
+- payment, order, delivery, deployment
+
+## Stage 19U Marketplace Polish Notes
+
+Frontend UX expectations:
+
+- Public homepage is structured as a marketplace entry point with hero search,
+  quick searches, latest/featured listings, latest requests, seller highlights,
+  trust cards, and CTA strips.
+- Listing, request, and seller cards are shared public components and should
+  remain safe for mobile grids and list layouts.
+- `/listings` and `/requests` filters remain URL-param based, with mobile
+  collapsible panels and active filter chips.
+- Category/subcategory labels still use the Stage 19T language preference and
+  `nameTranslations` fallback rules.
+- Public request cards/details continue to expose only safe public request data;
+  guest contact is shown only as an already-masked preview when the backend
+  provides it.
+
+Known not implemented in Stage 19U:
+
+- full app translation
+- seller store profile edit
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- deployment

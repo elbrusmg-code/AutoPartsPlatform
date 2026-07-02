@@ -42,7 +42,7 @@ export default function SellerDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-lg border border-blue-100 bg-[linear-gradient(135deg,#ffffff_0%,#eff6ff_100%)] p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase text-blue-700">
@@ -57,7 +57,7 @@ export default function SellerDashboardPage() {
               bilərsiniz.
             </p>
           </div>
-          <Button asChild className="h-11 bg-red-600 text-white hover:bg-red-700">
+          <Button asChild className="h-11 bg-blue-600 text-white hover:bg-blue-700">
             <Link href="/seller/listings/create">
               <PlusCircle className="size-4" />
               Yeni elan

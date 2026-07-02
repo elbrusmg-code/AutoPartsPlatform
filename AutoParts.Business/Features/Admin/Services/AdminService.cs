@@ -915,6 +915,22 @@ public class AdminService : IAdminService
             seller.RejectedByUserId = null;
             seller.RejectionReason = null;
             seller.IsActive = true;
+
+            if (seller.OwnerUserId.HasValue)
+            {
+                var owner = await _unitOfWork.Repository<AppUser>()
+                    .FirstOrDefaultAsync(
+                        user => user.Id == seller.OwnerUserId.Value && !user.IsDeleted,
+                        cancellationToken);
+
+                if (owner is not null && owner.Role == UserRoleType.User)
+                {
+                    owner.Role = UserRoleType.Seller;
+                    owner.UpdatedAt = now;
+                    owner.UpdatedByUserId = request.AdminUserId;
+                    _unitOfWork.Repository<AppUser>().Update(owner);
+                }
+            }
         }
 
         if (newStatus == ModerationStatus.Rejected)

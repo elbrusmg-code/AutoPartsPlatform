@@ -88,7 +88,7 @@ function toBackendSearchParams(params: PublicListingSearchParams) {
     oemNumber: params.oemNumber,
     partNumber: params.partNumber,
     alternativePartNumber: params.alternativePartNumber,
-    partAliasKeyword: params.partAliasKeyword,
+    partAliasKeyword: params.partAliasKeyword || params.query || undefined,
     compatibilityKeyword: params.compatibilityKeyword,
     sortBy: params.sortBy || "Newest",
     page: params.page ?? 1,

@@ -50,6 +50,93 @@ public static class PartRequestMappingExtensions
         };
     }
 
+    public static PublicPartRequestCardDto ToPublicCardDto(this PartRequest request)
+    {
+        return new PublicPartRequestCardDto
+        {
+            Id = request.Id,
+            Title = request.PartName,
+            PartName = request.PartName,
+            Description = request.Description,
+            Status = request.Status.ToString(),
+            CityId = request.CityId,
+            CityName = request.City?.Name,
+            BrandId = request.BrandId,
+            BrandName = request.Brand?.Name,
+            CarModelId = request.CarModelId,
+            CarModelName = request.CarModel?.Name,
+            CarGenerationId = request.CarGenerationId,
+            CarGenerationName = request.CarGeneration?.Name,
+            PartCategoryId = request.PartCategoryId,
+            PartCategoryName = request.PartCategory?.Name,
+            CategoryName = request.PartCategory?.Name,
+            PartSubCategoryId = request.PartSubCategoryId,
+            PartSubCategoryName = request.PartSubCategory?.Name,
+            SubCategoryName = request.PartSubCategory?.Name,
+            OemCode = request.OemCode,
+            AlternativeCode = request.AlternativeCode,
+            BudgetMax = request.MaxBudget,
+            MaxBudget = request.MaxBudget,
+            CurrencyId = request.CurrencyId,
+            CurrencyCode = request.Currency?.Code,
+            CurrencySymbol = request.Currency?.Symbol,
+            Images = request.Images
+                .OrderBy(image => image.DisplayOrder)
+                .Select(image => image.ToImageDto())
+                .ToList(),
+            OffersCount = request.Offers.Count,
+            OfferCount = request.Offers.Count,
+            CreatedAt = request.CreatedAt,
+            IsGuestRequest = request.IsGuestRequest
+        };
+    }
+
+    public static PublicPartRequestDetailDto ToPublicDetailDto(this PartRequest request)
+    {
+        var card = request.ToPublicCardDto();
+
+        return new PublicPartRequestDetailDto
+        {
+            Id = card.Id,
+            Title = card.Title,
+            PartName = card.PartName,
+            Description = card.Description,
+            Status = card.Status,
+            CityId = card.CityId,
+            CityName = card.CityName,
+            BrandId = card.BrandId,
+            BrandName = card.BrandName,
+            CarModelId = card.CarModelId,
+            CarModelName = card.CarModelName,
+            CarGenerationId = card.CarGenerationId,
+            CarGenerationName = card.CarGenerationName,
+            PartCategoryId = card.PartCategoryId,
+            PartCategoryName = card.PartCategoryName,
+            CategoryName = card.CategoryName,
+            PartSubCategoryId = card.PartSubCategoryId,
+            PartSubCategoryName = card.PartSubCategoryName,
+            SubCategoryName = card.SubCategoryName,
+            OemCode = card.OemCode,
+            AlternativeCode = card.AlternativeCode,
+            BudgetMin = card.BudgetMin,
+            BudgetMax = card.BudgetMax,
+            MaxBudget = card.MaxBudget,
+            CurrencyId = card.CurrencyId,
+            CurrencyCode = card.CurrencyCode,
+            CurrencySymbol = card.CurrencySymbol,
+            Images = card.Images,
+            OffersCount = card.OffersCount,
+            OfferCount = card.OfferCount,
+            CreatedAt = card.CreatedAt,
+            IsGuestRequest = card.IsGuestRequest,
+            BodyCodeId = request.BodyCodeId,
+            BodyCode = request.BodyCode?.Code,
+            EngineCodeId = request.EngineCodeId,
+            EngineCode = request.EngineCode?.Code,
+            ContactPreview = CreateContactPreview(request)
+        };
+    }
+
     public static PartRequestDetailDto ToDetailDto(this PartRequest request)
     {
         return new PartRequestDetailDto
@@ -102,7 +189,7 @@ public static class PartRequestMappingExtensions
     {
         return new PartRequest
         {
-            UserId = request.UserId,
+            UserId = request.UserId > 0 ? request.UserId : null,
             ContactName = request.ContactName?.Trim() ?? string.Empty,
             PhoneNumber = request.PhoneNumber?.Trim() ?? string.Empty,
             WhatsAppNumber = request.WhatsAppNumber?.Trim(),
@@ -122,7 +209,7 @@ public static class PartRequestMappingExtensions
             PartName = request.PartName.Trim(),
             Description = request.Description?.Trim(),
             Status = PartRequestStatus.Open,
-            IsGuestRequest = false
+            IsGuestRequest = request.UserId <= 0
         };
     }
 
@@ -268,6 +355,43 @@ public static class PartRequestMappingExtensions
     private static string? NormalizeOptional(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private static string? CreateContactPreview(PartRequest request)
+    {
+        if (!request.IsGuestRequest)
+            return null;
+
+        var contact = request.AllowWhatsAppContact && !string.IsNullOrWhiteSpace(request.WhatsAppNumber)
+            ? request.WhatsAppNumber
+            : request.AllowPhoneContact && !string.IsNullOrWhiteSpace(request.PhoneNumber)
+                ? request.PhoneNumber
+                : null;
+
+        return MaskPhone(contact);
+    }
+
+    private static string? MaskPhone(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+
+        if (digits.Length < 4)
+            return "***";
+
+        var suffix = digits[^2..];
+        var prefix = trimmed.StartsWith("+", StringComparison.Ordinal) && digits.Length >= 3
+            ? $"+{digits[..Math.Min(3, digits.Length - 2)]}"
+            : digits.Length >= 5
+                ? digits[..Math.Min(3, digits.Length - 2)]
+                : string.Empty;
+
+        return string.IsNullOrWhiteSpace(prefix)
+            ? $"*** ** {suffix}"
+            : $"{prefix} ** *** ** {suffix}";
     }
 
     public static PartRequestImage ToImageEntity(

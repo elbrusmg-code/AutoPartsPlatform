@@ -37,7 +37,7 @@ export default function AccountOverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-lg border border-blue-100 bg-[linear-gradient(135deg,#ffffff_0%,#eff6ff_100%)] p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase text-blue-700">Hesabım</p>
@@ -58,7 +58,7 @@ export default function AccountOverviewPage() {
                 </Link>
               </Button>
             ) : null}
-            <Button asChild className="h-11 bg-red-600 text-white hover:bg-red-700">
+            <Button asChild className="h-11 bg-blue-600 text-white hover:bg-blue-700">
               <Link href="/account/listings/create">
                 <PlusCircle className="size-4" />
                 Elan yerləşdir
@@ -89,8 +89,12 @@ export default function AccountOverviewPage() {
           icon={Heart}
         />
         <ActionCard
-          title="Mağaza aç"
-          description="Professional satıcı profili üçün ayrıca müraciət edin."
+          title={sellerStatus === "approved" ? "Mağaza panelinə keç" : "Mağaza aç"}
+          description={
+            sellerStatus === "approved"
+              ? "Mağazanızı idarə edin, elanları və sorğuları izləyin."
+              : "Professional satıcı profili üçün ayrıca müraciət edin."
+          }
           href={getSellerApplicationHref(sellerStatus)}
           icon={Store}
         />
@@ -302,10 +306,13 @@ function SellerSummary({
             <Store className="size-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="font-bold text-slate-950">Mağaza müraciəti</h2>
+            <h2 className="font-bold text-slate-950">
+              {status === "approved" ? "Mağaza panelinə keç" : "Mağaza müraciəti"}
+            </h2>
             <p className="mt-1 text-sm leading-6 text-slate-600">
-              Mağaza müraciəti yalnız professional satıcı profili üçündür. Adi
-              elan yerləşdirmək üçün “Elan yerləşdir” düyməsindən istifadə edin.
+              {status === "approved"
+                ? "Mağazanızı idarə edin, elanları və sorğuları izləyin."
+                : "Mağaza müraciəti yalnız professional satıcı profili üçündür. Adi elan yerləşdirmək üçün “Elan yerləşdir” düyməsindən istifadə edin."}
             </p>
           </div>
         </div>
@@ -316,7 +323,7 @@ function SellerSummary({
             <Badge className={badge.className}>{badge.label}</Badge>
           )}
           <Button asChild variant="outline" className="h-10">
-            <Link href={href}>{status === "approved" ? "Satıcı paneli" : "Statusa bax"}</Link>
+            <Link href={href}>{status === "approved" ? "Mağaza paneli" : "Statusa bax"}</Link>
           </Button>
         </div>
       </CardContent>
