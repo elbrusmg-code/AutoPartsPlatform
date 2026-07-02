@@ -76,6 +76,8 @@ const partRequestSchema = z.object({
   carGenerationId: z.string().optional(),
   bodyCodeId: z.string().optional(),
   engineCodeId: z.string().optional(),
+  oemCode: z.string().trim().optional(),
+  alternativeCode: z.string().trim().optional(),
   cityId: z
     .string()
     .min(1, "Şəhər seçilməlidir.")
@@ -135,6 +137,8 @@ export default function AccountRequestCreatePage() {
       carGenerationId: noneValue,
       bodyCodeId: noneValue,
       engineCodeId: noneValue,
+      oemCode: "",
+      alternativeCode: "",
       cityId: "",
       maxBudget: "",
       currencyId: "",
@@ -454,6 +458,18 @@ export default function AccountRequestCreatePage() {
                 ]}
                 disabled={!modelId || engineCodesQuery.isLoading}
               />
+              <TextField
+                control={form.control}
+                name="oemCode"
+                label="OEM nömrəsi"
+                placeholder="8K0941003"
+              />
+              <TextField
+                control={form.control}
+                name="alternativeCode"
+                label="Alternativ hissə kodu"
+                placeholder="1K0..."
+              />
             </div>
           </FormSection>
 
@@ -768,6 +784,8 @@ function toPayload(
     carGenerationId: toOptionalNumber(values.carGenerationId),
     bodyCodeId: toOptionalNumber(values.bodyCodeId),
     engineCodeId: toOptionalNumber(values.engineCodeId),
+    oemCode: values.oemCode,
+    alternativeCode: values.alternativeCode,
     cityId: Number(values.cityId),
     maxBudget: toOptionalDecimal(values.maxBudget),
     currencyId: toOptionalNumber(values.currencyId),

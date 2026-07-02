@@ -708,23 +708,59 @@ public class AdminService : IAdminService
         var listings = await _unitOfWork.Repository<Listing>()
             .Query()
             .AsNoTracking()
-            .Where(listing => listing.Status == ListingStatus.PendingApproval)
+            .Include(listing => listing.Contact)
+            .Include(listing => listing.Images)
+            .Include(listing => listing.Currency)
+            .Include(listing => listing.City)
+            .Include(listing => listing.Brand)
+            .Include(listing => listing.CarModel)
+            .Include(listing => listing.CarGeneration)
+            .Include(listing => listing.BodyCode)
+            .Include(listing => listing.EngineCode)
+            .Include(listing => listing.PartCategory)
+            .Include(listing => listing.PartSubCategory)
+            .Include(listing => listing.StatusHistories)
             .OrderByDescending(listing => listing.CreatedAt)
             .ThenByDescending(listing => listing.Id)
             .Take(take)
-            .Select(listing => new AdminModerationListItemDto
-            {
-                Id = listing.Id,
-                TargetType = nameof(Listing),
-                Title = listing.Title,
-                OwnerUserId = listing.OwnerUserId,
-                Status = listing.Status.ToString().ToLowerInvariant(),
-                CreatedAt = listing.CreatedAt
-            })
             .ToListAsync(cancellationToken);
 
+        var ownerIds = listings
+            .Select(listing => listing.OwnerUserId)
+            .Where(ownerUserId => ownerUserId.HasValue)
+            .Select(ownerUserId => ownerUserId!.Value)
+            .Distinct()
+            .ToList();
+
+        var sellerProfileIds = listings
+            .Select(listing => listing.SellerProfileId)
+            .Where(sellerProfileId => sellerProfileId.HasValue)
+            .Select(sellerProfileId => sellerProfileId!.Value)
+            .Distinct()
+            .ToList();
+
+        var owners = ownerIds.Count == 0
+            ? new Dictionary<int, AppUser>()
+            : await _unitOfWork.Repository<AppUser>()
+                .Query()
+                .AsNoTracking()
+                .Where(user => ownerIds.Contains(user.Id))
+                .ToDictionaryAsync(user => user.Id, cancellationToken);
+
+        var sellers = sellerProfileIds.Count == 0
+            ? new Dictionary<int, SellerProfile>()
+            : await _unitOfWork.Repository<SellerProfile>()
+                .Query()
+                .AsNoTracking()
+                .Where(seller => sellerProfileIds.Contains(seller.Id))
+                .ToDictionaryAsync(seller => seller.Id, cancellationToken);
+
+        var result = listings
+            .Select(listing => ToListingModerationItem(listing, owners, sellers))
+            .ToList();
+
         return ServiceResult<List<AdminModerationListItemDto>>.Success(
-            listings,
+            result,
             _localizer["Admin.ListingModerationLoaded"]);
     }
 
@@ -803,6 +839,8 @@ public class AdminService : IAdminService
                 Id = listing.Id,
                 TargetType = nameof(Listing),
                 OwnerUserId = listing.OwnerUserId,
+                SellerProfileId = listing.SellerProfileId,
+                RejectionReason = listing.Status == ListingStatus.Rejected ? listing.RejectionReason : null,
                 Status = listing.Status.ToString().ToLowerInvariant()
             },
             _localizer["Admin.ListingModerationUpdated"]);
@@ -943,6 +981,70 @@ public class AdminService : IAdminService
                 CreatedAt = DateTime.UtcNow
             },
             cancellationToken);
+    }
+
+    private static AdminModerationListItemDto ToListingModerationItem(
+        Listing listing,
+        IReadOnlyDictionary<int, AppUser> owners,
+        IReadOnlyDictionary<int, SellerProfile> sellers)
+    {
+        owners.TryGetValue(listing.OwnerUserId.GetValueOrDefault(), out var owner);
+        sellers.TryGetValue(listing.SellerProfileId.GetValueOrDefault(), out var seller);
+
+        var imageUrls = listing.Images
+            .OrderByDescending(image => image.IsMain)
+            .ThenBy(image => image.DisplayOrder)
+            .Select(image => image.Url)
+            .Where(url => !string.IsNullOrWhiteSpace(url))
+            .ToList();
+
+        return new AdminModerationListItemDto
+        {
+            Id = listing.Id,
+            TargetType = nameof(Listing),
+            Title = listing.Title,
+            PartName = listing.PartName,
+            Slug = listing.Slug,
+            OwnerName = owner?.FullName ?? owner?.Email,
+            OwnerUserId = listing.OwnerUserId,
+            SellerProfileId = listing.SellerProfileId,
+            SellerName = seller?.Name,
+            IsGuestListing = listing.IsGuestListing,
+            Price = listing.Price,
+            CurrencyCode = listing.Currency?.Code,
+            CityName = listing.City?.Name,
+            MainImageUrl = imageUrls.FirstOrDefault(),
+            Status = listing.Status.ToString().ToLowerInvariant(),
+            ModerationStatus = listing.Status.ToString().ToLowerInvariant(),
+            RejectionReason = listing.RejectionReason,
+            GuestContactName = listing.Contact?.ContactName,
+            GuestPhoneNumber = listing.Contact?.PhoneNumber,
+            GuestWhatsAppNumber = listing.Contact?.WhatsAppNumber,
+            GuestEmail = listing.Contact?.Email,
+            BrandName = listing.Brand?.Name,
+            CarModelName = listing.CarModel?.Name,
+            CarGenerationName = listing.CarGeneration?.Name,
+            BodyCode = listing.BodyCode?.Code,
+            EngineCode = listing.EngineCode?.Code,
+            YearFrom = listing.YearFrom,
+            YearTo = listing.YearTo,
+            PartCategoryName = listing.PartCategory?.Name,
+            PartSubCategoryName = listing.PartSubCategory?.Name,
+            OemCode = listing.OemCode,
+            AlternativeCode = listing.AlternativeCode,
+            ImageUrls = imageUrls,
+            StatusHistory = listing.StatusHistories
+                .OrderByDescending(history => history.ChangedAt)
+                .ThenByDescending(history => history.Id)
+                .Select(history => string.IsNullOrWhiteSpace(history.Reason)
+                    ? $"{history.ChangedAt:O}: {history.OldStatus} -> {history.NewStatus}"
+                    : $"{history.ChangedAt:O}: {history.OldStatus} -> {history.NewStatus} ({history.Reason})")
+                .ToList(),
+            CreatedAt = listing.CreatedAt,
+            UpdatedAt = listing.UpdatedAt,
+            ApprovedAt = listing.ApprovedAt,
+            RejectedAt = listing.RejectedAt
+        };
     }
 
     private async Task<List<AdminDashboardRecentActivityDto>> GetRecentDashboardActivitiesAsync(

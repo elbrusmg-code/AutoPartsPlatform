@@ -35,8 +35,8 @@ export default function AccountRequestsPage() {
               Sorğularım
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Axtardığınız hissələr üçün yaratdığınız sorğuları izləyin.
-              Təkliflərə baxış növbəti mərhələdə aktiv olacaq.
+              Axtardığınız hissələr üçün yaratdığınız sorğuları izləyin və gələn
+              təklifləri müqayisə edin.
             </p>
           </div>
           <Button asChild className="h-11 bg-blue-700 text-white hover:bg-blue-800">
@@ -111,18 +111,20 @@ function RequestCard({ request }: { request: CustomerPartRequest }) {
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-        <Button variant="outline" className="h-10" disabled title="Növbəti mərhələ">
-          <Eye className="size-4" />
-          Ətraflı bax
+        <Button asChild variant="outline" className="h-10">
+          <Link href={`/account/requests/${request.id}`}>
+            <Eye className="size-4" />
+            Ətraflı bax
+          </Link>
         </Button>
         <Button
-          variant="outline"
-          className="h-10"
-          disabled
-          title="Təkliflərə baxış növbəti mərhələdə aktiv olacaq."
+          asChild
+          className="h-10 bg-blue-700 text-white hover:bg-blue-800"
         >
-          <HandCoins className="size-4" />
-          Təkliflər
+          <Link href={`/account/requests/${request.id}`}>
+            <HandCoins className="size-4" />
+            Təkliflərə bax ({offerCount})
+          </Link>
         </Button>
       </div>
     </article>

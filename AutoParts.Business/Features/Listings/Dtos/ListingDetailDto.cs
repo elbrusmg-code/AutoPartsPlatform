@@ -28,6 +28,9 @@ public class ListingDetailDto
     public int? EngineCodeId { get; set; }
     public string? EngineCode { get; set; }
 
+    public int? YearFrom { get; set; }
+    public int? YearTo { get; set; }
+
     public int? PartCategoryId { get; set; }
     public string? PartCategoryName { get; set; }
 
@@ -40,6 +43,18 @@ public class ListingDetailDto
     public bool IsVip { get; set; }
     public bool IsFeatured { get; set; }
     public string? Status { get; set; }
+    public string? StatusLabel { get; set; }
+    public string? RejectionReason { get; set; }
+    public DateTime? LastModeratedAt { get; set; }
+    public bool IsPublic { get; set; }
+    public bool CanEdit { get; set; }
+    public bool CanResubmit { get; set; }
+
+    public string? OemCode { get; set; }
+    public string? AlternativeCode { get; set; }
+    public List<string> OemNumbers { get; set; } = new();
+    public List<string> AlternativePartNumbers { get; set; } = new();
+    public List<ListingCompatibilityDto> Compatibilities { get; set; } = new();
 
     public int ViewCount { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -47,4 +62,5 @@ public class ListingDetailDto
     public ListingSellerSummaryDto? Seller { get; set; }
     public ListingContactDto? Contact { get; set; }
     public List<ListingImageDto> Images { get; set; } = new();
+    public List<ListingStatusHistoryDto> StatusHistory { get; set; } = new();
 }

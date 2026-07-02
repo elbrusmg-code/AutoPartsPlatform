@@ -654,6 +654,12 @@
   <data name="Seo.PageCodeRequired" xml:space="preserve">
     <value>SÉ™hifÉ™ kodu mÃ¼tlÉ™qdir.</value>
   </data>
+  <data name="SellerOffers.Accepted" xml:space="preserve">
+    <value>Offer was accepted successfully.</value>
+  </data>
+  <data name="SellerOffers.Rejected" xml:space="preserve">
+    <value>Offer was rejected successfully.</value>
+  </data>
   <data name="Listings.UserListingsLoaded" xml:space="preserve">
     <value>Ä°stifadÉ™Ã§i elanlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
   </data>

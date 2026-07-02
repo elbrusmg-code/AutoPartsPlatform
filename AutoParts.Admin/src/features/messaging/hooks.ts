@@ -1,0 +1,167 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import type { HubConnection } from "@microsoft/signalr"
+
+import {
+  getConversationDetail,
+  getConversationMessages,
+  getConversations,
+  getUnreadCount,
+  markConversationRead,
+  sendMessage,
+  startListingConversation,
+  uploadMessageAttachments,
+} from "./api"
+import {
+  createMessagingConnection,
+  joinConversation,
+  leaveConversation,
+  registerMessagingHandlers,
+  type MessagingRealtimeHandlers,
+} from "./realtime"
+import type {
+  SendMessagePayload,
+  StartListingConversationPayload,
+} from "./types"
+
+export const messagingKeys = {
+  all: ["messaging"] as const,
+  conversations: (take = 50) => ["messaging", "conversations", take] as const,
+  detail: (id?: number) => ["messaging", "detail", id] as const,
+  messages: (id?: number) => ["messaging", "messages", id] as const,
+  unread: ["messaging", "unread-count"] as const,
+}
+
+export function useConversations(take = 50, enabled = true) {
+  return useQuery({
+    queryKey: messagingKeys.conversations(take),
+    queryFn: () => getConversations({ take }),
+    enabled,
+    staleTime: 15_000,
+  })
+}
+
+export function useConversationDetail(id?: number, enabled = true) {
+  return useQuery({
+    queryKey: messagingKeys.detail(id),
+    queryFn: () => getConversationDetail(id as number),
+    enabled: enabled && typeof id === "number" && id > 0,
+    retry: false,
+  })
+}
+
+export function useConversationMessages(id?: number, enabled = true) {
+  return useQuery({
+    queryKey: messagingKeys.messages(id),
+    queryFn: () => getConversationMessages(id as number),
+    enabled: enabled && typeof id === "number" && id > 0,
+    retry: false,
+  })
+}
+
+export function useSendMessage(conversationId?: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: SendMessagePayload) =>
+      sendMessage(conversationId as number, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: messagingKeys.messages(conversationId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: messagingKeys.detail(conversationId),
+      })
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.all })
+    },
+  })
+}
+
+export function useMarkConversationRead(conversationId?: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => markConversationRead(conversationId as number),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: messagingKeys.detail(conversationId),
+      })
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.unread })
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.all })
+    },
+  })
+}
+
+export function useUnreadCount(enabled = true) {
+  return useQuery({
+    queryKey: messagingKeys.unread,
+    queryFn: getUnreadCount,
+    enabled,
+    staleTime: 15_000,
+  })
+}
+
+export function useStartListingConversation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: StartListingConversationPayload) =>
+      startListingConversation(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.all })
+    },
+  })
+}
+
+export function useUploadMessageAttachments() {
+  return useMutation({
+    mutationFn: (files: File[]) => uploadMessageAttachments(files),
+  })
+}
+
+export function useMessagingRealtime(
+  enabled: boolean,
+  handlers: MessagingRealtimeHandlers,
+  conversationId?: number
+) {
+  const [isConnected, setIsConnected] = useState(false)
+  const [isLimited, setIsLimited] = useState(false)
+  const connectionRef = useRef<HubConnection | null>(null)
+
+  useEffect(() => {
+    if (!enabled) {
+      return
+    }
+
+    const connection = createMessagingConnection()
+    connectionRef.current = connection
+    registerMessagingHandlers(connection, handlers)
+
+    connection
+      .start()
+      .then(async () => {
+        setIsConnected(true)
+        setIsLimited(false)
+        await joinConversation(connection, conversationId)
+      })
+      .catch(() => {
+        setIsConnected(false)
+        setIsLimited(true)
+      })
+
+    return () => {
+      void leaveConversation(connection, conversationId).finally(() => {
+        void connection.stop()
+      })
+      connectionRef.current = null
+      setIsConnected(false)
+    }
+  }, [conversationId, enabled, handlers])
+
+  return {
+    isConnected,
+    isLimited,
+  }
+}

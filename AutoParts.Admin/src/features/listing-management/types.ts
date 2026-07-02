@@ -38,6 +38,10 @@ export type MyListingDetail = {
   bodyCode?: string | null
   engineCodeId?: number | null
   engineCode?: string | null
+  yearFrom?: number | null
+  yearTo?: number | null
+  oemCode?: string | null
+  alternativeCode?: string | null
   partCategoryId?: number | null
   partCategoryName?: string | null
   partSubCategoryId?: number | null
@@ -45,8 +49,26 @@ export type MyListingDetail = {
   cityId?: number | null
   cityName?: string | null
   status?: string | null
+  statusLabel?: string | null
+  rejectionReason?: string | null
+  lastModeratedAt?: string | null
+  isPublic?: boolean | null
+  canEdit?: boolean | null
+  canResubmit?: boolean | null
   contact?: ListingContact | null
   images?: ListingImage[] | null
+  statusHistory?: ListingStatusHistoryItem[] | null
+}
+
+export type ListingStatusHistoryItem = {
+  id?: number
+  listingId?: number
+  oldStatus?: string | null
+  newStatus?: string | null
+  reason?: string | null
+  note?: string | null
+  changedByUserId?: number | null
+  changedAt?: string | null
 }
 
 export type ListingMutationPayload = {
@@ -64,6 +86,10 @@ export type ListingMutationPayload = {
   carGenerationId?: number
   bodyCodeId?: number
   engineCodeId?: number
+  yearFrom?: number
+  yearTo?: number
+  oemCode?: string
+  alternativeCode?: string
   contactName?: string
   contactPhone: string
   contactWhatsApp?: string
@@ -75,6 +101,12 @@ export type ListingMutationPayload = {
 export type ListingMutationResult = {
   id?: number
   slug?: string | null
+}
+
+export type ListingStatusChangeResult = {
+  listingId?: number
+  status?: string | null
+  changedAt?: string | null
 }
 
 export type ListingImageUploadResult = {

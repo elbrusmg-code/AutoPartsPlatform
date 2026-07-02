@@ -654,6 +654,12 @@
   <data name="Seo.PageCodeRequired" xml:space="preserve">
     <value>ÐšÐ¾Ð´ ÑÑ‚Ñ€Ð°Ð½Ð¸Ñ†Ñ‹ Ð¾Ð±ÑÐ·Ð°Ñ‚ÐµÐ»ÐµÐ½.</value>
   </data>
+  <data name="SellerOffers.Accepted" xml:space="preserve">
+    <value>Offer was accepted successfully.</value>
+  </data>
+  <data name="SellerOffers.Rejected" xml:space="preserve">
+    <value>Offer was rejected successfully.</value>
+  </data>
   <data name="Listings.UserListingsLoaded" xml:space="preserve">
     <value>ÐžÐ±ÑŠÑÐ²Ð»ÐµÐ½Ð¸Ñ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
   </data>

@@ -158,7 +158,7 @@ public class SellerOffersController : ControllerBase
                     Message = "Ehtiyat hissəsi sorğunuz üçün yeni təklif aldınız.",
                     TargetType = "part_request",
                     TargetId = offer.PartRequestId,
-                    Url = $"/part-requests/{offer.PartRequestId}"
+                    Url = $"/account/requests/{offer.PartRequestId}"
                 },
                 cancellationToken);
 

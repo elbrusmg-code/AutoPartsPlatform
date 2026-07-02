@@ -4,17 +4,40 @@ export type AdminListingModerationItem = {
   title?: string | null
   partName?: string | null
   slug?: string | null
+  ownerUserId?: number | null
+  sellerProfileId?: number | null
+  sellerName?: string | null
+  ownerName?: string | null
+  isGuestListing?: boolean | null
   price?: number | null
   currencyCode?: string | null
   status?: string | null
   moderationStatus?: string | null
-  sellerName?: string | null
-  ownerName?: string | null
-  ownerUserId?: number | null
+  rejectionReason?: string | null
   cityName?: string | null
   mainImageUrl?: string | null
   imageUrl?: string | null
+  guestContactName?: string | null
+  guestPhoneNumber?: string | null
+  guestWhatsAppNumber?: string | null
+  guestEmail?: string | null
+  brandName?: string | null
+  carModelName?: string | null
+  carGenerationName?: string | null
+  bodyCode?: string | null
+  engineCode?: string | null
+  yearFrom?: number | null
+  yearTo?: number | null
+  partCategoryName?: string | null
+  partSubCategoryName?: string | null
+  oemCode?: string | null
+  alternativeCode?: string | null
+  imageUrls?: string[] | null
+  statusHistory?: string[] | null
   createdAt?: string | null
+  updatedAt?: string | null
+  approvedAt?: string | null
+  rejectedAt?: string | null
 }
 
 export type AdminListingModerationResult = {
@@ -23,6 +46,8 @@ export type AdminListingModerationResult = {
   ownerUserId?: number | null
   status?: string | null
   moderationStatus?: string | null
+  sellerProfileId?: number | null
+  rejectionReason?: string | null
 }
 
 export type GetAdminListingsModerationParams = {

@@ -34,7 +34,7 @@ export function SearchBar() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="h-12 border-0 bg-transparent pl-11 text-base shadow-none focus-visible:ring-0"
-          placeholder="Məsələn: BMW F30 fara, Prius batareya, W211 radiator"
+          placeholder="OEM, hissə kodu, model və ya açar söz yazın"
         />
       </div>
       <Button className="h-12 rounded-xl bg-blue-700 px-7 text-white hover:bg-blue-800">

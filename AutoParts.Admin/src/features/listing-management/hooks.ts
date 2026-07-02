@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import {
   createMyListing,
   getMyListingDetail,
+  resubmitMyListing,
   updateMyListing,
   uploadListingImage,
   uploadListingImages,
@@ -41,6 +42,12 @@ export function useUpdateMyListing() {
       id: number
       payload: ListingMutationPayload
     }) => updateMyListing(id, payload),
+  })
+}
+
+export function useResubmitMyListing() {
+  return useMutation({
+    mutationFn: (id: number) => resubmitMyListing(id),
   })
 }
 

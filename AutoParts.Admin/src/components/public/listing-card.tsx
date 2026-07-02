@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CalendarDays, MapPin, Store } from "lucide-react"
+import { CalendarDays, MapPin, Settings, Store } from "lucide-react"
 
 import { FavoriteButton } from "@/components/public/favorite-button"
 import { Badge } from "@/components/ui/badge"
@@ -20,6 +20,12 @@ export function ListingCard({
   const title = listing.title || listing.partName || publicText.listings.noName
   const href = `/listings/${listing.slug || listing.id}`
   const sellerName = listing.sellerName || listing.seller?.sellerName
+  const fitment = formatFitment(listing)
+  const primaryPartNumber =
+    listing.oemNumbers?.[0] ||
+    listing.oemCode ||
+    listing.alternativePartNumbers?.[0] ||
+    listing.alternativeCode
 
   return (
     <Card className="group rounded-lg border-slate-200 bg-white py-0 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
@@ -54,6 +60,17 @@ export function ListingCard({
           </p>
         </div>
         <div className="grid gap-1.5 text-sm text-slate-500">
+          {primaryPartNumber ? (
+            <span className="inline-flex w-fit items-center rounded-md border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
+              OEM {primaryPartNumber}
+            </span>
+          ) : null}
+          {fitment ? (
+            <span className="flex items-center gap-2">
+              <Settings className="size-4 text-slate-400" />
+              <span className="truncate">{fitment}</span>
+            </span>
+          ) : null}
           <span className="flex items-center gap-2">
             <MapPin className="size-4 text-slate-400" />
             {listing.cityName || "-"}
@@ -110,4 +127,25 @@ function resolveImageUrl(value?: string | null) {
 
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
+}
+
+function formatFitment(listing: PublicListingCard) {
+  return [
+    listing.brandName,
+    listing.carModelName,
+    listing.carGenerationName,
+    listing.bodyCode,
+    listing.engineCode,
+    formatYearRange(listing.yearFrom, listing.yearTo),
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
+
+function formatYearRange(yearFrom?: number | null, yearTo?: number | null) {
+  if (yearFrom && yearTo) {
+    return `${yearFrom}-${yearTo}`
+  }
+
+  return yearFrom || yearTo ? String(yearFrom ?? yearTo) : null
 }

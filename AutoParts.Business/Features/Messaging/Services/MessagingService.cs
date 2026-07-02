@@ -119,8 +119,15 @@ public class MessagingService : IMessagingService
         if (listing is null)
             return ServiceResult<ConversationDetailDto>.Failure(_localizer["Messaging.ListingNotFound"]);
 
-        if (listing.OwnerUserId.HasValue && listing.OwnerUserId.Value != request.SellerUserId)
+        var sellerUserId = await ResolveSellerUserIdAsync(
+            listing,
+            request.SellerUserId,
+            cancellationToken);
+
+        if (!sellerUserId.HasValue || sellerUserId.Value == request.BuyerUserId)
             return ServiceResult<ConversationDetailDto>.Failure(_localizer["Messaging.InvalidParticipant"]);
+
+        request.SellerUserId = sellerUserId.Value;
 
         var sellerProfileId = await ResolveSellerProfileIdAsync(
             listing,
@@ -491,13 +498,47 @@ public class MessagingService : IMessagingService
         if (request.ListingId <= 0)
             errors.Add(_localizer["Messaging.ListingNotFound"]);
 
-        if (request.BuyerUserId <= 0 || request.SellerUserId <= 0 || request.BuyerUserId == request.SellerUserId)
+        if (request.BuyerUserId <= 0)
             errors.Add(_localizer["Messaging.InvalidParticipant"]);
 
         if (!HasMessageContent(request.InitialMessage, request.Attachments))
             errors.Add(_localizer["Messaging.MessageRequired"]);
 
         return errors;
+    }
+
+    private async Task<int?> ResolveSellerUserIdAsync(
+        Listing listing,
+        int requestedSellerUserId,
+        CancellationToken cancellationToken)
+    {
+        if (requestedSellerUserId > 0)
+        {
+            if (listing.OwnerUserId.HasValue && listing.OwnerUserId.Value == requestedSellerUserId)
+                return requestedSellerUserId;
+
+            if (listing.SellerProfileId.HasValue)
+            {
+                var seller = await _sellerRepository.GetQueryable()
+                    .FirstOrDefaultAsync(item => item.Id == listing.SellerProfileId.Value, cancellationToken);
+
+                if (seller?.OwnerUserId == requestedSellerUserId)
+                    return requestedSellerUserId;
+            }
+
+            return null;
+        }
+
+        if (listing.OwnerUserId.HasValue)
+            return listing.OwnerUserId.Value;
+
+        if (!listing.SellerProfileId.HasValue)
+            return null;
+
+        var profile = await _sellerRepository.GetQueryable()
+            .FirstOrDefaultAsync(item => item.Id == listing.SellerProfileId.Value, cancellationToken);
+
+        return profile?.OwnerUserId;
     }
 
     private List<string> ValidateSendRequest(SendMessageRequest? request)

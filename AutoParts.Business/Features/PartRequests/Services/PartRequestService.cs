@@ -76,6 +76,127 @@ public class PartRequestService : IPartRequestService
             _localizer["PartRequests.DetailLoaded"]);
     }
 
+    public async Task<ServiceResult<PartRequestDetailDto>> GetOwnedDetailAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId <= 0)
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        var request = await _partRequestRepository.GetDetailByIdAsync(id, cancellationToken);
+
+        // Return the same "not found" result for missing and non-owned requests
+        // so ownership is enforced without leaking whether the request exists.
+        if (request is null || !IsRequestOwner(request, userId))
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        return ServiceResult<PartRequestDetailDto>.Success(
+            request.ToDetailDto(),
+            _localizer["PartRequests.DetailLoaded"]);
+    }
+
+    public async Task<ServiceResult<PartRequestDetailDto>> AcceptOfferAsync(
+        int partRequestId,
+        int offerId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (partRequestId <= 0 || offerId <= 0 || userId <= 0)
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        var request = await LoadTrackedPartRequestDetailAsync(partRequestId, cancellationToken);
+        if (request is null || !IsRequestOwner(request, userId))
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        if (!CanReceiveSellerOffers(request))
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+
+        var offer = request.Offers.FirstOrDefault(item => item.Id == offerId);
+        if (offer is null)
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["SellerOffers.NotFound"]);
+
+        if (offer.Status != SellerOfferStatus.Pending ||
+            request.Offers.Any(item => item.Id != offer.Id && item.Status == SellerOfferStatus.Accepted))
+        {
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+        }
+
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var oldStatus = request.Status;
+            offer.Status = SellerOfferStatus.Accepted;
+
+            foreach (var otherOffer in request.Offers.Where(item =>
+                item.Id != offer.Id && item.Status == SellerOfferStatus.Pending))
+            {
+                otherOffer.Status = SellerOfferStatus.Rejected;
+            }
+
+            request.Status = PartRequestStatus.Closed;
+
+            await _unitOfWork.Repository<PartRequestStatusHistory>().AddAsync(
+                CreateStatusHistory(
+                    request.Id,
+                    oldStatus,
+                    PartRequestStatus.Closed,
+                    userId,
+                    "Offer accepted."),
+                cancellationToken);
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            return ServiceResult<PartRequestDetailDto>.Success(
+                request.ToDetailDto(),
+                _localizer["SellerOffers.Accepted"]);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["Common.UnexpectedError"]);
+        }
+    }
+
+    public async Task<ServiceResult<PartRequestDetailDto>> RejectOfferAsync(
+        int partRequestId,
+        int offerId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (partRequestId <= 0 || offerId <= 0 || userId <= 0)
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        var request = await LoadTrackedPartRequestDetailAsync(partRequestId, cancellationToken);
+        if (request is null || !IsRequestOwner(request, userId))
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.NotFound"]);
+
+        if (!CanReceiveSellerOffers(request))
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+
+        var offer = request.Offers.FirstOrDefault(item => item.Id == offerId);
+        if (offer is null)
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["SellerOffers.NotFound"]);
+
+        if (offer.Status != SellerOfferStatus.Pending)
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+
+        try
+        {
+            offer.Status = SellerOfferStatus.Rejected;
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult<PartRequestDetailDto>.Success(
+                request.ToDetailDto(),
+                _localizer["SellerOffers.Rejected"]);
+        }
+        catch
+        {
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["Common.UnexpectedError"]);
+        }
+    }
+
     public async Task<ServiceResult<PartRequestMutationResultDto>> CreateAsync(
         CreatePartRequestRequest request,
         CancellationToken cancellationToken = default)
@@ -456,6 +577,36 @@ public class PartRequestService : IPartRequestService
         return await _unitOfWork.Repository<PartRequest>()
             .Query()
             .Include(request => request.Images)
+            .FirstOrDefaultAsync(request => request.Id == id, cancellationToken);
+    }
+
+    private async Task<PartRequest?> LoadTrackedPartRequestDetailAsync(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        if (id <= 0)
+            return null;
+
+        return await _unitOfWork.Repository<PartRequest>()
+            .Query()
+            .Include(request => request.Images)
+            .Include(request => request.Offers)
+                .ThenInclude(offer => offer.Images)
+            .Include(request => request.Offers)
+                .ThenInclude(offer => offer.SellerProfile)
+                    .ThenInclude(seller => seller.City)
+            .Include(request => request.Offers)
+                .ThenInclude(offer => offer.Currency)
+            .Include(request => request.City)
+            .Include(request => request.Brand)
+            .Include(request => request.CarModel)
+            .Include(request => request.CarGeneration)
+            .Include(request => request.BodyCode)
+            .Include(request => request.EngineCode)
+            .Include(request => request.PartCategory)
+            .Include(request => request.PartSubCategory)
+            .Include(request => request.Currency)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(request => request.Id == id, cancellationToken);
     }
 

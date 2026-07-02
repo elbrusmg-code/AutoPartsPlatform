@@ -14,6 +14,9 @@ public class UpdatePartRequestRequest
     public int? BodyCodeId { get; set; }
     public int? EngineCodeId { get; set; }
 
+    public string? OemCode { get; set; }
+    public string? AlternativeCode { get; set; }
+
     public int? PartCategoryId { get; set; }
     public int? PartSubCategoryId { get; set; }
 

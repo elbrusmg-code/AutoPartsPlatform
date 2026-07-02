@@ -12,6 +12,12 @@ public interface IListingService
 
     Task<ServiceResult<List<ListingStatusHistoryDto>>> GetStatusHistoryAsync(
         int listingId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<ListingStatusChangeResultDto>> ResubmitAsync(
+        int listingId,
+        int userId,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<FavoriteStatusDto>> AddFavoriteAsync(

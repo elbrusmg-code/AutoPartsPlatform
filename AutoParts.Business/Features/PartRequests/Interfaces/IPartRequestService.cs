@@ -18,6 +18,23 @@ public interface IPartRequestService
         int id,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<PartRequestDetailDto>> GetOwnedDetailAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<PartRequestDetailDto>> AcceptOfferAsync(
+        int partRequestId,
+        int offerId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<PartRequestDetailDto>> RejectOfferAsync(
+        int partRequestId,
+        int offerId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<PartRequestMutationResultDto>> CreateAsync(
         CreatePartRequestRequest request,
         CancellationToken cancellationToken = default);

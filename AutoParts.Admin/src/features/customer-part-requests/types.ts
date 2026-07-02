@@ -22,6 +22,8 @@ export type CustomerPartRequest = {
   bodyCode?: string | null
   engineCodeId?: number | null
   engineCode?: string | null
+  oemCode?: string | null
+  alternativeCode?: string | null
   partCategoryId?: number | null
   partCategoryName?: string | null
   categoryName?: string | null
@@ -41,6 +43,45 @@ export type CustomerPartRequest = {
   updatedAt?: string | null
 }
 
+export type CustomerPartRequestOffer = {
+  id: number
+  partRequestId?: number | null
+  sellerProfileId?: number | null
+  sellerId?: number | null
+  sellerName?: string | null
+  storeName?: string | null
+  companyName?: string | null
+  sellerSlug?: string | null
+  sellerLogoUrl?: string | null
+  sellerCityName?: string | null
+  sellerIsVerified?: boolean | null
+  price?: number | null
+  currencyCode?: string | null
+  currencySymbol?: string | null
+  message?: string | null
+  note?: string | null
+  deliveryNote?: string | null
+  deliveryTime?: string | null
+  estimatedDays?: number | null
+  status?: string | null
+  images?: Array<{
+    id?: number
+    imageUrl?: string | null
+    url?: string | null
+    altText?: string | null
+  }> | null
+  createdAt?: string | null
+}
+
+export type CustomerPartRequestDetail = CustomerPartRequest & {
+  contactName?: string | null
+  phoneNumber?: string | null
+  whatsAppNumber?: string | null
+  email?: string | null
+  images?: CustomerPartRequestImage[] | null
+  offers?: CustomerPartRequestOffer[] | null
+}
+
 export type CreatePartRequestPayload = {
   title: string
   partName: string
@@ -50,6 +91,8 @@ export type CreatePartRequestPayload = {
   carGenerationId?: number
   bodyCodeId?: number
   engineCodeId?: number
+  oemCode?: string
+  alternativeCode?: string
   partCategoryId?: number
   partSubCategoryId?: number
   cityId: number

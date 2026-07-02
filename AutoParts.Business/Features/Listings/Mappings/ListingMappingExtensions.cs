@@ -56,6 +56,14 @@ public static class ListingMappingExtensions
             BrandName = listing.Brand?.Name,
             CarModelId = listing.CarModelId,
             CarModelName = listing.CarModel?.Name,
+            CarGenerationId = listing.CarGenerationId,
+            CarGenerationName = listing.CarGeneration?.Name,
+            BodyCodeId = listing.BodyCodeId,
+            BodyCode = listing.BodyCode?.Code,
+            EngineCodeId = listing.EngineCodeId,
+            EngineCode = listing.EngineCode?.Code,
+            YearFrom = listing.YearFrom,
+            YearTo = listing.YearTo,
             PartCategoryId = listing.PartCategoryId,
             PartCategoryName = listing.PartCategory?.Name,
             PartSubCategoryId = listing.PartSubCategoryId,
@@ -64,6 +72,17 @@ public static class ListingMappingExtensions
             CityName = listing.City?.Name,
             IsVip = listing.IsVip,
             IsFeatured = listing.IsFeatured,
+            Status = listing.Status.ToString(),
+            StatusLabel = GetStatusLabel(listing.Status),
+            RejectionReason = listing.Status == ListingStatus.Rejected ? listing.RejectionReason : null,
+            LastModeratedAt = GetLastModeratedAt(listing),
+            IsPublic = IsPublic(listing),
+            CanEdit = CanEdit(listing.Status),
+            CanResubmit = CanResubmit(listing.Status),
+            OemCode = listing.OemCode,
+            AlternativeCode = listing.AlternativeCode,
+            OemNumbers = SplitPartCodes(listing.OemCode),
+            AlternativePartNumbers = SplitPartCodes(listing.AlternativeCode),
             ViewCount = listing.ViewCount,
             CreatedAt = listing.CreatedAt,
             Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null
@@ -93,6 +112,8 @@ public static class ListingMappingExtensions
             BodyCode = listing.BodyCode?.Code,
             EngineCodeId = listing.EngineCodeId,
             EngineCode = listing.EngineCode?.Code,
+            YearFrom = listing.YearFrom,
+            YearTo = listing.YearTo,
             PartCategoryId = listing.PartCategoryId,
             PartCategoryName = listing.PartCategory?.Name,
             PartSubCategoryId = listing.PartSubCategoryId,
@@ -102,6 +123,17 @@ public static class ListingMappingExtensions
             IsVip = listing.IsVip,
             IsFeatured = listing.IsFeatured,
             Status = listing.Status.ToString(),
+            StatusLabel = GetStatusLabel(listing.Status),
+            RejectionReason = listing.Status == ListingStatus.Rejected ? listing.RejectionReason : null,
+            LastModeratedAt = GetLastModeratedAt(listing),
+            IsPublic = IsPublic(listing),
+            CanEdit = CanEdit(listing.Status),
+            CanResubmit = CanResubmit(listing.Status),
+            OemCode = listing.OemCode,
+            AlternativeCode = listing.AlternativeCode,
+            OemNumbers = SplitPartCodes(listing.OemCode),
+            AlternativePartNumbers = SplitPartCodes(listing.AlternativeCode),
+            Compatibilities = BuildCompatibilities(listing),
             ViewCount = listing.ViewCount,
             CreatedAt = listing.CreatedAt,
             Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null,
@@ -110,6 +142,11 @@ public static class ListingMappingExtensions
                 .OrderByDescending(image => image.IsMain)
                 .ThenBy(image => image.DisplayOrder)
                 .Select(image => image.ToImageDto())
+                .ToList(),
+            StatusHistory = listing.StatusHistories
+                .OrderByDescending(history => history.ChangedAt)
+                .ThenByDescending(history => history.Id)
+                .Select(history => history.ToStatusHistoryDto())
                 .ToList()
         };
     }
@@ -134,8 +171,10 @@ public static class ListingMappingExtensions
             IsFeatured = request.IsFeatured,
             HasImages = request.HasImages,
             OemNumber = request.OemNumber,
+            PartNumber = request.PartNumber,
             AlternativePartNumber = request.AlternativePartNumber,
             PartAliasKeyword = request.PartAliasKeyword,
+            CompatibilityKeyword = request.CompatibilityKeyword,
             SortBy = request.SortBy,
             Page = request.Page,
             PageSize = request.PageSize
@@ -180,6 +219,10 @@ public static class ListingMappingExtensions
             CarGenerationId = request.CarGenerationId,
             BodyCodeId = request.BodyCodeId,
             EngineCodeId = request.EngineCodeId,
+            YearFrom = request.YearFrom,
+            YearTo = request.YearTo,
+            OemCode = NormalizeOptional(request.OemCode),
+            AlternativeCode = NormalizeOptional(request.AlternativeCode),
             Status = ListingStatus.PendingApproval,
             IsGuestListing = isGuestListing
         };
@@ -201,6 +244,10 @@ public static class ListingMappingExtensions
         listing.CarGenerationId = request.CarGenerationId;
         listing.BodyCodeId = request.BodyCodeId;
         listing.EngineCodeId = request.EngineCodeId;
+        listing.YearFrom = request.YearFrom;
+        listing.YearTo = request.YearTo;
+        listing.OemCode = NormalizeOptional(request.OemCode);
+        listing.AlternativeCode = NormalizeOptional(request.AlternativeCode);
     }
 
     public static ListingContact ToContactEntity(this ListingContactInputDto contact, int listingId)
@@ -270,5 +317,105 @@ public static class ListingMappingExtensions
             .ThenBy(image => image.DisplayOrder)
             .Select(image => image.Url)
             .FirstOrDefault();
+    }
+
+    private static string? NormalizeOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private static bool IsPublic(Listing listing)
+    {
+        return listing.Status == ListingStatus.Approved &&
+            (!listing.ExpiresAt.HasValue || listing.ExpiresAt > DateTime.UtcNow);
+    }
+
+    private static bool CanEdit(ListingStatus status)
+    {
+        return status is ListingStatus.Draft
+            or ListingStatus.PendingApproval
+            or ListingStatus.Approved
+            or ListingStatus.Rejected
+            or ListingStatus.Expired;
+    }
+
+    private static bool CanResubmit(ListingStatus status)
+    {
+        return status is ListingStatus.Draft or ListingStatus.Rejected or ListingStatus.Expired;
+    }
+
+    private static DateTime? GetLastModeratedAt(Listing listing)
+    {
+        return listing.Status switch
+        {
+            ListingStatus.Approved => listing.ApprovedAt,
+            ListingStatus.Rejected => listing.RejectedAt,
+            _ => listing.StatusHistories
+                .OrderByDescending(history => history.ChangedAt)
+                .Select(history => (DateTime?)history.ChangedAt)
+                .FirstOrDefault()
+        };
+    }
+
+    private static string GetStatusLabel(ListingStatus status)
+    {
+        return status switch
+        {
+            ListingStatus.Draft => "Qaralama",
+            ListingStatus.PendingApproval => "Yoxlamadadır",
+            ListingStatus.Approved => "Yayındadır",
+            ListingStatus.Rejected => "Rədd edilib",
+            ListingStatus.Expired => "Vaxtı bitib",
+            ListingStatus.Blocked => "Bloklanıb",
+            ListingStatus.Deleted => "Silinib",
+            _ => status.ToString()
+        };
+    }
+
+    private static List<string> SplitPartCodes(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return new List<string>();
+        }
+
+        return value
+            .Split(new[] { ',', ';', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static List<ListingCompatibilityDto> BuildCompatibilities(Listing listing)
+    {
+        if (!listing.BrandId.HasValue &&
+            !listing.CarModelId.HasValue &&
+            !listing.CarGenerationId.HasValue &&
+            !listing.BodyCodeId.HasValue &&
+            !listing.EngineCodeId.HasValue &&
+            !listing.YearFrom.HasValue &&
+            !listing.YearTo.HasValue)
+        {
+            return new List<ListingCompatibilityDto>();
+        }
+
+        return new List<ListingCompatibilityDto>
+        {
+            new()
+            {
+                BrandId = listing.BrandId,
+                BrandName = listing.Brand?.Name,
+                CarModelId = listing.CarModelId,
+                CarModelName = listing.CarModel?.Name,
+                CarGenerationId = listing.CarGenerationId,
+                CarGenerationName = listing.CarGeneration?.Name,
+                BodyCodeId = listing.BodyCodeId,
+                BodyCode = listing.BodyCode?.Code,
+                EngineCodeId = listing.EngineCodeId,
+                EngineCode = listing.EngineCode?.Code,
+                YearFrom = listing.YearFrom,
+                YearTo = listing.YearTo
+            }
+        };
     }
 }

@@ -7,6 +7,7 @@ import { CustomerHeader } from "@/components/customer/customer-header"
 import { CustomerSidebar } from "@/components/customer/customer-sidebar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useNotificationsRealtime } from "@/features/notifications/hooks"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 import { clearAccessToken } from "@/lib/token-storage"
 
@@ -14,6 +15,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const currentUserQuery = useCurrentUser(true)
+  useNotificationsRealtime(Boolean(currentUserQuery.data))
 
   useEffect(() => {
     if (currentUserQuery.isError) {

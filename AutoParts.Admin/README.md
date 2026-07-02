@@ -222,6 +222,28 @@ Stage 19E-SEC hardened auth:
 - added double-submit CSRF protection with `XSRF-TOKEN` and `X-XSRF-TOKEN`
 - kept backend Bearer support for compatibility clients
 
+Stage 19O polished notifications and activity UX:
+
+- added `/account/notifications`
+- added `/seller/notifications`
+- added notification unread badges in customer and seller navigation/header
+- added mark read and mark all read flows
+- added latest notification and activity cards to customer and seller dashboards
+- wired SignalR notification events to React Query refetches
+- added offer accepted/rejected seller notifications where the backend can resolve the seller owner
+
+Not implemented in Stage 19O:
+
+- Email/SMS/push notifications
+- Notification preferences/settings
+- Payment/checkout
+- Order creation
+- Delivery tracking
+- Escrow
+- OEM/VIN integration
+- Full AZ/RU/EN routing
+- Deployment
+
 Stage 19F added the seller application flow (customer-to-seller onboarding):
 
 - `/account/seller/apply` — protected store application form (account type,
@@ -415,6 +437,114 @@ Known not implemented in Stage 19K:
 - full AZ/RU/EN routing
 - deployment
 
+Stage 19L added customer offer comparison:
+
+- `/account/requests/{id}` owner-only request detail with a read-only seller
+  offer comparison
+- `/account/requests` cards now link to the detail page ("Ətraflı bax" and
+  "Təkliflərə bax") instead of showing disabled future actions
+- offer cards show seller name/logo, seller city, price, message, delivery note,
+  status badge, created date, and offer images, plus a "Satıcıya bax" link to
+  `/sellers/{slug}`
+- client-side offer sorting (newest, price ascending/descending) and empty/not
+  found/permission states
+- `src/features/customer-part-requests` gains `getMyPartRequestDetail` /
+  `useMyPartRequestDetail` backed by the owner-scoped endpoint
+- accept/reject and "Mesaj yaz" actions are shown disabled as future stages
+- backend changes were minimal and migration-free: a new owner-checked
+  `GET /api/my/part-requests/{id}`, `PartRequestDetailDto.Offers` upgraded to the
+  detail shape (adds `deliveryNote`/`images`), and `sellerCityName` added to the
+  offer DTOs
+
+Known not implemented in Stage 19L:
+
+- offer accept/reject flow
+- messaging UI
+- payment/checkout
+- OEM/VIN integration
+- full AZ/RU/EN routing
+- deployment
+
+Stage 19M added messaging UI:
+
+- `/account/messages` and `/account/messages/{id}` for authenticated customers
+- `/seller/messages` and `/seller/messages/{id}` for approved sellers
+- shared conversation list, conversation detail, message thread, message composer,
+  message bubbles, and listing context card components
+- `src/features/messaging` wraps conversations, conversation detail, messages,
+  send message, mark-read, unread-count, listing conversation start, message
+  attachment upload, and SignalR helper code
+- customer and seller sidebars now link to messages and show the messaging unread
+  count when the backend returns one
+- listing detail "Mesaj yaz" starts a listing conversation through
+  `POST /api/messaging/conversations/listing` and redirects to
+  `/account/messages/{id}`; guests are sent to login with a return URL
+- offer cards keep "Mesaj yaz" disabled because the backend does not expose an
+  offer conversation start route yet
+- SignalR uses `/hubs/messaging` with cookie credentials and subscribes to
+  `message.sent`, `conversation.read`, and `unread-count.changed`; REST refetch
+  remains the fallback if realtime negotiation fails
+- backend change was intentionally small: listing conversation start can infer
+  the seller participant from the listing owner or seller profile, so the
+  frontend does not need private seller user ids
+
+Known not implemented in Stage 19M:
+
+- payment/checkout
+- offer accept/reject flow
+- part-request or offer conversation start routes
+- advanced notification bell UI
+- OEM/VIN integration
+- full AZ/RU/EN routing
+- deployment
+
+Stage 19N added offer accept/reject and request lifecycle:
+
+- customer `/account/requests/{id}` offer cards now allow pending offers to be
+  accepted or rejected with confirmation dialogs
+- accept calls `POST /api/my/part-requests/{requestId}/offers/{offerId}/accept`,
+  highlights the selected offer, closes the request, and refreshes the request
+  detail/list caches
+- reject calls `POST /api/my/part-requests/{requestId}/offers/{offerId}/reject`
+  and keeps the request active for other offers
+- seller request detail offer previews now show pending/accepted/rejected status
+  badges
+- backend ownership, pending-only transition, sibling-offer rejection, request
+  close, and status-history updates are handled server-side without a migration
+- offer-card messaging stays disabled because no offer conversation start route
+  exists yet
+
+Known not implemented in Stage 19N:
+
+- payment/checkout
+- order creation
+- delivery, escrow, or settlement workflow
+- part-request or offer conversation start routes
+- OEM/VIN integration
+- full AZ/RU/EN routing
+- deployment
+
+Stage 19Q polished listing moderation and public status handling:
+
+- public listing search/detail now rely on approved-only backend visibility
+- owner listing cards show moderation status descriptions, rejection reasons, and
+  public-visibility notes in `/account/listings` and `/seller/listings`
+- listing edit pages show a moderation banner and can resubmit draft, rejected,
+  or expired listings through `POST /api/my/listings/{id}/resubmit`
+- editing rejected, draft, or expired listings sends them back to
+  `PendingApproval`; approved listings stay public after normal edits
+- admin listing moderation detail now shows owner/seller context, guest contact,
+  fitment/OEM fields, images, moderation timestamps, rejection reason, and status
+  history
+- admin listing moderation notifications route owners back to account or seller
+  listing pages when status changes
+
+Known not implemented in Stage 19Q:
+
+- payment/order/delivery/escrow flow
+- external OEM/VIN integration
+- deployment
+
 ## Backend Integration
 
 Current dashboard call:
@@ -423,11 +553,12 @@ Current dashboard call:
 GET /api/admin/dashboard/summary
 ```
 
-SignalR package is installed for later realtime admin notifications and messaging features. No SignalR UI is implemented in this stage.
+SignalR is used by the messaging UI when `/hubs/messaging` accepts the current
+cookie-authenticated session. Messaging REST endpoints continue to work when
+realtime is unavailable.
 
 ## Next Stages
 
-- Messaging UI
 - Customer profile edit
 - Full AZ/RU/EN language switching
 - Localization and SEO list endpoints if the backend adds broad search/pagination

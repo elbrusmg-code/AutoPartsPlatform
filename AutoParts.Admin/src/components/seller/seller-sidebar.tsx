@@ -3,6 +3,7 @@
 import Link from "next/link"
 import {
   ArrowLeft,
+  Bell,
   LayoutDashboard,
   MessageCircle,
   PackageSearch,
@@ -12,30 +13,38 @@ import {
 } from "lucide-react"
 import { usePathname } from "next/navigation"
 
+import { useUnreadCount } from "@/features/messaging/hooks"
+import { getNotificationCountValue } from "@/features/notifications/api"
+import { useNotificationUnreadCount } from "@/features/notifications/hooks"
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { label: "Dashboard", href: "/seller", icon: LayoutDashboard, disabled: false },
-  { label: "Elanlarım", href: "/seller/listings", icon: Tags, disabled: false },
-  { label: "Yeni elan", href: "/seller/listings/create", icon: PlusCircle, disabled: false },
+  { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
+  { label: "Elanlarım", href: "/seller/listings", icon: Tags },
+  { label: "Yeni elan", href: "/seller/listings/create", icon: PlusCircle },
   {
     label: "Hissə sorğuları",
     href: "/seller/requests",
     icon: PackageSearch,
-    disabled: false,
   },
-  { label: "Mesajlar", href: "#", icon: MessageCircle, disabled: true },
+  { label: "Mesajlar", href: "/seller/messages", icon: MessageCircle },
+  { label: "Bildirişlər", href: "/seller/notifications", icon: Bell },
   {
     label: "Mağaza profili",
     href: "/account/seller/status",
     icon: Store,
-    disabled: false,
   },
-  { label: "Public sayta qayıt", href: "/", icon: ArrowLeft, disabled: false },
+  { label: "Public sayta qayıt", href: "/", icon: ArrowLeft },
 ]
 
 export function SellerSidebar() {
   const pathname = usePathname()
+  const unreadQuery = useUnreadCount(true)
+  const unreadCount = unreadQuery.data?.count ?? unreadQuery.data?.unreadCount ?? 0
+  const notificationUnreadQuery = useNotificationUnreadCount(true)
+  const notificationUnreadCount = getNotificationCountValue(
+    notificationUnreadQuery.data
+  )
 
   return (
     <aside className="border-b border-slate-200 bg-white lg:w-64 lg:border-r lg:border-b-0">
@@ -46,23 +55,6 @@ export function SellerSidebar() {
             const active =
               pathname === item.href ||
               (item.href !== "/seller" && pathname.startsWith(`${item.href}/`))
-
-            if (item.disabled) {
-              return (
-                <span
-                  key={item.label}
-                  className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-400 lg:w-full"
-                  title="Növbəti mərhələdə aktiv olacaq"
-                  aria-disabled="true"
-                >
-                  <Icon className="size-4" />
-                  {item.label}
-                  <span className="hidden text-xs font-medium lg:inline">
-                    Gələcək
-                  </span>
-                </span>
-              )
-            }
 
             return (
               <Link
@@ -76,7 +68,14 @@ export function SellerSidebar() {
                 )}
               >
                 <Icon className="size-4" />
-                {item.label}
+                <span>{item.label}</span>
+                {item.href === "/seller/messages" && unreadCount > 0 ? (
+                  <CountBadge count={unreadCount} tone="blue" />
+                ) : null}
+                {item.href === "/seller/notifications" &&
+                notificationUnreadCount > 0 ? (
+                  <CountBadge count={notificationUnreadCount} tone="red" />
+                ) : null}
               </Link>
             )
           })}
@@ -86,5 +85,18 @@ export function SellerSidebar() {
         </p>
       </div>
     </aside>
+  )
+}
+
+function CountBadge({ count, tone }: { count: number; tone: "blue" | "red" }) {
+  return (
+    <span
+      className={cn(
+        "ml-auto rounded-full px-2 py-0.5 text-xs font-bold text-white",
+        tone === "blue" ? "bg-blue-700" : "bg-red-600"
+      )}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   )
 }

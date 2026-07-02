@@ -104,6 +104,20 @@ public class AdminListingsModerationController : ControllerBase
                 _ => "Elan statusu yeniləndi"
             };
 
+            title = result.Status switch
+            {
+                "approved" => "Elanınız təsdiqləndi",
+                "rejected" => "Elanınız rədd edildi",
+                "blocked" => "Elanınız bloklandı",
+                _ => "Elan statusu yeniləndi"
+            };
+            var message = result.Status == "rejected" && !string.IsNullOrWhiteSpace(result.RejectionReason)
+                ? $"Səbəb: {result.RejectionReason}"
+                : null;
+            var url = result.SellerProfileId.HasValue
+                ? "/seller/listings"
+                : "/account/listings";
+
             var userId = result.OwnerUserId.Value;
             var notificationResult = await _notificationService.CreateAsync(
                 new CreateNotificationRequest
@@ -111,9 +125,10 @@ public class AdminListingsModerationController : ControllerBase
                     UserId = userId,
                     TypeCode = typeCode,
                     Title = title,
+                    Message = message,
                     TargetType = "listing",
                     TargetId = result.Id,
-                    Url = $"/listings/{result.Id}"
+                    Url = url
                 },
                 cancellationToken);
 

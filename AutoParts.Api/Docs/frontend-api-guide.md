@@ -176,6 +176,37 @@ IDs and `IsGuestListing = true`. All create paths store listings as
 `PendingApproval`, so public detail may not show the listing until admin
 moderation approves it.
 
+### Vehicle/OEM search and compatibility (Stage 19P)
+
+Listing search supports the existing vehicle/catalog filter IDs plus part-code
+filters:
+
+- `keyword`
+- `brandId`
+- `carModelId`
+- `carGenerationId`
+- `bodyCodeId`
+- `engineCodeId`
+- `partCategoryId`
+- `partSubCategoryId`
+- `oemNumber`
+- `partNumber`
+- `alternativePartNumber`
+- `partAliasKeyword`
+- `compatibilityKeyword`
+
+Public listing cards/details now expose the existing Listing fitment fields:
+brand/model/generation/body/engine, optional `yearFrom`/`yearTo`, `oemCode`,
+`alternativeCode`, split `oemNumbers`, split `alternativePartNumbers`, and a
+single primary compatibility row derived from the listing's own vehicle fields.
+No external OEM catalog, VIN decoder, or new compatibility schema is used in
+this stage.
+
+Listing create/edit can send optional `yearFrom`, `yearTo`, `oemCode`, and
+`alternativeCode`. Customer part requests can send optional `oemCode` and
+`alternativeCode`; these map to existing backend columns and require no
+migration.
+
 ### Listing edit + image management (Stage 19I)
 
 Authenticated users and approved sellers edit their own listings through:
@@ -197,13 +228,37 @@ Image behavior:
 - existing and newly selected images can be reordered within their groups
 - submit sends the final image URL list, with the first image marked as main
 
-Backend moderation behavior after edit is unchanged in Stage 19I: the current
-listing status is kept by the existing update service.
+Stage 19I initially kept the current listing status after edit; Stage 19Q
+updates that behavior for rejected, draft, and expired listings as described
+below.
+
+### Listing moderation and public status polish (Stage 19Q)
+
+Public listing search and detail endpoints now return only approved, unexpired
+listings. Owner-scoped listing DTOs include `status`, `statusLabel`,
+`rejectionReason`, `lastModeratedAt`, `isPublic`, `canEdit`, `canResubmit`, and
+detail `statusHistory` so `/account/listings` and `/seller/listings` can explain
+moderation state without calling admin APIs.
+
+Rejected, draft, and expired owner listings can be resubmitted through:
+
+- `POST /api/my/listings/{id}/resubmit`
+
+Editing a rejected, draft, or expired listing through `PUT /api/my/listings/{id}`
+also moves it back to `PendingApproval`. Approved listings remain public after
+normal owner edits.
+
+Admin listing moderation now returns the full moderation set, not only pending
+items. The list/detail payload includes seller/owner info, guest contact fields,
+listing fitment/OEM fields, image URLs, rejection reason, timestamps, and status
+history. Reject and block actions should send a clear reason; rejected listing
+notifications route owners back to their account or seller listing pages.
 
 ## Part Request And Offers Flow
 
 - `GET /api/part-requests/open`
 - `GET /api/part-requests/{id}`
+- `GET /api/my/part-requests/{id}`
 - `POST /api/part-requests`
 - `GET /api/part-requests/my`
 - `PUT /api/part-requests/{id}`
@@ -214,6 +269,8 @@ listing status is kept by the existing update service.
 - `POST /api/part-requests/{partRequestId}/offers`
 - `PUT /api/part-requests/offers/{offerId}`
 - `PATCH /api/part-requests/offers/{offerId}/status`
+- `POST /api/my/part-requests/{requestId}/offers/{offerId}/accept`
+- `POST /api/my/part-requests/{requestId}/offers/{offerId}/reject`
 
 Upload part request or offer images first, then include their URLs in the request or offer DTO:
 
@@ -285,6 +342,93 @@ Known not implemented in Stage 19K:
 - payment/checkout
 - OEM/VIN integration
 
+### Customer offer comparison (Stage 19L)
+
+Customer request detail page:
+
+- `/account/requests/{id}` — owner-only request detail with a read-only seller
+  offer comparison (guests are sent to
+  `/login?returnUrl=/account/requests/{id}` by the account shell guard)
+
+Frontend flow:
+
+- `GET /api/my/part-requests/{id}` loads the current user's own request together
+  with its offers. Ownership is enforced server-side: requests that do not
+  belong to the caller return the same `400` "not found" envelope as missing
+  requests, so existence is not leaked. Use this owner-scoped endpoint (not the
+  anonymous `GET /api/part-requests/{id}`) for the account request detail page.
+- Offers are rendered read-only and sorted client-side (newest, price
+  ascending/descending). Each offer shows seller name/slug/logo, seller city,
+  price/currency, message, delivery note, status, created date, and offer
+  images.
+
+Backend Stage 19L notes (minimal, migration-free):
+
+- added `GET /api/my/part-requests/{id}` (`MyPartRequestsController`,
+  authenticated, owner-checked) returning `PartRequestDetailDto`
+- `PartRequestDetailDto.Offers` now uses `SellerOfferDetailDto` (extends the
+  card shape) so offers carry `deliveryNote` and `images`; this is additive for
+  existing consumers of the request detail
+- added `sellerCityName` to `SellerOfferCardDto` (and therefore the detail DTO),
+  populated by including `SellerProfile.City` in the offer/detail queries
+- no offer accept/reject endpoint was added; accept/reject and messaging remain
+  future stages
+
+Known not implemented in Stage 19L:
+
+- offer accept/reject flow
+- messaging UI
+- payment/checkout
+- OEM/VIN integration
+
+### Offer accept/reject lifecycle (Stage 19N)
+
+Customer-owned request detail now supports offer decisions through owner-scoped
+endpoints:
+
+```txt
+POST /api/my/part-requests/{requestId}/offers/{offerId}/accept
+POST /api/my/part-requests/{requestId}/offers/{offerId}/reject
+```
+
+Both endpoints require cookie-authenticated account access and use the same
+non-leaking ownership rule as `GET /api/my/part-requests/{id}`: missing and
+non-owned requests return the same not-found envelope.
+
+Lifecycle rules:
+
+- only pending offers on the current user's own `Open` or `OfferReceived`
+  request can be accepted or rejected
+- accepting one offer marks it `Accepted`, marks other pending offers on that
+  request `Rejected`, closes the part request, and writes a
+  `PartRequestStatusHistory` entry from the previous request status to `Closed`
+- rejecting one offer marks only that offer `Rejected`; the request remains
+  active and can still receive or show other offers
+- accepted/closed requests are no longer returned from
+  `GET /api/part-requests/open`, so sellers cannot create new offers for them
+- the endpoints return refreshed `PartRequestDetailDto` data so the frontend can
+  update the comparison page immediately
+
+Frontend Stage 19N notes:
+
+- `/account/requests/{id}` shows confirmation dialogs for pending offer accept
+  and reject actions
+- accepted offers are highlighted and a selected-offer summary is shown above
+  the comparison list
+- rejected offers stay visible with a rejected status badge
+- seller request detail previews now show offer status badges so sellers can see
+  pending/accepted/rejected state
+- offer-card messaging remains disabled because no part-request/offer
+  conversation start endpoint exists yet
+
+Known not implemented in Stage 19N:
+
+- payment/checkout
+- order creation
+- delivery, escrow, or settlement workflow
+- part-request or offer conversation start routes
+- OEM/VIN integration
+
 ## Messaging Flow
 
 - `GET /api/messaging/conversations`
@@ -295,7 +439,96 @@ Known not implemented in Stage 19K:
 - `POST /api/messaging/conversations/{conversationId}/read`
 - `GET /api/messaging/unread-count`
 
-Message attachments should be uploaded first through `message-attachments`, then sent as URLs in message DTOs.
+Message attachments should be uploaded first through
+`POST /api/uploads/message-attachments/many`, then sent as `attachments` in the
+message DTO:
+
+```json
+{
+  "conversationId": 123,
+  "body": "Salam",
+  "attachments": [
+    {
+      "fileUrl": "/uploads/message-attachments/file.jpg",
+      "fileName": "file.jpg",
+      "contentType": "image/jpeg",
+      "sizeBytes": 12345
+    }
+  ]
+}
+```
+
+### Messaging UI (Stage 19M)
+
+Frontend routes:
+
+- `/account/messages`
+- `/account/messages/{id}`
+- `/seller/messages`
+- `/seller/messages/{id}`
+
+Stage 19M UI supports conversation list/detail, send message, read marking,
+optional attachments, unread-count badges in customer/seller sidebars, and
+SignalR-assisted refetching with REST fallback.
+
+Listing conversation start uses:
+
+```txt
+POST /api/messaging/conversations/listing
+```
+
+with:
+
+```json
+{
+  "listingId": 123,
+  "initialMessage": "Salam, bu elanla maraqlaniram.",
+  "attachments": []
+}
+```
+
+The backend infers the seller participant from the listing owner or seller
+profile when `sellerUserId` is not supplied. This avoids exposing private seller
+user ids through public listing detail DTOs. Guest listings without an owner or
+seller profile cannot start internal messaging.
+
+No part-request or seller-offer conversation start endpoint exists yet. The
+frontend must keep offer-card messaging disabled until a route such as
+`POST /api/messaging/offers/{offerId}/start` is added.
+
+Realtime:
+
+- Hub: `/hubs/messaging`
+- Client methods: `JoinConversation(conversationId)`, `LeaveConversation(conversationId)`
+- Events: `message.sent`, `conversation.read`, `unread-count.changed`
+
+The browser frontend connects with credentials/cookies. If SignalR negotiation
+fails, the messaging UI must continue through REST reads/writes and manual or
+event-triggered refetching.
+
+## Notification Flow
+
+- `GET /api/notifications?take=50&unreadOnly=false`
+- `GET /api/notifications/unread-count`
+- `PATCH /api/notifications/{id}/read`
+- `PATCH /api/notifications/read-all`
+
+Notification responses use the standard API envelope and include fields such as
+`id`, `typeCode`, `title`, `message`, `targetType`, `targetId`, `url`,
+`isRead`, `createdAt`, and `readAt`.
+
+Unsafe notification mutations require credentials and the `X-XSRF-TOKEN`
+header. Users only see and mark their own notifications.
+
+SignalR notification events are emitted through the messaging hub:
+
+```txt
+notification.created
+notification.unread-count.changed
+```
+
+The frontend should refetch notification unread count and relevant notification
+lists when these events arrive.
 
 ## Admin Flow
 

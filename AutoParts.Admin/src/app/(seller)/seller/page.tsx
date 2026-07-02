@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import {
+  Bell,
   Eye,
   MessageCircle,
   PackageSearch,
@@ -11,6 +12,7 @@ import {
   Timer,
 } from "lucide-react"
 
+import { LatestNotificationsCard } from "@/components/notifications/latest-notifications-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -102,11 +104,38 @@ export default function SellerDashboardPage() {
           icon={PackageSearch}
         />
         <DashboardCard
-          title="Gələcək: Mesajlar"
-          description="Müştərilərlə yazışma funksiyası sonrakı mərhələdə gələcək."
+          title="Mesajlar"
+          description="Musterilerle elan sohbetlerinizi oxuyun ve cavablandirin."
+          href="/seller/messages"
           icon={MessageCircle}
-          disabled
         />
+        <DashboardCard
+          title="Bildirişlər"
+          description="Təklif statusları, mesajlar və mağaza yeniliklərini izləyin."
+          href="/seller/notifications"
+          icon={Bell}
+        />
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
+        <LatestNotificationsCard area="seller" href="/seller/notifications" />
+        <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+          <CardContent className="space-y-3 p-5">
+            <h2 className="font-bold text-slate-950">Aktivlik</h2>
+            <ActivityLink
+              title="Təklif statusları"
+              description="Göndərdiyiniz təkliflərin qəbul və rədd statusunu izləyin."
+              href="/seller/requests"
+              icon={PackageSearch}
+            />
+            <ActivityLink
+              title="Mesajlar"
+              description="Müştərilərlə söhbətləri cavablandırın."
+              href="/seller/messages"
+              icon={MessageCircle}
+            />
+          </CardContent>
+        </Card>
       </section>
 
       <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
@@ -192,6 +221,35 @@ function DashboardCard({
   return (
     <Link href={href} className="block h-full">
       {content}
+    </Link>
+  )
+}
+
+function ActivityLink({
+  title,
+  description,
+  href,
+  icon: Icon,
+}: {
+  title: string
+  description: string
+  href: string
+  icon: typeof PackageSearch
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex gap-3 rounded-lg border border-slate-200 p-4 transition hover:border-blue-200 hover:bg-blue-50/40"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+        <Icon className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-bold text-slate-950">{title}</span>
+        <span className="mt-1 block text-sm leading-6 text-slate-600">
+          {description}
+        </span>
+      </span>
     </Link>
   )
 }

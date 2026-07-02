@@ -68,6 +68,7 @@ import { createGuestListing } from "@/features/listing-management/api"
 import {
   listingManagementKeys,
   useCreateMyListing,
+  useResubmitMyListing,
   useUpdateMyListing,
   useUploadListingImages,
 } from "@/features/listing-management/hooks"
@@ -77,6 +78,12 @@ import type {
 } from "@/features/listing-management/types"
 import type { PublicAuthUser } from "@/features/public-auth/types"
 import { getApiErrorMessage } from "@/lib/api-client"
+import {
+  canResubmitListing,
+  getListingStatusBannerClass,
+  getListingStatusDescription,
+  getListingStatusLabel,
+} from "@/lib/listing-status"
 
 const noneValue = "none"
 
@@ -106,6 +113,16 @@ const createListingSchema = z.object({
   carGenerationId: z.string().optional(),
   bodyCodeId: z.string().optional(),
   engineCodeId: z.string().optional(),
+  yearFrom: z
+    .string()
+    .optional()
+    .refine((value) => !value || Number(value) > 1900, "İl düzgün deyil"),
+  yearTo: z
+    .string()
+    .optional()
+    .refine((value) => !value || Number(value) > 1900, "İl düzgün deyil"),
+  oemCode: z.string().trim().optional(),
+  alternativeCode: z.string().trim().optional(),
   contactName: z.string().trim().optional(),
   contactPhone: z.string().trim().min(1, "Telefon nömrəsi vacibdir"),
   contactWhatsApp: z.string().trim().optional(),
@@ -208,6 +225,7 @@ export function ListingCreateForm({
   const profileQuery = useSellerDashboardProfile(mode === "seller")
   const createListing = useCreateMyListing()
   const updateListing = useUpdateMyListing()
+  const resubmitListing = useResubmitMyListing()
   const uploadImages = useUploadListingImages()
 
   const brandsQuery = useBrands()
@@ -244,6 +262,10 @@ export function ListingCreateForm({
       carGenerationId: noneValue,
       bodyCodeId: noneValue,
       engineCodeId: noneValue,
+      yearFrom: "",
+      yearTo: "",
+      oemCode: "",
+      alternativeCode: "",
       contactName: "",
       contactPhone: "",
       contactWhatsApp: "",
@@ -328,6 +350,10 @@ export function ListingCreateForm({
       carGenerationId: toOptionalString(initialListing.carGenerationId),
       bodyCodeId: toOptionalString(initialListing.bodyCodeId),
       engineCodeId: toOptionalString(initialListing.engineCodeId),
+      yearFrom: initialListing.yearFrom ? String(initialListing.yearFrom) : "",
+      yearTo: initialListing.yearTo ? String(initialListing.yearTo) : "",
+      oemCode: initialListing.oemCode ?? "",
+      alternativeCode: initialListing.alternativeCode ?? "",
       contactName: initialListing.contact?.contactName ?? "",
       contactPhone: initialListing.contact?.phoneNumber ?? "",
       contactWhatsApp:
@@ -356,7 +382,10 @@ export function ListingCreateForm({
     categoriesQuery.isLoading
 
   const submitting =
-    createListing.isPending || updateListing.isPending || uploadImages.isPending
+    createListing.isPending ||
+    updateListing.isPending ||
+    resubmitListing.isPending ||
+    uploadImages.isPending
   const totalImageCount = existingImages.length + images.length
 
   function handleImageSelect(files: FileList | null) {
@@ -492,6 +521,29 @@ export function ListingCreateForm({
     }
   }
 
+  async function handleResubmit() {
+    if (!initialListing?.id) {
+      return
+    }
+
+    setErrorMessage(null)
+
+    try {
+      await resubmitListing.mutateAsync(initialListing.id)
+      await queryClient.invalidateQueries({
+        queryKey: listingManagementKeys.detail(initialListing.id),
+      })
+      await queryClient.invalidateQueries({
+        queryKey: sellerDashboardKeys.listings({ take: 100 }),
+      })
+      toast.success("Elan yenidən admin yoxlamasına göndərildi.")
+    } catch (error) {
+      const message = getApiErrorMessage(error) || "Elan yenidən göndərilmədi."
+      setErrorMessage(message)
+      toast.error(message)
+    }
+  }
+
   if ((mode === "seller" && profileQuery.isLoading) || isCatalogLoading) {
     return <CreateListingSkeleton />
   }
@@ -527,6 +579,14 @@ export function ListingCreateForm({
           </AlertTitle>
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
+      ) : null}
+
+      {isEditMode && initialListing ? (
+        <ListingModerationBanner
+          listing={initialListing}
+          isPending={resubmitListing.isPending}
+          onResubmit={handleResubmit}
+        />
       ) : null}
 
       <Alert className="border-blue-200 bg-blue-50 text-blue-950">
@@ -725,6 +785,32 @@ export function ListingCreateForm({
                   })),
                 ]}
                 disabled={!modelId || engineCodesQuery.isLoading}
+              />
+              <TextField
+                control={form.control}
+                name="yearFrom"
+                label="İl aralığı - başlanğıc"
+                placeholder="2012"
+                inputMode="numeric"
+              />
+              <TextField
+                control={form.control}
+                name="yearTo"
+                label="İl aralığı - son"
+                placeholder="2018"
+                inputMode="numeric"
+              />
+              <TextField
+                control={form.control}
+                name="oemCode"
+                label="OEM nömrələri"
+                placeholder="8K0941003, 8K0941004"
+              />
+              <TextField
+                control={form.control}
+                name="alternativeCode"
+                label="Alternativ hissə kodları"
+                placeholder="1K0..., 5Q0..."
               />
             </div>
           </FormSection>
@@ -989,6 +1075,46 @@ function FormSection({
   )
 }
 
+function ListingModerationBanner({
+  listing,
+  isPending,
+  onResubmit,
+}: {
+  listing: MyListingDetail
+  isPending: boolean
+  onResubmit: () => void
+}) {
+  const status = listing.status
+  const canResubmit = listing.canResubmit ?? canResubmitListing(status)
+
+  return (
+    <Alert className={getListingStatusBannerClass(status)}>
+      <PackageCheck className="size-4" />
+      <AlertTitle>{getListingStatusLabel(status)}</AlertTitle>
+      <AlertDescription className="space-y-3">
+        <p>{getListingStatusDescription(status)}</p>
+        {listing.rejectionReason ? (
+          <p className="rounded-md border border-current/10 bg-white/60 px-3 py-2">
+            Səbəb: {listing.rejectionReason}
+          </p>
+        ) : null}
+        {canResubmit ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 border-current/20 bg-white/70"
+            disabled={isPending}
+            onClick={onResubmit}
+          >
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            Yenidən yoxlamaya göndər
+          </Button>
+        ) : null}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 function TextField({
   control,
   name,
@@ -1099,6 +1225,10 @@ function toCreatePayload(
     carGenerationId: toOptionalNumber(values.carGenerationId),
     bodyCodeId: toOptionalNumber(values.bodyCodeId),
     engineCodeId: toOptionalNumber(values.engineCodeId),
+    yearFrom: toOptionalNumber(values.yearFrom),
+    yearTo: toOptionalNumber(values.yearTo),
+    oemCode: values.oemCode,
+    alternativeCode: values.alternativeCode,
     contactName: values.contactName,
     contactPhone: values.contactPhone,
     contactWhatsApp: values.contactWhatsApp,

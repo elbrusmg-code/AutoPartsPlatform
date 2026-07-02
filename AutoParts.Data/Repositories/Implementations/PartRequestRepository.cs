@@ -62,6 +62,7 @@ public class PartRequestRepository : IPartRequestRepository
         return await _context.SellerOffers
             .AsNoTracking()
             .Include(offer => offer.SellerProfile)
+                .ThenInclude(seller => seller.City)
             .Include(offer => offer.Currency)
             .Include(offer => offer.Images)
             .AsSplitQuery()
@@ -98,6 +99,7 @@ public class PartRequestRepository : IPartRequestRepository
                 .ThenInclude(offer => offer.Images)
             .Include(request => request.Offers)
                 .ThenInclude(offer => offer.SellerProfile)
+                    .ThenInclude(seller => seller.City)
             .Include(request => request.Offers)
                 .ThenInclude(offer => offer.Currency)
             .Include(request => request.City)

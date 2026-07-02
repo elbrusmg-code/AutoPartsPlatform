@@ -575,9 +575,12 @@ function OffersPreview({
                   <p className="font-semibold text-slate-950">
                     {offer.sellerName || "Satıcı"}
                   </p>
-                  <Badge className="bg-blue-100 text-blue-800">
-                    {formatMoney(offer.price, offer.currencyCode)}
-                  </Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <OfferStatusBadge value={offer.status} />
+                    <Badge className="bg-blue-100 text-blue-800">
+                      {formatMoney(offer.price, offer.currencyCode)}
+                    </Badge>
+                  </div>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   {truncateText(offer.message || offer.note, 120)}
@@ -622,6 +625,22 @@ function StatusBadge({ value }: { value?: string | null }) {
       : normalized === "offerreceived"
         ? { label: "Təklif var", className: "bg-blue-100 text-blue-800" }
         : { label: value || "Status yoxdur", className: "bg-amber-100 text-amber-800" }
+
+  return <Badge className={badge.className}>{badge.label}</Badge>
+}
+
+function OfferStatusBadge({ value }: { value?: string | null }) {
+  const normalized = (value ?? "").trim().toLowerCase()
+  const badge =
+    normalized === "pending"
+      ? { label: "GÃ¶zlÉ™mÉ™dÉ™", className: "bg-amber-100 text-amber-800" }
+      : normalized === "accepted"
+        ? { label: "QÉ™bul edilib", className: "bg-emerald-100 text-emerald-800" }
+        : normalized === "rejected"
+          ? { label: "RÉ™dd edilib", className: "bg-rose-100 text-rose-800" }
+          : normalized === "withdrawn"
+            ? { label: "Geri Ã§É™kilib", className: "bg-slate-100 text-slate-700" }
+            : { label: value || "Status yoxdur", className: "bg-slate-100 text-slate-700" }
 
   return <Badge className={badge.className}>{badge.label}</Badge>
 }

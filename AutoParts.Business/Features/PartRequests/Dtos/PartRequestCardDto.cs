@@ -15,6 +15,9 @@ public class PartRequestCardDto
     public int? CarModelId { get; set; }
     public string? CarModelName { get; set; }
 
+    public string? OemCode { get; set; }
+    public string? AlternativeCode { get; set; }
+
     public int? PartCategoryId { get; set; }
     public string? PartCategoryName { get; set; }
 

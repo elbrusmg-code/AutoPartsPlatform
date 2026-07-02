@@ -17,6 +17,11 @@ public class UpdateListingRequest
     public int? CarGenerationId { get; set; }
     public int? BodyCodeId { get; set; }
     public int? EngineCodeId { get; set; }
+    public int? YearFrom { get; set; }
+    public int? YearTo { get; set; }
+
+    public string? OemCode { get; set; }
+    public string? AlternativeCode { get; set; }
 
     public int PartCategoryId { get; set; }
     public int? PartSubCategoryId { get; set; }

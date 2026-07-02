@@ -3,8 +3,11 @@
 import { SellerHeader } from "@/components/seller/seller-header"
 import { SellerSidebar } from "@/components/seller/seller-sidebar"
 import { SellerStatusGuard } from "@/components/seller/seller-status-guard"
+import { useNotificationsRealtime } from "@/features/notifications/hooks"
 
 export function SellerShell({ children }: { children: React.ReactNode }) {
+  useNotificationsRealtime(true)
+
   return (
     <SellerStatusGuard>
       <div className="min-h-screen overflow-x-hidden bg-slate-100 text-slate-950">

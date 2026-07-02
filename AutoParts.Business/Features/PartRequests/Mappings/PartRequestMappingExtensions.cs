@@ -30,6 +30,8 @@ public static class PartRequestMappingExtensions
             BrandName = request.Brand?.Name,
             CarModelId = request.CarModelId,
             CarModelName = request.CarModel?.Name,
+            OemCode = request.OemCode,
+            AlternativeCode = request.AlternativeCode,
             PartCategoryId = request.PartCategoryId,
             PartCategoryName = request.PartCategory?.Name,
             CityId = request.CityId,
@@ -67,6 +69,8 @@ public static class PartRequestMappingExtensions
             BodyCode = request.BodyCode?.Code,
             EngineCodeId = request.EngineCodeId,
             EngineCode = request.EngineCode?.Code,
+            OemCode = request.OemCode,
+            AlternativeCode = request.AlternativeCode,
             PartCategoryId = request.PartCategoryId,
             PartCategoryName = request.PartCategory?.Name,
             PartSubCategoryId = request.PartSubCategoryId,
@@ -89,7 +93,7 @@ public static class PartRequestMappingExtensions
                 .ToList(),
             Offers = request.Offers
                 .OrderByDescending(offer => offer.CreatedAt)
-                .Select(offer => offer.ToCardDto())
+                .Select(offer => offer.ToDetailDto())
                 .ToList()
         };
     }
@@ -111,6 +115,8 @@ public static class PartRequestMappingExtensions
             CarGenerationId = request.CarGenerationId,
             BodyCodeId = request.BodyCodeId,
             EngineCodeId = request.EngineCodeId,
+            OemCode = NormalizeOptional(request.OemCode),
+            AlternativeCode = NormalizeOptional(request.AlternativeCode),
             PartCategoryId = request.PartCategoryId,
             PartSubCategoryId = request.PartSubCategoryId,
             PartName = request.PartName.Trim(),
@@ -134,6 +140,8 @@ public static class PartRequestMappingExtensions
         entity.CarGenerationId = request.CarGenerationId;
         entity.BodyCodeId = request.BodyCodeId;
         entity.EngineCodeId = request.EngineCodeId;
+        entity.OemCode = NormalizeOptional(request.OemCode);
+        entity.AlternativeCode = NormalizeOptional(request.AlternativeCode);
         entity.PartCategoryId = request.PartCategoryId;
         entity.PartSubCategoryId = request.PartSubCategoryId;
         entity.PartName = request.PartName.Trim();
@@ -183,6 +191,7 @@ public static class PartRequestMappingExtensions
             SellerName = offer.SellerProfile?.Name,
             SellerSlug = offer.SellerProfile?.Slug,
             SellerLogoUrl = offer.SellerProfile?.LogoUrl,
+            SellerCityName = offer.SellerProfile?.City?.Name,
             SellerIsVerified = offer.SellerProfile?.IsVerified ?? false,
             Price = offer.Price,
             CurrencyId = offer.CurrencyId,
@@ -204,6 +213,7 @@ public static class PartRequestMappingExtensions
             SellerName = offer.SellerProfile?.Name,
             SellerSlug = offer.SellerProfile?.Slug,
             SellerLogoUrl = offer.SellerProfile?.LogoUrl,
+            SellerCityName = offer.SellerProfile?.City?.Name,
             SellerIsVerified = offer.SellerProfile?.IsVerified ?? false,
             Price = offer.Price,
             CurrencyId = offer.CurrencyId,
@@ -253,6 +263,11 @@ public static class PartRequestMappingExtensions
             Id = offer.Id,
             PartRequestId = offer.PartRequestId
         };
+    }
+
+    private static string? NormalizeOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     public static PartRequestImage ToImageEntity(

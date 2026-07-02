@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
-import { Gauge, LogOut, PlusCircle, Store } from "lucide-react"
+import { Bell, Gauge, LogOut, PlusCircle, Store } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import { NotificationBadge } from "@/components/notifications/notification-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { getSellerDashboardName } from "@/features/seller-dashboard/api"
@@ -53,6 +54,17 @@ export function SellerHeader() {
             <Link href="/account/seller/status">
               <Store className="size-4" />
               Mağaza statusu
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="icon"
+            className="relative size-10 border-slate-300"
+          >
+            <Link href="/seller/notifications" aria-label="Bildirişlər">
+              <Bell className="size-4" />
+              <NotificationBadge className="absolute -right-1 -top-1" />
             </Link>
           </Button>
           <Avatar className="size-9 shrink-0">

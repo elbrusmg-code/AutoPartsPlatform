@@ -20,6 +20,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useMySellerListings } from "@/features/seller-dashboard/hooks"
 import type { SellerListingItem } from "@/features/seller-dashboard/types"
 import { formatDate, formatMoney } from "@/lib/format"
+import {
+  canEditListing,
+  canViewPublicListing,
+  getListingStatusDescription,
+} from "@/lib/listing-status"
 
 const allStatusesValue = "all"
 
@@ -121,6 +126,9 @@ export default function SellerListingsPage() {
 function ListingCard({ listing }: { listing: SellerListingItem }) {
   const title = listing.title || listing.partName || `Elan #${listing.id}`
   const publicHref = listing.slug ? `/listings/${listing.slug}` : `/listings/${listing.id}`
+  const status = listing.status ?? listing.moderationStatus
+  const isPublic = listing.isPublic ?? canViewPublicListing(status)
+  const editable = listing.canEdit ?? canEditListing(status)
 
   return (
     <article className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-[96px_1fr] xl:grid-cols-[112px_1fr_auto] xl:items-center">
@@ -143,11 +151,29 @@ function ListingCard({ listing }: { listing: SellerListingItem }) {
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 text-base font-bold text-slate-950">{title}</h2>
-          <StatusBadge value={listing.status ?? listing.moderationStatus} />
+          <StatusBadge value={status} />
         </div>
         <p className="text-sm text-slate-600">
           {listing.partName || "Hissə"} · {listing.cityName || "Şəhər seçilməyib"}
         </p>
+        <p className="text-sm text-slate-600">
+          {getListingStatusDescription(status)}
+        </p>
+        {listing.rejectionReason ? (
+          <p className="rounded-md border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            SÉ™bÉ™b: {listing.rejectionReason}
+          </p>
+        ) : null}
+        {!isPublic ? (
+          <p className="text-sm font-medium text-amber-700">
+            Bu elan tÉ™sdiqlÉ™nÉ™nÉ™ qÉ™dÉ™r public sÉ™hifÉ™dÉ™ gÃ¶rÃ¼nmÃ¼r.
+          </p>
+        ) : null}
+        {!editable ? (
+          <p className="text-sm font-medium text-slate-500">
+            Bu statusda redaktÉ™ baÄŸlÄ±dÄ±r.
+          </p>
+        ) : null}
         <div className="grid gap-2 text-sm sm:grid-cols-4">
           <Info label="Qiymət" value={formatMoney(listing.price, listing.currencyCode)} />
           <Info label="Tarix" value={formatDate(listing.createdAt)} />

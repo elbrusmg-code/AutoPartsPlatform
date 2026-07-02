@@ -26,6 +26,9 @@ public class ListingRepository : IListingRepository
             .Include(listing => listing.PartSubCategory)
             .Include(listing => listing.Brand)
             .Include(listing => listing.CarModel)
+            .Include(listing => listing.CarGeneration)
+            .Include(listing => listing.BodyCode)
+            .Include(listing => listing.EngineCode)
             .Include(listing => listing.Images)
             .AsSplitQuery();
     }
@@ -87,7 +90,22 @@ public class ListingRepository : IListingRepository
                 listing.Slug.Contains(keyword) ||
                 (listing.ConditionName != null && listing.ConditionName.Contains(keyword)) ||
                 (listing.OemCode != null && listing.OemCode.Contains(keyword)) ||
-                (listing.AlternativeCode != null && listing.AlternativeCode.Contains(keyword)));
+                (listing.AlternativeCode != null && listing.AlternativeCode.Contains(keyword)) ||
+                (listing.Brand != null && listing.Brand.Name.Contains(keyword)) ||
+                (listing.CarModel != null &&
+                    (listing.CarModel.Name.Contains(keyword) ||
+                        (listing.CarModel.DisplayName != null && listing.CarModel.DisplayName.Contains(keyword)))) ||
+                (listing.CarGeneration != null &&
+                    (listing.CarGeneration.Name.Contains(keyword) ||
+                        (listing.CarGeneration.MainCode != null && listing.CarGeneration.MainCode.Contains(keyword)))) ||
+                (listing.BodyCode != null &&
+                    (listing.BodyCode.Code.Contains(keyword) ||
+                        (listing.BodyCode.BodyTypeName != null && listing.BodyCode.BodyTypeName.Contains(keyword)))) ||
+                (listing.EngineCode != null &&
+                    (listing.EngineCode.Code.Contains(keyword) ||
+                        (listing.EngineCode.Name != null && listing.EngineCode.Name.Contains(keyword)))) ||
+                (listing.PartCategory != null && listing.PartCategory.Name.Contains(keyword)) ||
+                (listing.PartSubCategory != null && listing.PartSubCategory.Name.Contains(keyword)));
         }
 
         if (query.BrandId.HasValue)
@@ -152,15 +170,56 @@ public class ListingRepository : IListingRepository
             listings = listings.Where(listing => listing.OemCode != null && listing.OemCode.Contains(oemNumber));
         }
 
+        if (!string.IsNullOrWhiteSpace(query.PartNumber))
+        {
+            var partNumber = query.PartNumber.Trim();
+            listings = listings.Where(listing =>
+                (listing.OemCode != null && listing.OemCode.Contains(partNumber)) ||
+                (listing.AlternativeCode != null && listing.AlternativeCode.Contains(partNumber)) ||
+                listing.PartName.Contains(partNumber));
+        }
+
         if (!string.IsNullOrWhiteSpace(query.AlternativePartNumber))
         {
             var alternativePartNumber = query.AlternativePartNumber.Trim();
             listings = listings.Where(listing => listing.AlternativeCode != null && listing.AlternativeCode.Contains(alternativePartNumber));
         }
 
-        // TODO: connect OEM/alias search to listing search when final compatibility mapping is added.
         if (!string.IsNullOrWhiteSpace(query.PartAliasKeyword))
         {
+            var partAliasKeyword = query.PartAliasKeyword.Trim().ToLower();
+            listings = listings.Where(listing =>
+                (listing.PartCategory != null &&
+                    listing.PartCategory.Aliases.Any(alias =>
+                        alias.IsActive &&
+                        (alias.NormalizedKeyword.Contains(partAliasKeyword) ||
+                            alias.Keyword.Contains(query.PartAliasKeyword)))) ||
+                (listing.PartSubCategory != null &&
+                    listing.PartSubCategory.Aliases.Any(alias =>
+                        alias.IsActive &&
+                        (alias.NormalizedKeyword.Contains(partAliasKeyword) ||
+                            alias.Keyword.Contains(query.PartAliasKeyword)))));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.CompatibilityKeyword))
+        {
+            var compatibilityKeyword = query.CompatibilityKeyword.Trim();
+            listings = listings.Where(listing =>
+                (listing.Brand != null && listing.Brand.Name.Contains(compatibilityKeyword)) ||
+                (listing.CarModel != null &&
+                    (listing.CarModel.Name.Contains(compatibilityKeyword) ||
+                        (listing.CarModel.DisplayName != null && listing.CarModel.DisplayName.Contains(compatibilityKeyword)))) ||
+                (listing.CarGeneration != null &&
+                    (listing.CarGeneration.Name.Contains(compatibilityKeyword) ||
+                        (listing.CarGeneration.MainCode != null && listing.CarGeneration.MainCode.Contains(compatibilityKeyword)))) ||
+                (listing.BodyCode != null &&
+                    (listing.BodyCode.Code.Contains(compatibilityKeyword) ||
+                        (listing.BodyCode.BodyTypeName != null && listing.BodyCode.BodyTypeName.Contains(compatibilityKeyword)))) ||
+                (listing.EngineCode != null &&
+                    (listing.EngineCode.Code.Contains(compatibilityKeyword) ||
+                        (listing.EngineCode.Name != null && listing.EngineCode.Name.Contains(compatibilityKeyword)))) ||
+                (listing.PartCategory != null && listing.PartCategory.Name.Contains(compatibilityKeyword)) ||
+                (listing.PartSubCategory != null && listing.PartSubCategory.Name.Contains(compatibilityKeyword)));
         }
 
         return query.SortBy switch

@@ -27,6 +27,12 @@ export type SellerListingItem = {
   currencyCode?: string | null
   cityName?: string | null
   status?: string | null
+  statusLabel?: string | null
+  rejectionReason?: string | null
+  lastModeratedAt?: string | null
+  isPublic?: boolean | null
+  canEdit?: boolean | null
+  canResubmit?: boolean | null
   moderationStatus?: string | null
   mainImageUrl?: string | null
   viewCount?: number | null
@@ -64,6 +70,10 @@ export type CreateSellerListingPayload = {
   carGenerationId?: number
   bodyCodeId?: number
   engineCodeId?: number
+  yearFrom?: number
+  yearTo?: number
+  oemCode?: string
+  alternativeCode?: string
   contactName?: string
   contactPhone: string
   contactWhatsApp?: string

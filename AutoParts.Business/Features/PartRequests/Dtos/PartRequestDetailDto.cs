@@ -24,6 +24,9 @@ public class PartRequestDetailDto
     public int? EngineCodeId { get; set; }
     public string? EngineCode { get; set; }
 
+    public string? OemCode { get; set; }
+    public string? AlternativeCode { get; set; }
+
     public int? PartCategoryId { get; set; }
     public string? PartCategoryName { get; set; }
 
@@ -47,5 +50,9 @@ public class PartRequestDetailDto
     public DateTime CreatedAt { get; set; }
 
     public List<PartRequestImageDto> Images { get; set; } = new();
-    public List<SellerOfferCardDto> Offers { get; set; } = new();
+
+    // Offers use the detail DTO (extends the card DTO) so the owner-facing
+    // comparison view can show delivery notes and offer images. Extra fields
+    // are additive for existing consumers of the card shape.
+    public List<SellerOfferDetailDto> Offers { get; set; } = new();
 }

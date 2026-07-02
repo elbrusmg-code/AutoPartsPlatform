@@ -113,7 +113,9 @@ public static class ServiceCollectionExtensions
                         "Content-Type",
                         "Authorization",
                         "X-XSRF-TOKEN",
-                        "X-Correlation-ID")
+                        "X-Correlation-ID",
+                        "X-Requested-With",
+                        "X-SignalR-User-Agent")
                     .AllowAnyMethod()
                     .AllowCredentials();
             });

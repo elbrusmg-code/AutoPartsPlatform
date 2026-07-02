@@ -91,15 +91,18 @@ public class ListingService : IListingService
 
     public async Task<ServiceResult<List<ListingStatusHistoryDto>>> GetStatusHistoryAsync(
         int listingId,
+        int userId,
         CancellationToken cancellationToken = default)
     {
-        if (listingId <= 0)
+        if (listingId <= 0 || userId <= 0)
             return ServiceResult<List<ListingStatusHistoryDto>>.Failure(_localizer["Listings.NotFound"]);
 
         var listingExists = await _unitOfWork.Repository<Listing>()
             .Query()
             .AsNoTracking()
-            .AnyAsync(listing => listing.Id == listingId, cancellationToken);
+            .AnyAsync(
+                listing => listing.Id == listingId && listing.OwnerUserId == userId,
+                cancellationToken);
 
         if (!listingExists)
             return ServiceResult<List<ListingStatusHistoryDto>>.Failure(_localizer["Listings.NotFound"]);
@@ -115,6 +118,55 @@ public class ListingService : IListingService
         return ServiceResult<List<ListingStatusHistoryDto>>.Success(
             history.Select(item => item.ToStatusHistoryDto()).ToList(),
             _localizer["Listings.StatusHistoryLoaded"]);
+    }
+
+    public async Task<ServiceResult<ListingStatusChangeResultDto>> ResubmitAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || userId <= 0)
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(listingId, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.NotFound"]);
+
+        if (!IsOwner(listing, userId))
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.InvalidOwner"]);
+
+        if (!CanResubmit(listing.Status))
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.InvalidStatus"]);
+
+        try
+        {
+            var oldStatus = listing.Status;
+            var changedAt = DateTime.UtcNow;
+
+            MarkListingResubmitted(listing, userId, changedAt);
+
+            await _unitOfWork.Repository<ListingStatusHistory>().AddAsync(
+                CreateStatusHistory(
+                    listing.Id,
+                    oldStatus,
+                    ListingStatus.PendingApproval,
+                    userId,
+                    "Owner resubmitted listing",
+                    changedAt),
+                cancellationToken);
+
+            _unitOfWork.Repository<Listing>().Update(listing);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult<ListingStatusChangeResultDto>.Success(
+                listing.ToStatusChangeResultDto(changedAt),
+                _localizer["Listings.StatusChanged"]);
+        }
+        catch
+        {
+            return ServiceResult<ListingStatusChangeResultDto>.Failure(_localizer["Listings.StatusChangeFailed"]);
+        }
     }
 
     public async Task<ServiceResult<FavoriteStatusDto>> AddFavoriteAsync(
@@ -438,6 +490,13 @@ public class ListingService : IListingService
                 cancellationToken);
 
             listing.ApplyUpdate(request, slug);
+            var oldStatus = listing.Status;
+            var changedAt = DateTime.UtcNow;
+            var shouldResubmit = CanResubmit(listing.Status);
+
+            if (shouldResubmit)
+                MarkListingResubmitted(listing, request.UserId, changedAt);
+
             _unitOfWork.Repository<Listing>().Update(listing);
 
             if (listing.Contact is null)
@@ -461,6 +520,19 @@ public class ListingService : IListingService
 
             if (images.Count > 0)
                 await _unitOfWork.Repository<ListingImage>().AddRangeAsync(images, cancellationToken);
+
+            if (shouldResubmit)
+            {
+                await _unitOfWork.Repository<ListingStatusHistory>().AddAsync(
+                    CreateStatusHistory(
+                        listing.Id,
+                        oldStatus,
+                        ListingStatus.PendingApproval,
+                        request.UserId,
+                        "Owner edited and resubmitted listing",
+                        changedAt),
+                    cancellationToken);
+            }
 
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
@@ -517,7 +589,7 @@ public class ListingService : IListingService
         NormalizeSearchRequest(request);
 
         var searchResult = await _listingRepository.SearchAsync(
-            request.ToSearchQuery(),
+            CreatePublicSearchQuery(request),
             cancellationToken);
 
         var response = searchResult.ToSearchResponse();
@@ -582,7 +654,7 @@ public class ListingService : IListingService
     {
         var listing = await _listingRepository.GetDetailByIdAsync(id, cancellationToken);
 
-        if (listing is null)
+        if (listing is null || !IsPublicListing(listing))
             return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
 
         var detail = listing.ToDetailDto();
@@ -602,7 +674,7 @@ public class ListingService : IListingService
 
         var listing = await _listingRepository.GetBySlugAsync(slug.Trim(), cancellationToken);
 
-        if (listing is null)
+        if (listing is null || !IsPublicListing(listing))
             return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
 
         var detail = listing.ToDetailDto();
@@ -677,6 +749,53 @@ public class ListingService : IListingService
 
         if (request.PageSize > 100)
             request.PageSize = 100;
+    }
+
+    private static AutoParts.Data.Search.Listings.ListingSearchQuery CreatePublicSearchQuery(ListingSearchRequest request)
+    {
+        var query = request.ToSearchQuery();
+        query.StatusCode = ListingStatus.Approved.ToString();
+        return query;
+    }
+
+    private static bool IsPublicListing(Listing listing)
+    {
+        return listing.Status == ListingStatus.Approved &&
+            (!listing.ExpiresAt.HasValue || listing.ExpiresAt > DateTime.UtcNow);
+    }
+
+    private static bool CanResubmit(ListingStatus status)
+    {
+        return status is ListingStatus.Draft or ListingStatus.Rejected or ListingStatus.Expired;
+    }
+
+    private static void MarkListingResubmitted(Listing listing, int userId, DateTime changedAt)
+    {
+        listing.Status = ListingStatus.PendingApproval;
+        listing.RejectionReason = null;
+        listing.RejectedAt = null;
+        listing.RejectedByUserId = null;
+        listing.UpdatedAt = changedAt;
+        listing.UpdatedByUserId = userId;
+    }
+
+    private static ListingStatusHistory CreateStatusHistory(
+        int listingId,
+        ListingStatus oldStatus,
+        ListingStatus newStatus,
+        int? changedByUserId,
+        string? reason,
+        DateTime changedAt)
+    {
+        return new ListingStatusHistory
+        {
+            ListingId = listingId,
+            OldStatus = oldStatus,
+            NewStatus = newStatus,
+            Reason = reason?.Trim(),
+            ChangedByUserId = changedByUserId,
+            ChangedAt = changedAt
+        };
     }
 
     private List<string> ValidateCreateRequest(CreateListingRequest? request, bool isGuestListing = false)

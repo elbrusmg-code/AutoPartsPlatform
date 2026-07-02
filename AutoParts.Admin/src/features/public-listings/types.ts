@@ -18,23 +18,69 @@ export type PublicListingCard = {
   sellerName?: string | null
   seller?: ListingSellerSummary | null
   mainImageUrl?: string | null
+  brandId?: number | null
+  brandName?: string | null
+  carModelId?: number | null
+  carModelName?: string | null
+  carGenerationId?: number | null
+  carGenerationName?: string | null
+  bodyCodeId?: number | null
+  bodyCode?: string | null
+  engineCodeId?: number | null
+  engineCode?: string | null
+  yearFrom?: number | null
+  yearTo?: number | null
+  partCategoryId?: number | null
+  partCategoryName?: string | null
+  partSubCategoryId?: number | null
+  partSubCategoryName?: string | null
+  oemCode?: string | null
+  alternativeCode?: string | null
+  oemNumbers?: string[] | null
+  alternativePartNumbers?: string[] | null
   createdAt?: string | null
   isVip?: boolean
   isFeatured?: boolean
+  status?: string | null
+  isPublic?: boolean | null
 }
 
 export type PublicListingSearchParams = {
   query?: string
   brandId?: number
   modelId?: number
+  carGenerationId?: number
+  bodyCodeId?: number
+  engineCodeId?: number
   categoryId?: number
+  partSubCategoryId?: number
   cityId?: number
   sellerProfileId?: number
   minPrice?: number
   maxPrice?: number
+  oemNumber?: string
+  partNumber?: string
+  alternativePartNumber?: string
+  partAliasKeyword?: string
+  compatibilityKeyword?: string
   sortBy?: string
   page?: number
   pageSize?: number
+}
+
+export type PublicListingCompatibility = {
+  brandId?: number | null
+  brandName?: string | null
+  carModelId?: number | null
+  carModelName?: string | null
+  carGenerationId?: number | null
+  carGenerationName?: string | null
+  bodyCodeId?: number | null
+  bodyCode?: string | null
+  engineCodeId?: number | null
+  engineCode?: string | null
+  yearFrom?: number | null
+  yearTo?: number | null
 }
 
 export type ListingSearchResponse = {
@@ -82,7 +128,11 @@ export type PublicListingDetail = PublicListingCard & {
   partCategoryName?: string | null
   partSubCategoryName?: string | null
   viewCount?: number | null
+  status?: string | null
+  isPublic?: boolean | null
   compatibility?: string[] | null
+  compatibilities?: PublicListingCompatibility[] | null
   oemNumbers?: string[] | null
   alternativeNumbers?: string[] | null
+  alternativePartNumbers?: string[] | null
 }

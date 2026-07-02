@@ -3,6 +3,7 @@ import { apiClient, unwrapApiResponse } from "@/lib/api-client"
 import type {
   CreatePartRequestPayload,
   CustomerPartRequest,
+  CustomerPartRequestDetail,
   PartRequestImageUploadResult,
   PartRequestMutationResult,
 } from "./types"
@@ -23,6 +24,35 @@ export async function getPartRequestDetail(id: number) {
   >(`/api/part-requests/${id}`)
 
   return unwrapApiResponse<CustomerPartRequest>(response.data)
+}
+
+/**
+ * Loads the current user's own request with its seller offers. Backed by the
+ * protected owner-scoped endpoint, which returns a 400 "not found" envelope for
+ * requests that do not belong to the caller (ownership is enforced server-side).
+ */
+export async function getMyPartRequestDetail(id: number) {
+  const response = await apiClient.get<
+    CustomerPartRequestDetail | { data: CustomerPartRequestDetail }
+  >(`/api/my/part-requests/${id}`)
+
+  return unwrapApiResponse<CustomerPartRequestDetail>(response.data)
+}
+
+export async function acceptPartRequestOffer(requestId: number, offerId: number) {
+  const response = await apiClient.post<
+    CustomerPartRequestDetail | { data: CustomerPartRequestDetail }
+  >(`/api/my/part-requests/${requestId}/offers/${offerId}/accept`)
+
+  return unwrapApiResponse<CustomerPartRequestDetail>(response.data)
+}
+
+export async function rejectPartRequestOffer(requestId: number, offerId: number) {
+  const response = await apiClient.post<
+    CustomerPartRequestDetail | { data: CustomerPartRequestDetail }
+  >(`/api/my/part-requests/${requestId}/offers/${offerId}/reject`)
+
+  return unwrapApiResponse<CustomerPartRequestDetail>(response.data)
 }
 
 export async function createPartRequest(payload: CreatePartRequestPayload) {
@@ -56,6 +86,8 @@ function toCreateRequest(payload: CreatePartRequestPayload) {
     carGenerationId: payload.carGenerationId,
     bodyCodeId: payload.bodyCodeId,
     engineCodeId: payload.engineCodeId,
+    oemCode: payload.oemCode?.trim(),
+    alternativeCode: payload.alternativeCode?.trim(),
     partCategoryId: payload.partCategoryId,
     partSubCategoryId: payload.partSubCategoryId,
     cityId: payload.cityId,

@@ -114,7 +114,7 @@ public class AdminSellersModerationController : ControllerBase
                     Title = title,
                     TargetType = "seller_profile",
                     TargetId = result.Id,
-                    Url = $"/sellers/{result.Id}"
+                    Url = "/account/seller/status"
                 },
                 cancellationToken);
 

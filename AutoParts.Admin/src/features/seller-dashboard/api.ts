@@ -150,6 +150,10 @@ function toCreateListingRequest(payload: CreateSellerListingPayload) {
     carGenerationId: payload.carGenerationId,
     bodyCodeId: payload.bodyCodeId,
     engineCodeId: payload.engineCodeId,
+    yearFrom: payload.yearFrom,
+    yearTo: payload.yearTo,
+    oemCode: payload.oemCode?.trim(),
+    alternativeCode: payload.alternativeCode?.trim(),
     contact: {
       contactName: payload.contactName?.trim(),
       phoneNumber: payload.contactPhone.trim(),

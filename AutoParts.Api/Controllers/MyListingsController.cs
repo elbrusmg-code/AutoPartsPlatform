@@ -145,7 +145,29 @@ public class MyListingsController : ControllerBase
         if (!userId.HasValue)
             return Unauthorized();
 
-        var result = await _listingService.GetStatusHistoryAsync(id, cancellationToken);
+        var result = await _listingService.GetStatusHistoryAsync(
+            id,
+            userId.Value,
+            cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    [HttpPost("{id:int}/resubmit")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Resubmit(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized();
+
+        var result = await _listingService.ResubmitAsync(
+            id,
+            userId.Value,
+            cancellationToken);
         return result.ToActionResult(this);
     }
 }

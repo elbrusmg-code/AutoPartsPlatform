@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, usePathname, useRouter } from "next/navigation"
 import {
   CalendarDays,
   ChevronLeft,
@@ -24,6 +24,8 @@ import {
   useListingDetailBySlug,
 } from "@/features/public-listings/hooks"
 import type { PublicListingDetail, PublicListingImage } from "@/features/public-listings/types"
+import { useStartListingConversation } from "@/features/messaging/hooks"
+import { useCurrentUser } from "@/features/public-auth/hooks"
 import { formatDate, formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -59,6 +61,11 @@ export default function PublicListingDetailPage() {
 }
 
 function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const currentUserQuery = useCurrentUser(true)
+  const startConversation = useStartListingConversation()
+  const [messageError, setMessageError] = useState<string | null>(null)
   const title = listing.title || listing.partName || "Adsız elan"
   const sellerName = listing.seller?.sellerName || listing.sellerName || "Satıcı"
   const sellerType = listing.seller?.sellerTypeName
@@ -74,6 +81,25 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
     listing.contactPhone || listing.sellerPhone || listing.contact?.phoneNumber
   const whatsApp =
     listing.contactWhatsApp || listing.contact?.whatsAppNumber || phone
+
+  async function handleStartConversation() {
+    setMessageError(null)
+
+    if (!currentUserQuery.data) {
+      router.push(`/login?returnUrl=${encodeURIComponent(pathname || "/listings")}`)
+      return
+    }
+
+    try {
+      const conversation = await startConversation.mutateAsync({
+        listingId: listing.id,
+        initialMessage: "Salam, bu elanla maraqlaniram.",
+      })
+      router.push(`/account/messages/${conversation.id}`)
+    } catch {
+      setMessageError("Mesaj sohbeti basladilmadi. Yeniden cehd edin.")
+    }
+  }
 
   return (
     <div className="bg-slate-50">
@@ -165,13 +191,20 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
                       </a>
                     </Button>
                   ) : null}
-                  <Button asChild variant="outline" className="h-11">
-                    <Link href="#">
-                      <MessageCircle className="size-4" />
-                      Mesaj yaz
-                    </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11"
+                    onClick={() => void handleStartConversation()}
+                    disabled={startConversation.isPending || currentUserQuery.isLoading}
+                  >
+                    <MessageCircle className="size-4" />
+                    Mesaj yaz
                   </Button>
                 </div>
+                {messageError ? (
+                  <p className="text-sm font-medium text-rose-600">{messageError}</p>
+                ) : null}
               </CardContent>
             </Card>
 
@@ -268,16 +301,30 @@ function CompatibilitySection({ listing }: { listing: PublicListingDetail }) {
     listing.carGenerationName,
     listing.bodyCode,
     listing.engineCode,
+    formatYearRange(listing.yearFrom, listing.yearTo),
     listing.partCategoryName,
     listing.partSubCategoryName,
   ].filter(Boolean)
-  const oemValues = [
-    ...(listing.oemNumbers ?? []),
+  const oemValues = listing.oemNumbers?.length
+    ? listing.oemNumbers
+    : listing.oemCode
+      ? [listing.oemCode]
+      : []
+  const alternativeValues = [
+    ...(listing.alternativePartNumbers ?? []),
     ...(listing.alternativeNumbers ?? []),
-    ...(listing.compatibility ?? []),
-  ]
+    ...(listing.alternativeCode ? [listing.alternativeCode] : []),
+  ].filter(Boolean)
+  const compatibilities = listing.compatibilities ?? []
+  const legacyCompatibility = listing.compatibility ?? []
 
-  if (specs.length === 0 && oemValues.length === 0) {
+  if (
+    specs.length === 0 &&
+    oemValues.length === 0 &&
+    alternativeValues.length === 0 &&
+    compatibilities.length === 0 &&
+    legacyCompatibility.length === 0
+  ) {
     return null
   }
 
@@ -296,15 +343,64 @@ function CompatibilitySection({ listing }: { listing: PublicListingDetail }) {
             ))}
           </div>
         ) : null}
-        {oemValues.length > 0 ? (
+        {oemValues.length > 0 || alternativeValues.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {oemValues.length > 0 ? (
+              <CodeList title="OEM nömrələri" values={oemValues} />
+            ) : null}
+            {alternativeValues.length > 0 ? (
+              <CodeList
+                title="Alternativ hissə kodları"
+                values={alternativeValues}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        {compatibilities.length > 0 ? (
+          <div className="grid gap-2">
+            {compatibilities.map((item, index) => (
+              <div
+                key={`${item.brandId ?? "brand"}-${item.carModelId ?? "model"}-${index}`}
+                className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"
+              >
+                {[
+                  item.brandName,
+                  item.carModelName,
+                  item.carGenerationName,
+                  item.bodyCode,
+                  item.engineCode,
+                  formatYearRange(item.yearFrom, item.yearTo),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {legacyCompatibility.length > 0 ? (
           <div className="grid gap-2 text-sm text-slate-600">
-            {oemValues.map((item) => (
+            {legacyCompatibility.map((item) => (
               <span key={item}>{item}</span>
             ))}
           </div>
         ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+function CodeList({ title, values }: { title: string; values: string[] }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-semibold text-slate-700">{title}</h3>
+      <div className="flex flex-wrap gap-2">
+        {values.map((item) => (
+          <Badge key={item} variant="outline" className="bg-white font-mono">
+            {item}
+          </Badge>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -379,4 +475,12 @@ function resolveImageUrl(value?: string | null) {
 
 function normalizePhone(value: string) {
   return value.replace(/[^\d]/g, "")
+}
+
+function formatYearRange(yearFrom?: number | null, yearTo?: number | null) {
+  if (yearFrom && yearTo) {
+    return `${yearFrom}-${yearTo}`
+  }
+
+  return yearFrom || yearTo ? String(yearFrom ?? yearTo) : null
 }

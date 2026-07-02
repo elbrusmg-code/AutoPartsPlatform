@@ -4,6 +4,7 @@ import type {
   ListingImageUploadResult,
   ListingMutationPayload,
   ListingMutationResult,
+  ListingStatusChangeResult,
   MyListingDetail,
 } from "./types"
 
@@ -40,6 +41,14 @@ export async function updateMyListing(
   >(`/api/my/listings/${id}`, toListingRequest(payload, false))
 
   return unwrapApiResponse<ListingMutationResult>(response.data)
+}
+
+export async function resubmitMyListing(id: number) {
+  const response = await apiClient.post<
+    ListingStatusChangeResult | { data: ListingStatusChangeResult }
+  >(`/api/my/listings/${id}/resubmit`)
+
+  return unwrapApiResponse<ListingStatusChangeResult>(response.data)
 }
 
 export async function uploadListingImage(file: File) {
@@ -94,6 +103,10 @@ function toListingRequest(
     carGenerationId: payload.carGenerationId,
     bodyCodeId: payload.bodyCodeId,
     engineCodeId: payload.engineCodeId,
+    yearFrom: payload.yearFrom,
+    yearTo: payload.yearTo,
+    oemCode: payload.oemCode?.trim(),
+    alternativeCode: payload.alternativeCode?.trim(),
     contact: {
       contactName: payload.contactName?.trim(),
       phoneNumber: payload.contactPhone.trim(),

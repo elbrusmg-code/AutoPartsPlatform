@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import {
+  Bell,
   Heart,
   MessageCircle,
   PackageSearch,
@@ -12,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react"
 
+import { LatestNotificationsCard } from "@/components/notifications/latest-notifications-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -100,16 +102,43 @@ export default function AccountOverviewPage() {
         />
         <ActionCard
           title="Sorğularım"
-          description="Yaratdığınız hissə sorğularının statusunu və təklif sayını izləyin."
+          description="Sorğularınıza gələn təklifləri burada müqayisə edin."
           href="/account/requests"
           icon={PackageSearch}
         />
         <ActionCard
           title="Mesajlar"
-          description="Satıcılarla yazışma funksiyası növbəti mərhələdə əlavə ediləcək."
+          description="Elanlar uzre saticilarla sohbetlerinizi oxuyun ve cavablandirin."
+          href="/account/messages"
           icon={MessageCircle}
-          disabled
         />
+        <ActionCard
+          title="Bildirişlər"
+          description="Təklif, mesaj və status yeniliklərini bir yerdə izləyin."
+          href="/account/notifications"
+          icon={Bell}
+        />
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
+        <LatestNotificationsCard area="customer" href="/account/notifications" />
+        <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+          <CardContent className="space-y-3 p-5">
+            <h2 className="font-bold text-slate-950">Aktivlik</h2>
+            <ActivityLink
+              title="Sorğularınıza gələn təkliflər"
+              description="Satıcı təkliflərini müqayisə edin və uyğun olanı seçin."
+              href="/account/requests"
+              icon={PackageSearch}
+            />
+            <ActivityLink
+              title="Mesajlar"
+              description="Satıcılarla söhbətlərinizi davam etdirin."
+              href="/account/messages"
+              icon={MessageCircle}
+            />
+          </CardContent>
+        </Card>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_0.9fr]">
@@ -190,6 +219,35 @@ function ActionCard({
   return (
     <Link href={href} className="block h-full">
       {content}
+    </Link>
+  )
+}
+
+function ActivityLink({
+  title,
+  description,
+  href,
+  icon: Icon,
+}: {
+  title: string
+  description: string
+  href: string
+  icon: typeof PackageSearch
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex gap-3 rounded-lg border border-slate-200 p-4 transition hover:border-blue-200 hover:bg-blue-50/40"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+        <Icon className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-bold text-slate-950">{title}</span>
+        <span className="mt-1 block text-sm leading-6 text-slate-600">
+          {description}
+        </span>
+      </span>
     </Link>
   )
 }

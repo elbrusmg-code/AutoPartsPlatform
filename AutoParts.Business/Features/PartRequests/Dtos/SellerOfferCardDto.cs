@@ -9,6 +9,7 @@ public class SellerOfferCardDto
     public string? SellerName { get; set; }
     public string? SellerSlug { get; set; }
     public string? SellerLogoUrl { get; set; }
+    public string? SellerCityName { get; set; }
     public bool SellerIsVerified { get; set; }
 
     public decimal? Price { get; set; }

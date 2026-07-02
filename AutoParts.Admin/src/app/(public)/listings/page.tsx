@@ -16,7 +16,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useBrands, useCities, usePartCategories } from "@/features/public-catalog/hooks"
+import {
+  useBodyCodesByModel,
+  useBrands,
+  useCities,
+  useEngineCodesByModel,
+  useGenerationsByModel,
+  useModelsByBrand,
+  usePartCategories,
+  useSubCategoriesByCategory,
+} from "@/features/public-catalog/hooks"
 import { useSearchListings } from "@/features/public-listings/hooks"
 import type { PublicListingSearchParams } from "@/features/public-listings/types"
 
@@ -29,10 +38,17 @@ const sortOptions = [
 type FilterState = {
   query: string
   brandId: string
+  modelId: string
+  carGenerationId: string
+  bodyCodeId: string
+  engineCodeId: string
   categoryId: string
+  partSubCategoryId: string
   cityId: string
   minPrice: string
   maxPrice: string
+  partNumber: string
+  compatibilityKeyword: string
   sortBy: string
 }
 
@@ -151,6 +167,14 @@ function ListingsFilterForm({
   const brands = useBrands()
   const categories = usePartCategories()
   const cities = useCities()
+  const brandId = readSelectNumber(filters.brandId)
+  const modelId = readSelectNumber(filters.modelId)
+  const categoryId = readSelectNumber(filters.categoryId)
+  const models = useModelsByBrand(brandId)
+  const generations = useGenerationsByModel(modelId)
+  const bodyCodes = useBodyCodesByModel(modelId)
+  const engineCodes = useEngineCodesByModel(modelId)
+  const subCategories = useSubCategoriesByCategory(categoryId)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -176,7 +200,20 @@ function ListingsFilterForm({
                   query: event.target.value,
                 }))
               }
-              placeholder="BMW F30 fara"
+              placeholder="OEM, hissə kodu, model və ya açar söz yazın"
+            />
+          </FilterField>
+
+          <FilterField label="OEM / hissə kodu">
+            <Input
+              value={filters.partNumber}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  partNumber: event.target.value,
+                }))
+              }
+              placeholder="8K0941003, 1K0..."
             />
           </FilterField>
 
@@ -184,7 +221,14 @@ function ListingsFilterForm({
             <Select
               value={filters.brandId}
               onValueChange={(value) =>
-                setFilters((current) => ({ ...current, brandId: value }))
+                setFilters((current) => ({
+                  ...current,
+                  brandId: value,
+                  modelId: "all",
+                  carGenerationId: "all",
+                  bodyCodeId: "all",
+                  engineCodeId: "all",
+                }))
               }
             >
               <SelectTrigger className="w-full">
@@ -201,6 +245,105 @@ function ListingsFilterForm({
             </Select>
           </FilterField>
 
+          <FilterField label="Model">
+            <Select
+              value={filters.modelId}
+              onValueChange={(value) =>
+                setFilters((current) => ({
+                  ...current,
+                  modelId: value,
+                  carGenerationId: "all",
+                  bodyCodeId: "all",
+                  engineCodeId: "all",
+                }))
+              }
+              disabled={!brandId || models.isLoading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Hamısı" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Hamısı</SelectItem>
+                {(models.data ?? []).map((model) => (
+                  <SelectItem key={model.id} value={String(model.id)}>
+                    {model.displayName || model.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+
+          <FilterField label="Nəsil">
+            <Select
+              value={filters.carGenerationId}
+              onValueChange={(value) =>
+                setFilters((current) => ({ ...current, carGenerationId: value }))
+              }
+              disabled={!modelId || generations.isLoading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Hamısı" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Hamısı</SelectItem>
+                {(generations.data ?? []).map((generation) => (
+                  <SelectItem key={generation.id} value={String(generation.id)}>
+                    {formatGenerationLabel(generation)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FilterField label="Kuzov">
+              <Select
+                value={filters.bodyCodeId}
+                onValueChange={(value) =>
+                  setFilters((current) => ({ ...current, bodyCodeId: value }))
+                }
+                disabled={!modelId || bodyCodes.isLoading}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Hamısı" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Hamısı</SelectItem>
+                  {(bodyCodes.data ?? []).map((bodyCode) => (
+                    <SelectItem key={bodyCode.id} value={String(bodyCode.id)}>
+                      {bodyCode.bodyTypeName
+                        ? `${bodyCode.code} - ${bodyCode.bodyTypeName}`
+                        : bodyCode.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterField>
+            <FilterField label="Mühərrik">
+              <Select
+                value={filters.engineCodeId}
+                onValueChange={(value) =>
+                  setFilters((current) => ({ ...current, engineCodeId: value }))
+                }
+                disabled={!modelId || engineCodes.isLoading}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Hamısı" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Hamısı</SelectItem>
+                  {(engineCodes.data ?? []).map((engineCode) => (
+                    <SelectItem key={engineCode.id} value={String(engineCode.id)}>
+                      {engineCode.name
+                        ? `${engineCode.code} - ${engineCode.name}`
+                        : engineCode.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterField>
+          </div>
+
           <FilterField label="Kateqoriya">
             <Select
               value={filters.categoryId}
@@ -208,6 +351,7 @@ function ListingsFilterForm({
                 setFilters((current) => ({
                   ...current,
                   categoryId: value,
+                  partSubCategoryId: "all",
                 }))
               }
             >
@@ -244,6 +388,44 @@ function ListingsFilterForm({
                 ))}
               </SelectContent>
             </Select>
+          </FilterField>
+
+          <FilterField label="Alt kateqoriya">
+            <Select
+              value={filters.partSubCategoryId}
+              onValueChange={(value) =>
+                setFilters((current) => ({
+                  ...current,
+                  partSubCategoryId: value,
+                }))
+              }
+              disabled={!categoryId || subCategories.isLoading}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Hamısı" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Hamısı</SelectItem>
+                {(subCategories.data ?? []).map((subCategory) => (
+                  <SelectItem key={subCategory.id} value={String(subCategory.id)}>
+                    {subCategory.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+
+          <FilterField label="Uyğunluq sözü">
+            <Input
+              value={filters.compatibilityKeyword}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  compatibilityKeyword: event.target.value,
+                }))
+              }
+              placeholder="F30, B48, sedan"
+            />
           </FilterField>
 
           <div className="grid grid-cols-2 gap-3">
@@ -366,11 +548,18 @@ function readSearchParams(
   return {
     query: params.get("query") ?? undefined,
     brandId: readNumber(params.get("brandId")),
+    modelId: readNumber(params.get("modelId")),
+    carGenerationId: readNumber(params.get("carGenerationId")),
+    bodyCodeId: readNumber(params.get("bodyCodeId")),
+    engineCodeId: readNumber(params.get("engineCodeId")),
     categoryId: readNumber(params.get("categoryId")),
+    partSubCategoryId: readNumber(params.get("partSubCategoryId")),
     cityId: readNumber(params.get("cityId")),
     sellerProfileId: readNumber(params.get("sellerProfileId")),
     minPrice: readNumber(params.get("minPrice")),
     maxPrice: readNumber(params.get("maxPrice")),
+    partNumber: params.get("partNumber") ?? undefined,
+    compatibilityKeyword: params.get("compatibilityKeyword") ?? undefined,
     sortBy: params.get("sortBy") ?? "Newest",
     page: readNumber(params.get("page")) ?? 1,
     pageSize: 12,
@@ -381,10 +570,21 @@ function toFilterState(params: PublicListingSearchParams): FilterState {
   return {
     query: params.query ?? "",
     brandId: params.brandId ? String(params.brandId) : "all",
+    modelId: params.modelId ? String(params.modelId) : "all",
+    carGenerationId: params.carGenerationId
+      ? String(params.carGenerationId)
+      : "all",
+    bodyCodeId: params.bodyCodeId ? String(params.bodyCodeId) : "all",
+    engineCodeId: params.engineCodeId ? String(params.engineCodeId) : "all",
     categoryId: params.categoryId ? String(params.categoryId) : "all",
+    partSubCategoryId: params.partSubCategoryId
+      ? String(params.partSubCategoryId)
+      : "all",
     cityId: params.cityId ? String(params.cityId) : "all",
     minPrice: params.minPrice ? String(params.minPrice) : "",
     maxPrice: params.maxPrice ? String(params.maxPrice) : "",
+    partNumber: params.partNumber ?? "",
+    compatibilityKeyword: params.compatibilityKeyword ?? "",
     sortBy: params.sortBy ?? "Newest",
   }
 }
@@ -392,11 +592,34 @@ function toFilterState(params: PublicListingSearchParams): FilterState {
 function buildListingsUrl(filters: FilterState) {
   const params = new URLSearchParams()
   addParam(params, "query", filters.query)
+  addParam(params, "partNumber", filters.partNumber)
+  addParam(params, "compatibilityKeyword", filters.compatibilityKeyword)
   addParam(params, "brandId", filters.brandId === "all" ? "" : filters.brandId)
+  addParam(params, "modelId", filters.modelId === "all" ? "" : filters.modelId)
+  addParam(
+    params,
+    "carGenerationId",
+    filters.carGenerationId === "all" ? "" : filters.carGenerationId
+  )
+  addParam(
+    params,
+    "bodyCodeId",
+    filters.bodyCodeId === "all" ? "" : filters.bodyCodeId
+  )
+  addParam(
+    params,
+    "engineCodeId",
+    filters.engineCodeId === "all" ? "" : filters.engineCodeId
+  )
   addParam(
     params,
     "categoryId",
     filters.categoryId === "all" ? "" : filters.categoryId
+  )
+  addParam(
+    params,
+    "partSubCategoryId",
+    filters.partSubCategoryId === "all" ? "" : filters.partSubCategoryId
   )
   addParam(params, "cityId", filters.cityId === "all" ? "" : filters.cityId)
   addParam(params, "minPrice", filters.minPrice)
@@ -422,4 +645,26 @@ function readNumber(value: string | null) {
 
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function readSelectNumber(value: string) {
+  if (!value || value === "all") {
+    return undefined
+  }
+
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function formatGenerationLabel(generation: {
+  name: string
+  mainCode?: string | null
+  yearFrom?: number | null
+  yearTo?: number | null
+}) {
+  const years =
+    generation.yearFrom || generation.yearTo
+      ? ` (${generation.yearFrom ?? ""}-${generation.yearTo ?? ""})`
+      : ""
+  return `${generation.name}${generation.mainCode ? ` / ${generation.mainCode}` : ""}${years}`
 }

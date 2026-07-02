@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
-import { Gauge, LogOut, PlusCircle, ShieldCheck } from "lucide-react"
+import { Bell, Gauge, LogOut, PlusCircle, ShieldCheck } from "lucide-react"
 import { useRouter } from "next/navigation"
 
+import { NotificationBadge } from "@/components/notifications/notification-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { getUserRole, isAdminRole } from "@/features/public-auth/api"
@@ -56,6 +57,17 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
               </Link>
             </Button>
           ) : null}
+          <Button
+            asChild
+            variant="outline"
+            size="icon"
+            className="relative size-10 border-slate-300"
+          >
+            <Link href="/account/notifications" aria-label="Bildirişlər">
+              <Bell className="size-4" />
+              <NotificationBadge className="absolute -right-1 -top-1" />
+            </Link>
+          </Button>
           <Avatar className="size-9 shrink-0">
             <AvatarFallback className="bg-blue-50 text-xs font-bold text-blue-700">
               {getInitials(user)}

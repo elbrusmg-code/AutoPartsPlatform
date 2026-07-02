@@ -28,8 +28,10 @@ public class ListingSearchQuery
     public bool? HasImages { get; set; }
 
     public string? OemNumber { get; set; }
+    public string? PartNumber { get; set; }
     public string? AlternativePartNumber { get; set; }
     public string? PartAliasKeyword { get; set; }
+    public string? CompatibilityKeyword { get; set; }
 
     public ListingSearchSortOption SortBy { get; set; } = ListingSearchSortOption.Newest;
 
