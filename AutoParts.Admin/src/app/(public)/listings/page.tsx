@@ -37,6 +37,7 @@ import { getLocalizedName } from "@/features/language/helpers"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import { useInfiniteSearchListings } from "@/features/public-listings/hooks"
 import type { PublicListingSearchParams } from "@/features/public-listings/types"
+import { uniqueById } from "@/lib/utils"
 
 const LISTINGS_PAGE_SIZE = 4
 
@@ -82,8 +83,14 @@ function PublicListingsContent() {
   // filter change automatically resets pagination back to the first chunk.
   const listingsQuery = useInfiniteSearchListings(activeParams, LISTINGS_PAGE_SIZE)
   const language = useCurrentLanguage()
+  // Infinite scroll may append the same listing across pages when the backend
+  // order shifts between fetches (VIP-first ordering, expiring promotions).
+  // Dedupe by id to keep keys unique and avoid duplicate cards.
   const items = useMemo(
-    () => (listingsQuery.data?.pages ?? []).flatMap((page) => page.items ?? []),
+    () =>
+      uniqueById(
+        (listingsQuery.data?.pages ?? []).flatMap((page) => page.items ?? [])
+      ),
     [listingsQuery.data]
   )
   const totalCount = listingsQuery.data?.pages[0]?.totalCount ?? items.length
@@ -168,7 +175,7 @@ function PublicListingsContent() {
             <>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
                 {items.map((listing) => (
-                  <ListingCard key={listing.id} listing={listing} />
+                  <ListingCard key={`listings-page-${listing.id}`} listing={listing} />
                 ))}
                 {listingsQuery.isFetchingNextPage
                   ? Array.from({ length: 4 }).map((_, index) => (

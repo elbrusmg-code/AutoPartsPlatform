@@ -49,11 +49,23 @@ export async function logoutCustomer(refreshToken = "") {
 }
 
 export async function getCurrentUser() {
-  const response = await apiClient.get<PublicAuthUser | { data: PublicAuthUser }>(
-    "/api/auth/me"
-  )
+  // Guests hitting a public page will receive 401 from /auth/me. That is the
+  // expected "not logged in" state, so normalize it to `null` instead of
+  // throwing — throwing would trip TanStack Query's error state and produce
+  // console noise on every public visit.
+  try {
+    const response = await apiClient.get<
+      PublicAuthUser | { data: PublicAuthUser }
+    >("/api/auth/me")
 
-  return unwrapApiResponse<PublicAuthUser>(response.data)
+    return unwrapApiResponse<PublicAuthUser>(response.data)
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      return null
+    }
+
+    throw error
+  }
 }
 
 export function getAuthAccessToken(response?: PublicAuthResponse | null) {

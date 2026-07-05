@@ -40,6 +40,7 @@ import type {
 } from "@/features/public-sellers/types"
 import { formatDate } from "@/lib/format"
 import { getApiBaseUrl } from "@/lib/runtime-config"
+import { uniqueById } from "@/lib/utils"
 
 export default function PublicSellerDetailPage() {
   const params = useParams<{ slug: string }>()
@@ -77,7 +78,10 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
     4
   )
   const listingItems = useMemo(
-    () => (sellerListings.data?.pages ?? []).flatMap((page) => page.items ?? []),
+    () =>
+      uniqueById(
+        (sellerListings.data?.pages ?? []).flatMap((page) => page.items ?? [])
+      ),
     [sellerListings.data]
   )
   const listingsTotalCount =
@@ -317,11 +321,11 @@ function SellerListingsSection({
       <CardContent>
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3">
           {listings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
+            <ListingCard key={`store-${sellerId}-${listing.id}`} listing={listing} />
           ))}
           {isFetchingNextPage
             ? Array.from({ length: 2 }).map((_, index) => (
-                <ListingCardSkeleton key={`next-${index}`} />
+                <ListingCardSkeleton key={`store-${sellerId}-next-${index}`} />
               ))
             : null}
         </div>

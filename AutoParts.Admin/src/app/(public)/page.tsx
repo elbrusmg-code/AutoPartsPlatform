@@ -32,6 +32,7 @@ import type { PublicListingCard } from "@/features/public-listings/types"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 import { usePublicPartRequests } from "@/features/public-requests/hooks"
 import { useLatestSellers } from "@/features/public-sellers/hooks"
+import { uniqueById } from "@/lib/utils"
 
 const HOME_PAGE_SIZE = 4
 
@@ -62,8 +63,14 @@ export default function PublicHomePage() {
       ? "/seller/listings/create"
       : "/account/listings/create"
 
+  // Infinite scroll may append the same listing twice when the backend order
+  // shifts between page fetches (VIP-first ordering, expiring promotions).
+  // Dedupe by id so keys stay unique and no duplicate cards render.
   const latestItems = useMemo(
-    () => (latestListings.data?.pages ?? []).flatMap((page) => page.items ?? []),
+    () =>
+      uniqueById(
+        (latestListings.data?.pages ?? []).flatMap((page) => page.items ?? [])
+      ),
     [latestListings.data]
   )
 
@@ -263,11 +270,17 @@ export default function PublicHomePage() {
   )
 }
 
-function ListingGrid({ listings }: { listings: PublicListingCard[] }) {
+function ListingGrid({
+  listings,
+  section = "home-latest",
+}: {
+  listings: PublicListingCard[]
+  section?: string
+}) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
       {listings.map((listing) => (
-        <ListingCard key={listing.id} listing={listing} />
+        <ListingCard key={`${section}-${listing.id}`} listing={listing} />
       ))}
     </div>
   )

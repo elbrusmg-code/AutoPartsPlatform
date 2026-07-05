@@ -979,6 +979,27 @@ Stage guardrails:
   reseeded, or cleaned for this stage. Keep
   `SeedOptions:ResetUserGeneratedDataOnStartup=false`.
 
+## Stage 20B-Hotfix-2 Guest Auth Cleanup + Duplicate Key Fix
+
+Frontend-only stabilization (no backend contract change):
+
+- `GET /api/auth/me` returning 401 is the expected guest state. The frontend
+  now treats it as "unauthenticated" (returns `null` and stops there) and no
+  longer triggers `POST /api/auth/refresh` on that 401. The refresh flow still
+  fires for **non-auth** protected endpoints when the access-token cookie
+  expires for a logged-in user.
+- Auth endpoints (`/auth/me`, `/auth/login`, `/auth/register`, `/auth/refresh`,
+  `/auth/logout`) are all excluded from the 401 → refresh → retry interceptor,
+  so guests no longer see repeated `refresh` 400/429 in the browser network log.
+- Public listing grids (homepage latest, `/listings` search, store pages,
+  individual-seller pages, listing-detail related/same-seller rails) dedupe by
+  id via a shared `uniqueById` helper and use section-prefixed React keys, so
+  no duplicate-key warnings fire when the backend order shifts between infinite
+  pages or when the same listing appears in adjacent rails.
+- No API contract, no schema, no payment/checkout/order/delivery/escrow
+  behavior was added. The development database was not reset. Keep
+  `SeedOptions:ResetUserGeneratedDataOnStartup=false`.
+
 ## Stage 20B-Fix-3 Mobile Seller Dashboard + Quick Actions
 
 Frontend behavior (no backend contract change):

@@ -243,6 +243,28 @@ Stage 20B-Fix-1 marketplace browsing notes:
 - public API listing ordering ranks active VIP/featured/promoted listings first and then latest approved listings; payment, checkout, order, delivery, and escrow flows were not added
 - the database was not reset and existing manual QA data was preserved
 
+Stage 20B-Hotfix-2 stabilized guest console noise and duplicate listing keys without resetting development data:
+
+- shared `uniqueById` helper in `src/lib/utils.ts` dedupes listing lists by id so
+  infinite scroll never re-appends the same listing when the backend order
+  shifts between pages (VIP-first ordering, expiring promotions)
+- homepage latest, `/listings` search, and `/sellers/{slug}` store grids now
+  dedupe with `uniqueById` and use section-prefixed React keys
+  (`home-latest-*`, `listings-page-*`, `store-{sellerId}-*`,
+  `individual-{slug}-*`, `same-seller-*`, `related-*`) so no duplicate-key
+  warnings fire on `/`, `/listings`, or `/listings/{slug}`
+- the axios response interceptor no longer triggers `/api/auth/refresh` when the
+  401 came from any auth endpoint (`/auth/me`, `/auth/login`, `/auth/register`,
+  `/auth/refresh`, `/auth/logout`); guests visiting public pages see one 401
+  from `/auth/me` and nothing else in the console
+- `getCurrentUser` returns `null` on a 401 instead of throwing, so React Query
+  keeps the guest state clean without an error toast/console spam
+- authenticated flow is unchanged: `/auth/me` 200 for logged-in users, refresh
+  still fires on protected endpoint 401s, admin/customer/seller redirects still
+  work; VIP/promoted-first ordering and the 4-by-4 chunked grid are preserved
+- the database was not reset; `ResetUserGeneratedDataOnStartup` stayed `false`
+  and existing manual QA data was preserved
+
 Stage 20B-Fix-3 turned the mobile seller panel into an app-style management screen without resetting development data:
 
 - `/seller` now renders a mobile-first, app-like layout below `sm` while the

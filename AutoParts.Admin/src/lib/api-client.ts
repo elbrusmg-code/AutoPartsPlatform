@@ -41,6 +41,23 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+// Auth endpoints must never trigger the refresh flow. `/auth/me` in particular
+// is called on every public page load to detect the guest state; refreshing on
+// its 401 caused a guest console spam (`/auth/refresh` 400/429).
+function isAuthEndpoint(url?: string) {
+  if (!url) {
+    return false
+  }
+
+  return (
+    url.includes("/api/auth/me") ||
+    url.includes("/api/auth/login") ||
+    url.includes("/api/auth/register") ||
+    url.includes("/api/auth/refresh") ||
+    url.includes("/api/auth/logout")
+  )
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiEnvelope<unknown>>) => {
@@ -50,9 +67,7 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes("/api/auth/login") &&
-      !originalRequest.url?.includes("/api/auth/refresh") &&
-      !originalRequest.url?.includes("/api/auth/logout")
+      !isAuthEndpoint(originalRequest.url)
     ) {
       originalRequest._retry = true
 
@@ -62,7 +77,10 @@ apiClient.interceptors.response.use(
       } catch {
         handleUnauthorizedRedirect()
       }
-    } else if (error.response?.status === 401) {
+    } else if (
+      error.response?.status === 401 &&
+      !isAuthEndpoint(originalRequest?.url)
+    ) {
       handleUnauthorizedRedirect()
     }
 

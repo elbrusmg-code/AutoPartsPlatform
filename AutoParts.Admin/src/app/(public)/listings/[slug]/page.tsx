@@ -193,11 +193,13 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
               title={t("listingDetail.sameSellerListings", language)}
               listings={sameSellerQuery.data ?? []}
               isLoading={sameSellerQuery.isLoading}
+              railKey="same-seller"
             />
             <ListingRail
               title={t("listingDetail.relatedListings", language)}
               listings={relatedQuery.data ?? []}
               isLoading={relatedQuery.isLoading}
+              railKey="related"
             />
           </div>
 
@@ -432,10 +434,12 @@ function ListingRail({
   title,
   listings,
   isLoading,
+  railKey,
 }: {
   title: string
   listings: PublicListingCard[]
   isLoading: boolean
+  railKey: string
 }) {
   if (isLoading) {
     return (
@@ -445,7 +449,7 @@ function ListingRail({
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-72 rounded-lg" />
+            <Skeleton key={`${railKey}-skeleton-${index}`} className="h-72 rounded-lg" />
           ))}
         </CardContent>
       </Card>
@@ -463,7 +467,7 @@ function ListingRail({
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {listings.map((item) => (
-          <ListingCard key={item.id} listing={item} />
+          <ListingCard key={`${railKey}-${item.id}`} listing={item} />
         ))}
       </CardContent>
     </Card>

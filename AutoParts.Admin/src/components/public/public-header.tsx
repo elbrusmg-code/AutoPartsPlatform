@@ -84,7 +84,7 @@ export function PublicHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-[0_1px_10px_rgba(15,23,42,0.06)] backdrop-blur">
+    <header data-public-header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-[0_1px_10px_rgba(15,23,42,0.06)] backdrop-blur">
       <div className="mx-auto flex h-14 min-w-0 max-w-7xl items-center gap-3 px-3 sm:px-5 lg:px-8">
         <Link
           href="/"

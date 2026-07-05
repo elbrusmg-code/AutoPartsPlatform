@@ -20,10 +20,10 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         !isAuthPage && "pb-24 md:pb-0"
       )}
     >
-      <PublicHeader key={pathname} />
+      <PublicHeader  />
       <main>{children}</main>
       {isAuthPage ? null : <PublicFooter />}
-      {isAuthPage ? null : <MobileAppNav key={pathname} mode="public" />}
+      {isAuthPage ? null : <MobileAppNav  mode="public" />}
     </div>
   )
 }

@@ -40,7 +40,7 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+    <header data-public-header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
       <div className="flex h-14 min-w-0 items-center gap-2 px-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
