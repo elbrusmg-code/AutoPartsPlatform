@@ -6,4 +6,6 @@ public class CreateListingPromotionRequest
     public int ListingId { get; set; }
     public int PromotionPackageId { get; set; }
     public int? PaymentProviderId { get; set; }
+    public string? Note { get; set; }
+    public string? PaymentMethod { get; set; }
 }

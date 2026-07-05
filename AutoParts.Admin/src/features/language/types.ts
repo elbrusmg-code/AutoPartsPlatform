@@ -14,22 +14,4 @@ export type TranslatableName = {
   }> | null
 }
 
-export type DictionaryKey =
-  | "nav.listings"
-  | "nav.requests"
-  | "nav.sellers"
-  | "nav.createListing"
-  | "nav.createRequest"
-  | "nav.login"
-  | "nav.register"
-  | "nav.account"
-  | "nav.storeDashboard"
-  | "search.placeholder"
-  | "search.filters"
-  | "common.viewDetails"
-  | "common.sendOffer"
-  | "common.create"
-  | "common.cancel"
-  | "common.loading"
-  | "common.empty"
-
+export type DictionaryKey = string

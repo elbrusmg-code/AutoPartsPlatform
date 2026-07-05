@@ -21,6 +21,10 @@ public interface ISellerService
         int userId,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<IndividualSellerPublicDto>> GetIndividualSellerPublicAsync(
+        string slug,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<SellerProfileMutationResultDto>> CreateAsync(
         CreateSellerProfileRequest request,
         CancellationToken cancellationToken = default);

@@ -58,6 +58,22 @@ On successful admin login:
 
 JWT values are not stored in localStorage or sessionStorage. Legacy token keys are cleared automatically during auth flows.
 
+## Production Environment
+
+Use `AutoParts.Admin/.env.example` for safe production placeholders:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=https://api.example.com
+NEXT_PUBLIC_SIGNALR_BASE_URL=https://api.example.com
+NEXT_PUBLIC_APP_URL=https://app.example.com
+NEXT_PUBLIC_DEFAULT_LANGUAGE=az
+```
+
+Production builds do not silently fall back to localhost when the API base URL
+is missing. Set `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_SIGNALR_BASE_URL`
+explicitly for split frontend/backend deployments. Auth tokens remain in
+HttpOnly API cookies; only `autoparts.ui.language` is stored in localStorage.
+
 ## Implemented Pages
 
 - `/` redirects to `/admin/login`
@@ -202,9 +218,139 @@ Stage 19E-UI polished the public/customer marketplace UI:
 - redesigned public header with compact nav, stronger brand styling, and AZ/RU/EN language placeholder
 - polished login/register pages with marketplace-style auth cards
 - compact public footer/auth layout
+
+Stage 20B redesigned the public marketplace into a compact premium grid without resetting development data:
+
+- compact marketplace listing card (`src/components/public/listing-card.tsx`): 4:3 image, favorite button, VIP/Featured + seller-type badges, price-led hierarchy, 2-line title, one-line fitment, compact seller/city/date, whole-card link
+- responsive grid density: 2 columns on mobile, 3 on tablet, 4 on desktop; homepage, `/listings`, and store pages share the same compact grid and shared skeleton (`listing-card-skeleton.tsx`)
+- image polish: native lazy loading + async decoding, `object-cover` (no stretch), premium no-photo placeholder, and an `onError` fallback so broken uploads never break the layout
+- homepage hero is now compact and search-first: quick search bar, popular alias searches, DB-driven quick category chips (localized via `nameTranslations`), and `Elanlara bax` / `Sorğu yarat` / `Elan yerləşdir` CTAs; featured/latest sections stay compact with no oversized empty gaps
+- chunked loading via `useInfiniteSearchListings` + shared `LoadMoreControls`: `pageSize` 8, a "Daha çox göstər" button, optional near-bottom auto-load on `/listings`, and an end state; filters live in the query key so changing any filter resets pagination to page 1
+- `/listings` shows a results count and "showing X of Y" and keeps the collapsible mobile filter panel with active-filter chips
+- store pages (`/sellers/{slug}`) use the compact grid with a listing-count badge and load more
+- performance: catalog lookups (`usePublic­Catalog` hooks) now cache for 15 min to avoid refetching brands/categories/cities across navigations; grids render in chunks with skeletons instead of blank states
+- bug fix: the API client's 401 redirect used a `/seller` prefix that also matched the public `/sellers` pages, bouncing guests to login; it now matches only the seller dashboard (`/seller`, `/seller/...`) so public store pages stay guest-accessible
+- catalog/category names remain DB-driven; only static UI labels were added to the frontend dictionary (AZ/RU/EN)
+- the database was not reset for this stage; existing manual QA records are preserved and 6 extra listings were added through the normal create/approve API for load-more testing
+
+Stage 20B-Fix-1 marketplace browsing notes:
+
+- the homepage hero remains compact and search-first, with a central search box, DB-driven category shortcuts, popular quick-search chips, and small aligned CTAs
+- the separate homepage featured/VIP section is hidden for now; VIP/featured/boosted listings are shown first inside the normal latest listings grid
+- homepage, `/listings`, and public store listing grids use infinite scroll chunks of 4 records through the existing `/api/listings/search` page/pageSize contract, with skeleton cards and a load-more fallback
+- public listing search keeps filters URL-synced; clearing filters resets the URL and pagination; homepage quick chips navigate with `query`, while category chips navigate with `categoryId`
+- broad free-text search is sent as `keyword`; `partAliasKeyword` is no longer populated from every query, preventing brand/model/OEM searches from being over-constrained by alias-only filtering
+- public API listing ordering ranks active VIP/featured/promoted listings first and then latest approved listings; payment, checkout, order, delivery, and escrow flows were not added
+- the database was not reset and existing manual QA data was preserved
+
+Stage 20B-Fix-3 turned the mobile seller panel into an app-style management screen without resetting development data:
+
+- `/seller` now renders a mobile-first, app-like layout below `sm` while the
+  tablet/desktop hero + sidebar stay professional and unchanged: a compact store
+  status card (logo, store name, approved badge, city, public-store + edit-profile
+  buttons — no oversized cover), a primary action row (Yeni elan / Hissə
+  sorğuları), a 2×2 stats grid (active, pending, messages, notifications), an
+  app-like quick management tile grid, and a recent-activity/notifications block
+- the mobile bottom-nav center `+` now opens a seller-specific quick-action bottom
+  sheet (`mobile-app-nav.tsx`): it shows the store name + approved status header
+  and an 8-tile launcher — Yeni elan, Elanlarım, Hissə sorğuları, Mesajlar,
+  Bildirişlər, Mağaza profili, Public mağaza (`/sellers/{slug}`), and Fərdi hesab
+  (`/account`); it closes on outside click, Escape, the close button, and route
+  change, with no horizontal overflow
+- other roles keep their existing quick menus (guests, customers/applicants,
+  admins are unchanged); only approved sellers get the seller launcher, and
+  non-sellers hitting `/seller` are still redirected by the seller status guard
+- seller subpages (`/seller/listings`, `/seller/listings/create`,
+  `/seller/requests`, `/seller/messages`, `/seller/profile`) verified at 390 /
+  768 / desktop with no document-level horizontal overflow and bottom-nav-safe
+  padding; the profile page stacks form sections cleanly on mobile
+- added `sellerMobile.*` AZ/RU/EN dictionary keys with short mobile labels;
+  catalog/category names stay DB-driven
+- no backend contract change; the mobile panel reuses the existing
+  `GET /api/my/seller-profile`, `GET /api/my/listings`, messaging/notification
+  unread-count endpoints
+- the database was not reset; `ResetUserGeneratedDataOnStartup` stayed `false`
+  and existing manual QA data was preserved (a test seller was created and
+  approved through the normal register → apply → admin-approve API for
+  verification, deleting nothing)
+
+Stage 20B-Fix-2 added mobile app navigation without resetting development data:
+
+- public, customer, seller, and admin shells now mount a shared mobile bottom
+  navigation (`src/components/mobile/mobile-app-nav.tsx`) below the `md`
+  breakpoint; tablet and desktop keep the existing headers/sidebars
+- the mobile nav is role-aware: guests see marketplace links and login/account,
+  customers see account/listing/request actions, seller applicants see seller
+  status, approved sellers see seller-panel links, and admins see moderation
+  links
+- a centered quick-action button opens role-specific shortcuts such as post
+  listing, create request, messages, seller profile, reports, users, or
+  moderation; unread messages/notifications reuse the existing count hooks
+- public mobile header now includes a compact search panel with quick chips that
+  route to `/listings?query=...`
+- customer and seller dashboard cards/stats were tightened for phone layouts,
+  while sidebars remain visible from `md` upward
+- no payments, checkout, order creation, delivery, escrow, paid APIs, or
+  deployment behavior was added
+- the database was not reset; `ResetUserGeneratedDataOnStartup` stayed `false`
+  and existing manual QA data was preserved
+
+Stage 20A added public marketplace polish without resetting development data:
+
+- public individual seller pages at `/individual-sellers/{slug}`
+- individual listing contact cards now link to the seller's public listings page
+- store listing contact cards continue linking to `/sellers/{slug}`
+- guest listings do not expose a profile link
+- listing detail now has a stronger gallery/detail/contact layout, share/copy link action, report affordance, metadata/code/fitment sections, and related/same-seller rails
+- public listing and seller read-only queries use longer TanStack Query cache windows for better perceived speed
+- privacy rule: individual seller public pages show display name, city, member-since date, listing count, and approved public listings only; they do not show email, raw user id, or private account phone
+- the database was not reset for this stage; existing manual QA records are preserved
+
+Stage 19Z-Cleanup prepared clean manual testing:
+
+- added a Development-only user-generated data reset flag
+- kept demo seed disabled by default
+- preserved catalog, lookup/configuration seed data, and admin bootstrap behavior
+- separated seller applications from approved/rejected/blocked stores in admin sellers
+- seller approval promotes the linked user from `User` to `Seller`
+- `/seller` remains gated by an approved seller profile, not role alone
+- the customer account remains an individual dashboard; approved sellers get a separate store dashboard link
+- normal admin UI uses moderation/block/unblock actions instead of destructive delete-all controls
 - i18n-ready public text dictionary
 - polished listing/seller/favorite cards
 - polished account/favorites customer UI
+
+Stage 19Z-Polish refined the clean manual-test public surface:
+
+- public header/footer/homepage use AZ/RU/EN dictionary strings for visible shell
+  copy, quick-search text, trust cards, footer links, and seller-application
+  status labels
+- the language switcher now renders compact `AZ/RU/EN` labels on desktop and
+  mobile to avoid nav overflow
+- listing, request, and seller cards handle no-photo states, long OEM/fitment
+  strings, long seller names, cities, and working-hours text without horizontal
+  overflow
+- guest listing success copy now states that the listing was submitted for admin
+  review and will appear after approval, with AZ/RU/EN translations
+- final local reset verification preserves catalog data while user-generated
+  users, sellers, listings, requests, offers, conversations, notifications,
+  payments, and reports are zeroed
+
+Stage 19Z-UX-Fix refined approved seller routing and public listing contact UX:
+
+- successful customer login now defaults approved seller profiles to `/seller`,
+  while explicit `returnUrl` links are still honored
+- public and customer headers route approved sellers to seller-first actions
+  (`/seller`, `/seller/listings/create`, seller profile, public store) while
+  keeping `/account` available as the personal account area
+- seller dashboard metrics now include unread messages and notifications, with a
+  clearer approved-store hero/status treatment
+- public listing detail uses safe additive seller/contact metadata from the API,
+  shows store/individual/guest seller context, masks phone until reveal, opens
+  WhatsApp only when allowed, and does not render contact email or internal user
+  ids
+- route guards remain profile-status based: a role alone still does not unlock
+  `/seller`
 
 Stage 19E-UI-Fix refined the public/auth design:
 
@@ -653,6 +799,157 @@ Known not implemented in Stage 19U:
 - escrow
 - external OEM/VIN provider
 - deployment
+
+Stage 19V cleaned up i18n resources:
+
+- static public/customer/seller UI labels now live in
+  `src/features/language` dictionary/resources with AZ/RU/EN keys and safe
+  fallback to AZ, then to the key
+- public header, shared listing/request/seller cards, public filters,
+  customer/seller sidebars, messages, notifications, and major marketplace
+  headings/actions use the dictionary helper
+- catalog category/subcategory labels remain backend/database-driven through
+  `nameTranslations` and `getLocalizedName`; category names were not copied
+  into the frontend dictionary
+- the API client sends the selected UI language as `Accept-Language`
+- backend localization keeps the existing `SharedResource` foundation, adds
+  requested validation/error key aliases, and falls back to AZ when a culture
+  value is missing
+- language switcher labels were polished for AZ/RU/EN and compact/mobile
+  layouts continue using short labels to avoid overflow
+- `localStorage` is still limited to `autoparts.ui.language`; legacy token keys
+  are only removed by cleanup code
+- notifications currently store generated text at creation time; a future stage
+  can store notification type plus payload and render localized text
+
+Known not implemented in Stage 19V:
+
+- full admin translation
+- SEO localized routes or professional route-based i18n
+- notification payload-based localization or migration of old notifications
+- external translation API
+- external OEM/VIN provider
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- deployment
+
+Stage 19W polished approved seller store profiles:
+
+- `/seller/profile` lets approved sellers edit the public store name, type,
+  city, description, phone, WhatsApp, email, website, address, logo, and cover
+  image using the existing protected seller profile endpoints
+- seller logo/cover uploads use authenticated upload scopes
+  `seller-logos` and `seller-covers`; uploaded URLs are then saved on
+  `PUT /api/my/seller-profile/{id}`
+- the seller dashboard now leads with the store cover/logo, public page action,
+  profile edit action, listing/request/message shortcuts, and listing stats
+- seller sidebar/header navigation separates store profile, public store page,
+  and personal account
+- `/sellers` adds city filtering and keeps URL-synced seller search/type/take
+  filters
+- `/sellers/{slug}` now renders a fuller shop page with cover/logo, verified
+  badge, about text, contact details, branches, brands, working hours, and
+  dynamic listing previews
+- `GET /api/sellers/latest` cards now include description and approved listing
+  count so public cards/search can show real shop data
+- added AZ/RU/EN dictionary labels for seller profile, seller dashboard, and
+  public store detail surfaces
+
+Known not implemented in Stage 19W:
+
+- branch management UI
+- working-hours management UI
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- deployment
+
+Stage 19X added promotions / VIP listing foundation:
+
+- public promotion package loading through `GET /api/promotions/packages/active`
+- owner promotion request flow through
+  `POST /api/my/listings/{listingId}/promotions`
+- `/account/listings/{id}/promote` and `/seller/listings/{id}/promote` package
+  selection pages for approved/public owner listings
+- owner listing cards show active/pending/rejected promotion summary where the
+  backend returns it
+- `/admin/promotions` moderation page for pending listing promotion requests
+  with approve and reject-with-reason actions
+- public listing cards render VIP, featured, homepage, and boosted badges from
+  active promotion windows
+- admin sidebar links to Promotions
+- AZ/RU/EN dictionary keys were added for promotion labels and actions
+- backend approval activates a time-bound promotion window and sends owner
+  notifications when notification services are available
+
+Known not implemented in Stage 19X:
+
+- real online payment gateway
+- checkout
+- balance/wallet deduction
+- invoices
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- deployment
+
+## Stage 19Y Production Readiness
+
+Stage 19Y added production-readiness documentation and small deployment safety
+fixes:
+
+- backend deployment guide and smoke checklist
+- safe backend and frontend `.env.example` files
+- `/health` database connectivity check
+- wildcard CORS rejection for credentialed cookie deployments
+- production-safe frontend runtime URL fallback
+- `NEXT_PUBLIC_DEFAULT_LANGUAGE` support
+- deployment notes for cookie/CORS/CSRF, seed/demo mode, migrations, logging,
+  OpenAPI, storage, and manual smoke testing
+
+Build commands:
+
+```bash
+dotnet build AutoPartsPlatform.slnx
+dotnet publish AutoParts.Api/AutoParts.Api.csproj -c Release -o ./publish
+cd AutoParts.Admin
+npm ci
+npm run lint
+npm run build
+npm start
+```
+
+Deployment docs:
+
+- `AutoParts.Api/Docs/deployment-guide.md`
+- `AutoParts.Api/Docs/production-smoke-checklist.md`
+
+## Seed policy (Stage 19Z-Fix)
+
+The database seed is split into two independent, idempotent paths:
+
+- **Master/catalog seed** (`DataSeeder`, run when `SeedDataOnStartup=true`):
+  languages, currencies, an expanded Azerbaijan cities list, a full vehicle
+  catalog (76 brands, popular models, key generations/body codes/engine codes),
+  and a rich part catalog (18 categories, ~80 subcategories) with AZ/RU/EN
+  `nameTranslations` and search aliases (including translit spellings). It only
+  touches foundation/catalog/lookup tables, matches by slug/code, and never
+  creates users, sellers, listings, requests, offers, or messages.
+- **Demo marketplace seed** (`DemoSeedService`): Development-only and opt-in via
+  `SeedOptions:EnableDemoSeed` (or `DemoSeed:Enabled`). Disabled by default, so a
+  default run seeds catalog + admin only — no demo users/sellers/listings.
+
+Catalog names are DB-driven through `nameTranslations`; they are never stored in
+frontend dictionaries or backend `.resx`. Frontend dictionaries hold static UI
+labels only. No demo credentials are seeded by default, and admin creation is
+config/env-driven (`AdminBootstrap`). To clear old local demo data, reset the
+database manually (drop → migrate → seed) — the seed never deletes data. See
+`AutoParts.Api/Docs/deployment-guide.md` for the full policy and reset steps.
 
 ## Backend Integration
 

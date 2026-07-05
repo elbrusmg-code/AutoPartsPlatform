@@ -12,6 +12,20 @@ public interface IMonetizationService
         CreateListingPromotionRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<List<ListingPromotionDto>>> GetListingPromotionsAsync(
+        int take = 100,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<ListingPromotionDto>> ApproveListingPromotionAsync(
+        int promotionId,
+        int adminUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<ListingPromotionDto>> RejectListingPromotionAsync(
+        int promotionId,
+        RejectListingPromotionRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<SellerSubscriptionDto>> CreateSellerSubscriptionAsync(
         CreateSellerSubscriptionRequest request,
         CancellationToken cancellationToken = default);

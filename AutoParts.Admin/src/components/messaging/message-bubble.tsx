@@ -5,6 +5,7 @@ import { Paperclip } from "lucide-react"
 import type { MessageItem } from "@/features/messaging/types"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 export function MessageBubble({
   message,
@@ -73,6 +74,6 @@ function resolveFileUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

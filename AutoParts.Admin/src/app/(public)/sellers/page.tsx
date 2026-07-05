@@ -16,6 +16,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
+import { useCities } from "@/features/public-catalog/hooks"
 import { useLatestSellers } from "@/features/public-sellers/hooks"
 import type { PublicSellerCard } from "@/features/public-sellers/types"
 
@@ -24,6 +27,7 @@ const takeOptions = ["20", "50", "100"]
 type SellerFilterState = {
   query: string
   type: string
+  city: string
   take: string
 }
 
@@ -37,6 +41,7 @@ export default function PublicSellersPage() {
 
 function PublicSellersContent() {
   const router = useRouter()
+  const language = useCurrentLanguage()
   const searchParams = useSearchParams()
   const activeFilters = useMemo(
     () => readSellerSearchParams(searchParams),
@@ -44,6 +49,7 @@ function PublicSellersContent() {
   )
   const take = Number(activeFilters.take) || 20
   const sellersQuery = useLatestSellers(take)
+  const citiesQuery = useCities()
   const sellers = useMemo(() => sellersQuery.data ?? [], [sellersQuery.data])
   const typeOptions = useMemo(() => getSellerTypeOptions(sellers), [sellers])
   const filteredSellers = useMemo(
@@ -59,11 +65,9 @@ function PublicSellersContent() {
     <div className="bg-slate-50">
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-semibold tracking-normal text-slate-950">
-            Satıcılar
-          </h1>
+          <h1 className="text-3xl font-semibold tracking-normal text-slate-950">{t("sellers.title", language)}</h1>
           <p className="mt-2 max-w-2xl text-slate-600">
-            Avtomobil ehtiyat hissələri satan mağaza və şəxsləri kəşf edin.
+            {t("sellers.subtitle", language)}
           </p>
         </div>
       </section>
@@ -72,7 +76,9 @@ function PublicSellersContent() {
         <SellersFilterForm
           key={searchParams.toString()}
           initialFilters={activeFilters}
+          language={language}
           typeOptions={typeOptions}
+          cityOptions={citiesQuery.data ?? []}
           onClear={clearFilters}
         />
 
@@ -80,8 +86,8 @@ function PublicSellersContent() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium text-slate-500">
               {sellersQuery.isLoading
-                ? "Satıcılar yüklənir"
-                : `${filteredSellers.length} satıcı tapıldı`}
+                ? t("sellers.loading", language)
+                : t("sellers.found", language, { count: filteredSellers.length })}
             </p>
           </div>
 
@@ -89,12 +95,10 @@ function PublicSellersContent() {
             <SellerSkeletonGrid />
           ) : sellersQuery.isError ? (
             <StateCard
-              title="Satıcıları yükləmək mümkün olmadı"
-              description="Bir az sonra yenidən cəhd edin."
+              title={t("sellers.loadError", language)}
+              description={t("emptyStates.retryLater", language)}
               action={
-                <Button variant="outline" onClick={() => sellersQuery.refetch()}>
-                  Yenidən yoxla
-                </Button>
+                <Button variant="outline" onClick={() => sellersQuery.refetch()}>{t("common.retry", language)}</Button>
               }
             />
           ) : filteredSellers.length > 0 ? (
@@ -105,12 +109,10 @@ function PublicSellersContent() {
             </div>
           ) : (
             <StateCard
-              title="Uyğun satıcı tapılmadı"
-              description="Axtarış sözünü dəyişin və ya filtrləri təmizləyin."
+              title={t("sellers.noResults", language)}
+              description={t("sellers.noResultsCta", language)}
               action={
-                <Button variant="outline" onClick={clearFilters}>
-                  Filtrləri təmizlə
-                </Button>
+                <Button variant="outline" onClick={clearFilters}>{t("common.clearFilters", language)}</Button>
               }
             />
           )}
@@ -122,11 +124,15 @@ function PublicSellersContent() {
 
 function SellersFilterForm({
   initialFilters,
+  language,
   typeOptions,
+  cityOptions,
   onClear,
 }: {
   initialFilters: SellerFilterState
+  language: ReturnType<typeof useCurrentLanguage>
   typeOptions: string[]
+  cityOptions: { id: number; name: string }[]
   onClear: () => void
 }) {
   const router = useRouter()
@@ -142,12 +148,10 @@ function SellersFilterForm({
       <Card className="border-slate-200 bg-white lg:sticky lg:top-20">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <SlidersHorizontal className="size-4" />
-            Filtrlər
-          </CardTitle>
+            <SlidersHorizontal className="size-4" />{t("search.filters", language)}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <FilterField label="Axtarış">
+          <FilterField label={t("common.search", language)}>
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
               <Input
@@ -159,12 +163,33 @@ function SellersFilterForm({
                   }))
                 }
                 className="pl-9"
-                placeholder="Satıcı adı, mağaza və ya şəhər..."
+                placeholder={t("sellers.searchPlaceholder", language)}
               />
             </div>
           </FilterField>
 
-          <FilterField label="Tip">
+          <FilterField label={t("sellers.cityFilter", language)}>
+            <Select
+              value={filters.city}
+              onValueChange={(value) =>
+                setFilters((current) => ({ ...current, city: value }))
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={t("sellers.allCities", language)} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("sellers.allCities", language)}</SelectItem>
+                {cityOptions.map((city) => (
+                  <SelectItem key={city.id} value={String(city.id)}>
+                    {city.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+
+          <FilterField label={t("common.type", language)}>
             <Select
               value={filters.type}
               onValueChange={(value) =>
@@ -172,10 +197,10 @@ function SellersFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {typeOptions.map((type) => (
                   <SelectItem key={type} value={type}>
                     {type}
@@ -185,7 +210,7 @@ function SellersFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Göstər">
+          <FilterField label={t("common.show", language)}>
             <Select
               value={filters.take}
               onValueChange={(value) =>
@@ -206,13 +231,9 @@ function SellersFilterForm({
           </FilterField>
 
           <div className="grid gap-2">
-            <Button className="h-10 bg-blue-700 text-white hover:bg-blue-800">
-              Axtar
-            </Button>
+            <Button className="h-10 bg-blue-700 text-white hover:bg-blue-800">{t("filters.apply", language)}</Button>
             <Button type="button" variant="outline" onClick={onClear}>
-              <X className="size-4" />
-              Filtrləri təmizlə
-            </Button>
+              <X className="size-4" />{t("common.clearFilters", language)}</Button>
           </div>
         </CardContent>
       </Card>
@@ -292,6 +313,7 @@ function readSellerSearchParams(
   return {
     query: params.get("query") ?? "",
     type: params.get("type") ?? "all",
+    city: params.get("city") ?? "all",
     take: takeOptions.includes(take ?? "") ? take ?? "20" : "20",
   }
 }
@@ -300,6 +322,7 @@ function buildSellersUrl(filters: SellerFilterState) {
   const params = new URLSearchParams()
   addParam(params, "query", filters.query)
   addParam(params, "type", filters.type === "all" ? "" : filters.type)
+  addParam(params, "city", filters.city === "all" ? "" : filters.city)
   addParam(params, "take", filters.take === "20" ? "" : filters.take)
 
   const query = params.toString()
@@ -312,6 +335,8 @@ function filterSellers(
 ) {
   const query = filters.query.trim().toLocaleLowerCase("az-AZ")
   const selectedType = filters.type === "all" ? "" : filters.type
+  const selectedCityId =
+    filters.city === "all" ? undefined : Number(filters.city)
 
   return sellers.filter((seller) => {
     const name = getSellerName(seller)
@@ -322,6 +347,7 @@ function filterSellers(
       seller.cityName,
       seller.description,
       seller.phoneNumber,
+      seller.whatsappNumber,
     ]
       .filter(Boolean)
       .join(" ")
@@ -329,7 +355,8 @@ function filterSellers(
 
     return (
       (!query || haystack.includes(query)) &&
-      (!selectedType || type === selectedType)
+      (!selectedType || type === selectedType) &&
+      (!selectedCityId || seller.cityId === selectedCityId)
     )
   })
 }
@@ -350,7 +377,7 @@ function getSellerName(seller: PublicSellerCard) {
     seller.storeName ||
     seller.companyName ||
     seller.name ||
-    "Adsız satıcı"
+    t("sellers.noName", "az")
   )
 }
 

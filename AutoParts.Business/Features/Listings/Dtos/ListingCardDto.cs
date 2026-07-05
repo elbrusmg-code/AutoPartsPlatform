@@ -42,6 +42,9 @@ public class ListingCardDto
 
     public bool IsVip { get; set; }
     public bool IsFeatured { get; set; }
+    public List<string> ActivePromotionTypes { get; set; } = new();
+    public List<ListingPromotionSummaryDto> ActivePromotions { get; set; } = new();
+    public bool CanPromote { get; set; }
 
     public string? Status { get; set; }
     public string? StatusLabel { get; set; }
@@ -60,4 +63,8 @@ public class ListingCardDto
     public DateTime CreatedAt { get; set; }
 
     public ListingSellerSummaryDto? Seller { get; set; }
+    public string? SellerType { get; set; }
+    public string? SellerDisplayName { get; set; }
+    public string? SellerCityName { get; set; }
+    public string? IndividualSellerSlug { get; set; }
 }

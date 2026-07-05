@@ -5,12 +5,13 @@ import {
   CheckCircle2,
   Eye,
   MoreHorizontal,
+  ShieldCheck,
   Store,
   XCircle,
 } from "lucide-react"
 
-import { AdminImage } from "@/components/admin/admin-image"
 import { AdminDataTable } from "@/components/admin/admin-data-table"
+import { AdminImage } from "@/components/admin/admin-image"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -52,94 +53,116 @@ export function SellersModerationTable({
         <Table>
           <TableHeader>
             <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
-              <TableHead className="min-w-72 px-4">Satıcı</TableHead>
+              <TableHead className="min-w-72 px-4">Satici</TableHead>
               <TableHead className="min-w-32">Tip</TableHead>
-              <TableHead className="min-w-56">Əlaqə</TableHead>
-              <TableHead className="min-w-32">Şəhər</TableHead>
+              <TableHead className="min-w-56">Elaqe</TableHead>
+              <TableHead className="min-w-32">Seher</TableHead>
               <TableHead className="min-w-32">Status</TableHead>
-              <TableHead className="min-w-40">Yaradılma tarixi</TableHead>
-              <TableHead className="w-20 text-right">Əməliyyatlar</TableHead>
+              <TableHead className="min-w-40">Yaradilma tarixi</TableHead>
+              <TableHead className="w-20 text-right">Emeliyyatlar</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sellers.map((seller) => (
-              <TableRow key={seller.id} className="hover:bg-slate-50">
-                <TableCell className="px-4">
-                  <div className="flex items-center gap-3">
-                    <SellerLogo seller={seller} />
+            {sellers.map((seller) => {
+              const status = normalizeStatus(seller.moderationStatus ?? seller.status)
+
+              return (
+                <TableRow key={seller.id} className="hover:bg-slate-50">
+                  <TableCell className="px-4">
+                    <div className="flex items-center gap-3">
+                      <SellerLogo seller={seller} />
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-950">
+                          {getSellerName(seller)}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          ID: {getSellerProfileId(seller)}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-slate-600">
+                    {seller.profileType || "-"}
+                  </TableCell>
+                  <TableCell className="text-slate-600">
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-slate-950">
-                        {getSellerName(seller)}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        ID: {getSellerProfileId(seller)}
+                      <p className="truncate">{seller.email || "-"}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {seller.phoneNumber || "-"}
                       </p>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-slate-600">
-                  {seller.profileType || "-"}
-                </TableCell>
-                <TableCell className="text-slate-600">
-                  <div className="min-w-0">
-                    <p className="truncate">{seller.email || "-"}</p>
-                    <p className="truncate text-xs text-slate-500">
-                      {seller.phoneNumber || "-"}
-                    </p>
-                  </div>
-                </TableCell>
-                <TableCell className="text-slate-600">
-                  {seller.cityName || "-"}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge
-                    value={seller.moderationStatus ?? seller.status}
-                  />
-                </TableCell>
-                <TableCell className="text-slate-600">
-                  {formatDate(seller.createdAt)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Satıcı əməliyyatları"
-                      >
-                        <MoreHorizontal className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem onClick={() => onViewDetail(seller)}>
-                        <Eye className="size-4" />
-                        Detala bax
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onClick={() => onChangeStatus(seller, "approve")}
-                      >
-                        <CheckCircle2 className="size-4" />
-                        Təsdiqlə
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => onChangeStatus(seller, "reject")}
-                      >
-                        <XCircle className="size-4" />
-                        Rədd et
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => onChangeStatus(seller, "block")}
-                      >
-                        <Ban className="size-4" />
-                        Blokla
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell className="text-slate-600">
+                    {seller.cityName || "-"}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge value={seller.moderationStatus ?? seller.status} />
+                  </TableCell>
+                  <TableCell className="text-slate-600">
+                    {formatDate(seller.createdAt)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Satici emeliyyatlari"
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem onClick={() => onViewDetail(seller)}>
+                          <Eye className="size-4" />
+                          Detala bax
+                        </DropdownMenuItem>
+                        {status === "pending" ? (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => onChangeStatus(seller, "approve")}
+                            >
+                              <CheckCircle2 className="size-4" />
+                              Tesdiqle
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => onChangeStatus(seller, "reject")}
+                            >
+                              <XCircle className="size-4" />
+                              Redd et
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                        {status === "approved" ? (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => onChangeStatus(seller, "block")}
+                            >
+                              <Ban className="size-4" />
+                              Blokla
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                        {status === "blocked" ? (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => onChangeStatus(seller, "unblock")}
+                            >
+                              <ShieldCheck className="size-4" />
+                              Bloku ac
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       </div>
@@ -174,12 +197,16 @@ function getSellerName(seller: AdminSellerModerationItem) {
     seller.companyName ||
     seller.title ||
     seller.ownerName ||
-    "Adsız satıcı"
+    "Adsiz satici"
   )
 }
 
 function getSellerProfileId(seller: AdminSellerModerationItem) {
   return seller.sellerProfileId ?? seller.id
+}
+
+function normalizeStatus(value?: string | null) {
+  return (value ?? "").trim().replace(/[\s_-]/g, "").toLowerCase()
 }
 
 function formatDate(value?: string | null) {

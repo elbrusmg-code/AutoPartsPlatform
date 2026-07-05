@@ -86,28 +86,28 @@ public class ListingRepository : IListingRepository
         {
             var normalizedKeyword = keyword.ToLowerInvariant();
             listings = listings.Where(listing =>
-                listing.Title.Contains(keyword) ||
-                listing.PartName.Contains(keyword) ||
-                (listing.Description != null && listing.Description.Contains(keyword)) ||
-                listing.Slug.Contains(keyword) ||
-                (listing.ConditionName != null && listing.ConditionName.Contains(keyword)) ||
-                (listing.OemCode != null && listing.OemCode.Contains(keyword)) ||
-                (listing.AlternativeCode != null && listing.AlternativeCode.Contains(keyword)) ||
-                (listing.Brand != null && listing.Brand.Name.Contains(keyword)) ||
+                listing.Title.ToLower().Contains(normalizedKeyword) ||
+                listing.PartName.ToLower().Contains(normalizedKeyword) ||
+                (listing.Description != null && listing.Description.ToLower().Contains(normalizedKeyword)) ||
+                listing.Slug.ToLower().Contains(normalizedKeyword) ||
+                (listing.ConditionName != null && listing.ConditionName.ToLower().Contains(normalizedKeyword)) ||
+                (listing.OemCode != null && listing.OemCode.ToLower().Contains(normalizedKeyword)) ||
+                (listing.AlternativeCode != null && listing.AlternativeCode.ToLower().Contains(normalizedKeyword)) ||
+                (listing.Brand != null && listing.Brand.Name.ToLower().Contains(normalizedKeyword)) ||
                 (listing.CarModel != null &&
-                    (listing.CarModel.Name.Contains(keyword) ||
-                        (listing.CarModel.DisplayName != null && listing.CarModel.DisplayName.Contains(keyword)))) ||
+                    (listing.CarModel.Name.ToLower().Contains(normalizedKeyword) ||
+                        (listing.CarModel.DisplayName != null && listing.CarModel.DisplayName.ToLower().Contains(normalizedKeyword)))) ||
                 (listing.CarGeneration != null &&
-                    (listing.CarGeneration.Name.Contains(keyword) ||
-                        (listing.CarGeneration.MainCode != null && listing.CarGeneration.MainCode.Contains(keyword)))) ||
+                    (listing.CarGeneration.Name.ToLower().Contains(normalizedKeyword) ||
+                        (listing.CarGeneration.MainCode != null && listing.CarGeneration.MainCode.ToLower().Contains(normalizedKeyword)))) ||
                 (listing.BodyCode != null &&
-                    (listing.BodyCode.Code.Contains(keyword) ||
-                        (listing.BodyCode.BodyTypeName != null && listing.BodyCode.BodyTypeName.Contains(keyword)))) ||
+                    (listing.BodyCode.Code.ToLower().Contains(normalizedKeyword) ||
+                        (listing.BodyCode.BodyTypeName != null && listing.BodyCode.BodyTypeName.ToLower().Contains(normalizedKeyword)))) ||
                 (listing.EngineCode != null &&
-                    (listing.EngineCode.Code.Contains(keyword) ||
-                        (listing.EngineCode.Name != null && listing.EngineCode.Name.Contains(keyword)))) ||
+                    (listing.EngineCode.Code.ToLower().Contains(normalizedKeyword) ||
+                        (listing.EngineCode.Name != null && listing.EngineCode.Name.ToLower().Contains(normalizedKeyword)))) ||
                 (listing.PartCategory != null &&
-                    (listing.PartCategory.Name.Contains(keyword) ||
+                    (listing.PartCategory.Name.ToLower().Contains(normalizedKeyword) ||
                         _context.EntityTranslations.Any(translation =>
                             translation.IsActive &&
                             translation.EntityName == nameof(PartCategory) &&
@@ -117,9 +117,9 @@ public class ListingRepository : IListingRepository
                         listing.PartCategory.Aliases.Any(alias =>
                             alias.IsActive &&
                             (alias.NormalizedKeyword.Contains(normalizedKeyword) ||
-                                alias.Keyword.Contains(keyword))))) ||
+                                alias.Keyword.ToLower().Contains(normalizedKeyword))))) ||
                 (listing.PartSubCategory != null &&
-                    (listing.PartSubCategory.Name.Contains(keyword) ||
+                    (listing.PartSubCategory.Name.ToLower().Contains(normalizedKeyword) ||
                         _context.EntityTranslations.Any(translation =>
                             translation.IsActive &&
                             translation.EntityName == nameof(PartSubCategory) &&
@@ -129,7 +129,7 @@ public class ListingRepository : IListingRepository
                         listing.PartSubCategory.Aliases.Any(alias =>
                             alias.IsActive &&
                             (alias.NormalizedKeyword.Contains(normalizedKeyword) ||
-                                alias.Keyword.Contains(keyword))))));
+                                alias.Keyword.ToLower().Contains(normalizedKeyword))))));
         }
 
         if (query.BrandId.HasValue)
@@ -172,6 +172,12 @@ public class ListingRepository : IListingRepository
             Enum.TryParse<ListingStatus>(query.StatusCode, ignoreCase: true, out var status))
         {
             listings = listings.Where(listing => listing.Status == status);
+            if (status == ListingStatus.Approved)
+            {
+                var utcNow = DateTime.UtcNow;
+                listings = listings.Where(listing =>
+                    !listing.ExpiresAt.HasValue || listing.ExpiresAt > utcNow);
+            }
         }
 
         // Listing currently has ListingStatus, but no separate moderation status property.
@@ -180,33 +186,75 @@ public class ListingRepository : IListingRepository
         }
 
         if (query.IsVip.HasValue)
-            listings = listings.Where(listing => listing.IsVip == query.IsVip.Value);
+        {
+            var utcNow = DateTime.UtcNow;
+            listings = query.IsVip.Value
+                ? listings.Where(listing =>
+                    listing.IsVip ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= utcNow &&
+                        promotion.EndsAt > utcNow &&
+                        promotion.PromotionPackage.MakesVip))
+                : listings.Where(listing =>
+                    !listing.IsVip &&
+                    !_context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= utcNow &&
+                        promotion.EndsAt > utcNow &&
+                        promotion.PromotionPackage.MakesVip));
+        }
 
         if (query.IsFeatured.HasValue)
-            listings = listings.Where(listing => listing.IsFeatured == query.IsFeatured.Value);
+        {
+            var utcNow = DateTime.UtcNow;
+            listings = query.IsFeatured.Value
+                ? listings.Where(listing =>
+                    listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= utcNow &&
+                        promotion.EndsAt > utcNow &&
+                        (promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                : listings.Where(listing =>
+                    !listing.IsFeatured &&
+                    !_context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= utcNow &&
+                        promotion.EndsAt > utcNow &&
+                        (promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)));
+        }
 
         if (query.HasImages == true)
             listings = listings.Where(listing => listing.Images.Any());
 
         if (!string.IsNullOrWhiteSpace(query.OemNumber))
         {
-            var oemNumber = query.OemNumber.Trim();
-            listings = listings.Where(listing => listing.OemCode != null && listing.OemCode.Contains(oemNumber));
+            var oemNumber = query.OemNumber.Trim().ToLowerInvariant();
+            listings = listings.Where(listing => listing.OemCode != null && listing.OemCode.ToLower().Contains(oemNumber));
         }
 
         if (!string.IsNullOrWhiteSpace(query.PartNumber))
         {
-            var partNumber = query.PartNumber.Trim();
+            var partNumber = query.PartNumber.Trim().ToLowerInvariant();
             listings = listings.Where(listing =>
-                (listing.OemCode != null && listing.OemCode.Contains(partNumber)) ||
-                (listing.AlternativeCode != null && listing.AlternativeCode.Contains(partNumber)) ||
-                listing.PartName.Contains(partNumber));
+                (listing.OemCode != null && listing.OemCode.ToLower().Contains(partNumber)) ||
+                (listing.AlternativeCode != null && listing.AlternativeCode.ToLower().Contains(partNumber)) ||
+                listing.PartName.ToLower().Contains(partNumber));
         }
 
         if (!string.IsNullOrWhiteSpace(query.AlternativePartNumber))
         {
-            var alternativePartNumber = query.AlternativePartNumber.Trim();
-            listings = listings.Where(listing => listing.AlternativeCode != null && listing.AlternativeCode.Contains(alternativePartNumber));
+            var alternativePartNumber = query.AlternativePartNumber.Trim().ToLowerInvariant();
+            listings = listings.Where(listing => listing.AlternativeCode != null && listing.AlternativeCode.ToLower().Contains(alternativePartNumber));
         }
 
         if (!string.IsNullOrWhiteSpace(query.PartAliasKeyword))
@@ -239,66 +287,148 @@ public class ListingRepository : IListingRepository
 
         if (!string.IsNullOrWhiteSpace(query.CompatibilityKeyword))
         {
-            var compatibilityKeyword = query.CompatibilityKeyword.Trim();
+            var compatibilityKeyword = query.CompatibilityKeyword.Trim().ToLowerInvariant();
             listings = listings.Where(listing =>
-                (listing.Brand != null && listing.Brand.Name.Contains(compatibilityKeyword)) ||
+                (listing.Brand != null && listing.Brand.Name.ToLower().Contains(compatibilityKeyword)) ||
                 (listing.CarModel != null &&
-                    (listing.CarModel.Name.Contains(compatibilityKeyword) ||
-                        (listing.CarModel.DisplayName != null && listing.CarModel.DisplayName.Contains(compatibilityKeyword)))) ||
+                    (listing.CarModel.Name.ToLower().Contains(compatibilityKeyword) ||
+                        (listing.CarModel.DisplayName != null && listing.CarModel.DisplayName.ToLower().Contains(compatibilityKeyword)))) ||
                 (listing.CarGeneration != null &&
-                    (listing.CarGeneration.Name.Contains(compatibilityKeyword) ||
-                        (listing.CarGeneration.MainCode != null && listing.CarGeneration.MainCode.Contains(compatibilityKeyword)))) ||
+                    (listing.CarGeneration.Name.ToLower().Contains(compatibilityKeyword) ||
+                        (listing.CarGeneration.MainCode != null && listing.CarGeneration.MainCode.ToLower().Contains(compatibilityKeyword)))) ||
                 (listing.BodyCode != null &&
-                    (listing.BodyCode.Code.Contains(compatibilityKeyword) ||
-                        (listing.BodyCode.BodyTypeName != null && listing.BodyCode.BodyTypeName.Contains(compatibilityKeyword)))) ||
+                    (listing.BodyCode.Code.ToLower().Contains(compatibilityKeyword) ||
+                        (listing.BodyCode.BodyTypeName != null && listing.BodyCode.BodyTypeName.ToLower().Contains(compatibilityKeyword)))) ||
                 (listing.EngineCode != null &&
-                    (listing.EngineCode.Code.Contains(compatibilityKeyword) ||
-                        (listing.EngineCode.Name != null && listing.EngineCode.Name.Contains(compatibilityKeyword)))) ||
+                    (listing.EngineCode.Code.ToLower().Contains(compatibilityKeyword) ||
+                        (listing.EngineCode.Name != null && listing.EngineCode.Name.ToLower().Contains(compatibilityKeyword)))) ||
                 (listing.PartCategory != null &&
-                    (listing.PartCategory.Name.Contains(compatibilityKeyword) ||
+                    (listing.PartCategory.Name.ToLower().Contains(compatibilityKeyword) ||
                         _context.EntityTranslations.Any(translation =>
                             translation.IsActive &&
                             translation.EntityName == nameof(PartCategory) &&
                             translation.EntityId == listing.PartCategoryId &&
                             translation.FieldName == "Name" &&
-                            translation.Value.Contains(compatibilityKeyword)))) ||
+                            translation.Value.ToLower().Contains(compatibilityKeyword)))) ||
                 (listing.PartSubCategory != null &&
-                    (listing.PartSubCategory.Name.Contains(compatibilityKeyword) ||
+                    (listing.PartSubCategory.Name.ToLower().Contains(compatibilityKeyword) ||
                         _context.EntityTranslations.Any(translation =>
                             translation.IsActive &&
                             translation.EntityName == nameof(PartSubCategory) &&
                             translation.EntityId == listing.PartSubCategoryId &&
                             translation.FieldName == "Name" &&
-                            translation.Value.Contains(compatibilityKeyword)))));
+                            translation.Value.ToLower().Contains(compatibilityKeyword)))));
         }
+
+        var sortUtcNow = DateTime.UtcNow;
 
         return query.SortBy switch
         {
             ListingSearchSortOption.Oldest => listings
-                .OrderBy(listing => listing.CreatedAt)
+                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesVip ||
+                            promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                .ThenBy(listing => listing.CreatedAt)
                 .ThenBy(listing => listing.Id),
             ListingSearchSortOption.PriceLowToHigh => listings
-                .OrderBy(listing => listing.Price)
+                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesVip ||
+                            promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                .ThenBy(listing => listing.Price)
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.PriceHighToLow => listings
-                .OrderByDescending(listing => listing.Price)
+                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesVip ||
+                            promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                .ThenByDescending(listing => listing.Price)
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.VipFirst => listings
-                .OrderByDescending(listing => listing.IsVip)
+                .OrderByDescending(listing => listing.IsVip ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        promotion.PromotionPackage.MakesVip))
+                .ThenByDescending(listing => listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.FeaturedFirst => listings
-                .OrderByDescending(listing => listing.IsFeatured)
+                .OrderByDescending(listing => listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                .ThenByDescending(listing => listing.IsVip ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        promotion.PromotionPackage.MakesVip))
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.MostViewed => listings
-                .OrderByDescending(listing => listing.ViewCount)
+                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesVip ||
+                            promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                .ThenByDescending(listing => listing.ViewCount)
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             _ => listings
-                .OrderByDescending(listing => listing.CreatedAt)
+                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                    _context.ListingPromotions.Any(promotion =>
+                        promotion.ListingId == listing.Id &&
+                        promotion.IsActive &&
+                        promotion.StartsAt <= sortUtcNow &&
+                        promotion.EndsAt > sortUtcNow &&
+                        (promotion.PromotionPackage.MakesVip ||
+                            promotion.PromotionPackage.MakesFeatured ||
+                            promotion.PromotionPackage.HighlightsListing ||
+                            promotion.PromotionPackage.MovesToTop)))
+                .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id)
         };
     }
@@ -317,16 +447,40 @@ public class ListingRepository : IListingRepository
 
     public async Task<List<Listing>> GetLatestActiveListingsAsync(int take, CancellationToken cancellationToken = default)
     {
+        var utcNow = DateTime.UtcNow;
+
         return await ActiveListingsQuery()
-            .OrderByDescending(listing => listing.CreatedAt)
+            .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                _context.ListingPromotions.Any(promotion =>
+                    promotion.ListingId == listing.Id &&
+                    promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    (promotion.PromotionPackage.MakesVip ||
+                        promotion.PromotionPackage.MakesFeatured ||
+                        promotion.PromotionPackage.HighlightsListing ||
+                        promotion.PromotionPackage.MovesToTop)))
+            .ThenByDescending(listing => listing.CreatedAt)
+            .ThenByDescending(listing => listing.Id)
             .Take(take)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<List<Listing>> GetFeaturedListingsAsync(int take, CancellationToken cancellationToken = default)
     {
+        var utcNow = DateTime.UtcNow;
+
         return await ActiveListingsQuery()
-            .Where(listing => listing.IsFeatured)
+            .Where(listing =>
+                listing.IsFeatured ||
+                _context.ListingPromotions.Any(promotion =>
+                    promotion.ListingId == listing.Id &&
+                    promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    (promotion.PromotionPackage.MakesFeatured ||
+                        promotion.PromotionPackage.HighlightsListing ||
+                        promotion.PromotionPackage.MovesToTop)))
             .OrderByDescending(listing => listing.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
@@ -334,8 +488,17 @@ public class ListingRepository : IListingRepository
 
     public async Task<List<Listing>> GetVipListingsAsync(int take, CancellationToken cancellationToken = default)
     {
+        var utcNow = DateTime.UtcNow;
+
         return await ActiveListingsQuery()
-            .Where(listing => listing.IsVip)
+            .Where(listing =>
+                listing.IsVip ||
+                _context.ListingPromotions.Any(promotion =>
+                    promotion.ListingId == listing.Id &&
+                    promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    promotion.PromotionPackage.MakesVip))
             .OrderByDescending(listing => listing.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
@@ -343,9 +506,22 @@ public class ListingRepository : IListingRepository
 
     public async Task<List<Listing>> GetListingsBySellerAsync(int sellerProfileId, int take, CancellationToken cancellationToken = default)
     {
+        var utcNow = DateTime.UtcNow;
+
         return await ActiveListingsQuery()
             .Where(listing => listing.SellerProfileId == sellerProfileId)
-            .OrderByDescending(listing => listing.CreatedAt)
+            .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                _context.ListingPromotions.Any(promotion =>
+                    promotion.ListingId == listing.Id &&
+                    promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    (promotion.PromotionPackage.MakesVip ||
+                        promotion.PromotionPackage.MakesFeatured ||
+                        promotion.PromotionPackage.HighlightsListing ||
+                        promotion.PromotionPackage.MovesToTop)))
+            .ThenByDescending(listing => listing.CreatedAt)
+            .ThenByDescending(listing => listing.Id)
             .Take(take)
             .ToListAsync(cancellationToken);
     }

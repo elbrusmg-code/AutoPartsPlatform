@@ -7,15 +7,65 @@ export type SellerDashboardProfile = {
   companyName?: string | null
   name?: string | null
   status?: string | null
+  sellerProfileTypeId?: number | null
+  sellerTypeName?: string | null
+  cityId?: number | null
   cityName?: string | null
   phoneNumber?: string | null
   whatsAppNumber?: string | null
   whatsappNumber?: string | null
   email?: string | null
+  address?: string | null
+  description?: string | null
+  websiteUrl?: string | null
   logoUrl?: string | null
   coverUrl?: string | null
   bannerUrl?: string | null
   createdAt?: string | null
+  brands?: SellerDashboardBrand[]
+  workingHours?: SellerDashboardWorkingHour[]
+}
+
+export type SellerDashboardBrand = {
+  id?: number
+  sellerProfileId?: number
+  brandId?: number
+  brandName?: string | null
+}
+
+export type SellerDashboardWorkingHour = {
+  id?: number
+  sellerProfileId?: number
+  dayOfWeek?: number | string | null
+  openTime?: string | null
+  closeTime?: string | null
+  opensAt?: string | null
+  closesAt?: string | null
+  isClosed?: boolean | null
+}
+
+export type UpdateSellerStoreProfilePayload = {
+  storeName: string
+  sellerProfileTypeId?: number
+  cityId?: number
+  phoneNumber?: string
+  whatsappNumber?: string
+  email?: string
+  address?: string
+  description?: string
+  websiteUrl?: string
+  logoUrl?: string
+  coverUrl?: string
+  brandIds?: number[]
+}
+
+export type SellerImageUploadResult = {
+  url: string
+  fileName?: string | null
+  originalFileName?: string | null
+  contentType?: string | null
+  sizeBytes?: number | null
+  scope?: string | null
 }
 
 export type SellerListingItem = {
@@ -33,12 +83,24 @@ export type SellerListingItem = {
   isPublic?: boolean | null
   canEdit?: boolean | null
   canResubmit?: boolean | null
+  activePromotionTypes?: string[] | null
+  activePromotions?: SellerListingPromotionSummary[] | null
+  canPromote?: boolean | null
   moderationStatus?: string | null
   mainImageUrl?: string | null
   viewCount?: number | null
   favoriteCount?: number | null
   createdAt?: string | null
   updatedAt?: string | null
+}
+
+export type SellerListingPromotionSummary = {
+  id: number
+  type?: string | null
+  packageName?: string | null
+  status?: string | null
+  startsAt?: string | null
+  endsAt?: string | null
 }
 
 export type SellerListingsResponse = {

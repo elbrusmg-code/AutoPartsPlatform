@@ -663,4 +663,52 @@
   <data name="Listings.UserListingsLoaded" xml:space="preserve">
     <value>User listings loaded successfully.</value>
   </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="Validation.InvalidPhone" xml:space="preserve">
+    <value>Phone number is invalid.</value>
+  </data>
+  <data name="Validation.InvalidPrice" xml:space="preserve">
+    <value>Price is invalid.</value>
+  </data>
+  <data name="Auth.Unauthorized" xml:space="preserve">
+    <value>Authentication is required.</value>
+  </data>
+  <data name="Auth.Forbidden" xml:space="preserve">
+    <value>You do not have permission to perform this action.</value>
+  </data>
+  <data name="Listing.NotFound" xml:space="preserve">
+    <value>Listing was not found.</value>
+  </data>
+  <data name="Listing.NotOwner" xml:space="preserve">
+    <value>You can only manage your own listing.</value>
+  </data>
+  <data name="Listing.PendingApproval" xml:space="preserve">
+    <value>Listing is pending approval.</value>
+  </data>
+  <data name="Listing.Rejected" xml:space="preserve">
+    <value>Listing was rejected.</value>
+  </data>
+  <data name="Request.NotFound" xml:space="preserve">
+    <value>Part request was not found.</value>
+  </data>
+  <data name="Request.NotOwner" xml:space="preserve">
+    <value>You can only manage your own request.</value>
+  </data>
+  <data name="Offer.NotFound" xml:space="preserve">
+    <value>Offer was not found.</value>
+  </data>
+  <data name="Offer.NotPending" xml:space="preserve">
+    <value>Only pending offers can be changed.</value>
+  </data>
+  <data name="Offer.AlreadyAccepted" xml:space="preserve">
+    <value>An offer has already been accepted.</value>
+  </data>
+  <data name="Seller.NotApproved" xml:space="preserve">
+    <value>Seller profile is not approved.</value>
+  </data>
+  <data name="Common.Error" xml:space="preserve">
+    <value>An error occurred.</value>
+  </data>
 </root>

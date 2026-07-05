@@ -38,10 +38,12 @@ public class AdminSellersModerationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetQueue(
+        [FromQuery] string? status = null,
         [FromQuery] int take = 50,
         CancellationToken cancellationToken = default)
     {
         var result = await _adminService.GetSellerModerationQueueAsync(
+            status,
             take,
             cancellationToken);
 

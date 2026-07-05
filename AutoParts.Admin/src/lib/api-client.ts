@@ -1,6 +1,8 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 
+import { getLanguageSnapshot } from "@/features/language/store"
 import { clearAccessToken, clearLegacyTokenStorage } from "@/lib/token-storage"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 export type ApiEnvelope<T> = {
   success?: boolean
@@ -17,7 +19,7 @@ const xsrfCookieName = "XSRF-TOKEN"
 const xsrfHeaderName = "X-XSRF-TOKEN"
 
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000",
+  baseURL: getApiBaseUrl(),
   withCredentials: true,
   headers: {
     Accept: "application/json",
@@ -27,6 +29,7 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   clearLegacyTokenStorage()
+  config.headers.set("Accept-Language", getLanguageSnapshot())
 
   if (isUnsafeMethod(config.method)) {
     const xsrfToken = getCookie(xsrfCookieName)
@@ -121,16 +124,17 @@ function handleUnauthorizedRedirect() {
     return
   }
 
-  if (
-    window.location.pathname.startsWith("/admin") &&
-    window.location.pathname !== "/admin/login"
-  ) {
+  const pathname = window.location.pathname
+
+  // Only the seller dashboard (`/seller`, `/seller/...`) is protected. The
+  // public seller directory/detail lives under `/sellers` and must stay
+  // guest-accessible, so match the dashboard exactly rather than by prefix.
+  const isSellerDashboard =
+    pathname === "/seller" || pathname.startsWith("/seller/")
+
+  if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
     window.location.assign("/admin/login")
-  } else if (
-    window.location.pathname.startsWith("/account") ||
-    window.location.pathname.startsWith("/seller")
-  ) {
-    const returnUrl = window.location.pathname
-    window.location.assign(`/login?returnUrl=${encodeURIComponent(returnUrl)}`)
+  } else if (pathname.startsWith("/account") || isSellerDashboard) {
+    window.location.assign(`/login?returnUrl=${encodeURIComponent(pathname)}`)
   }
 }

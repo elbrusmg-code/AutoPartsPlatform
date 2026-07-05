@@ -1,15 +1,23 @@
+"use client"
+
+import { useState } from "react"
 import Link from "next/link"
-import { CalendarDays, MapPin, Settings, ShieldCheck, Store } from "lucide-react"
+import { ImageIcon, MapPin, ShieldCheck, Store } from "lucide-react"
 
 import { FavoriteButton } from "@/components/public/favorite-button"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 import { t } from "@/features/language/dictionary"
 import { useCurrentLanguage } from "@/features/language/hooks"
+import type { UiLanguage } from "@/features/language/types"
 import type { PublicListingCard } from "@/features/public-listings/types"
-import { formatDate, formatMoney } from "@/lib/format"
-import { publicText } from "@/lib/public-texts"
+import { formatMoney, formatShortDate } from "@/lib/format"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
+/**
+ * Compact marketplace listing card. The whole card is clickable; the favorite
+ * button sits outside the link so it never triggers navigation. Images lazy
+ * load with a skeleton background and fall back to a premium no-photo state.
+ */
 export function ListingCard({
   listing,
   initialIsFavorite = false,
@@ -20,106 +28,173 @@ export function ListingCard({
   onFavoriteChange?: (isFavorite: boolean) => void
 }) {
   const language = useCurrentLanguage()
-  const title = listing.title || listing.partName || publicText.listings.noName
+  const title = listing.title || listing.partName || t("listings.noName", language)
   const href = `/listings/${listing.slug || listing.id}`
-  const sellerName = listing.sellerName || listing.seller?.sellerName
+  const sellerName =
+    listing.sellerDisplayName ||
+    listing.sellerName ||
+    listing.seller?.sellerName
   const fitment = formatFitment(listing)
-  const primaryPartNumber =
-    listing.oemNumbers?.[0] ||
-    listing.oemCode ||
-    listing.alternativePartNumbers?.[0] ||
-    listing.alternativeCode
+  const promotionBadges = getPromotionBadges(listing)
 
   return (
-    <Card className="group h-full overflow-hidden rounded-lg border-slate-200 bg-white py-0 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg">
-      <div className="relative overflow-hidden">
-        <PublicCardImage src={listing.mainImageUrl} label={title} />
-        <div className="absolute top-2 right-2">
-          <FavoriteButton
-            listingId={listing.id}
-            initialIsFavorite={initialIsFavorite}
-            compact
-            onFavoriteChange={onFavoriteChange}
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+      <Link href={href} className="flex h-full flex-col" prefetch={false}>
+        <div className="relative">
+          <ListingImage
+            src={listing.mainImageUrl}
+            alt={title}
+            noImageLabel={t("listings.noImage", language)}
           />
-        </div>
-        <div className="absolute bottom-2 left-2 flex flex-wrap gap-1.5">
-          {listing.isVip ? (
-            <Badge className="bg-amber-400 text-slate-950 shadow-sm">VIP</Badge>
+          {promotionBadges.length > 0 ? (
+            <div className="absolute top-1.5 left-1.5 flex flex-wrap gap-1">
+              {promotionBadges.map((badge) => (
+                <Badge
+                  key={badge}
+                  className={`${getPromotionBadgeClass(badge)} px-1.5 py-0 text-[10px] font-bold`}
+                >
+                  {formatPromotionBadge(badge, language)}
+                </Badge>
+              ))}
+            </div>
           ) : null}
-          {listing.isFeatured ? (
-            <Badge className="bg-blue-600 text-white shadow-sm">
-              {publicText.listings.selected}
+          <div className="absolute bottom-1.5 left-1.5">
+            <Badge
+              className={`${getSellerBadgeClass(listing.sellerType)} px-1.5 py-0 text-[10px] font-semibold`}
+            >
+              {formatSellerType(listing.sellerType, language)}
             </Badge>
-          ) : null}
+          </div>
         </div>
-      </div>
-      <CardContent className="flex flex-1 flex-col space-y-3 p-4">
-        <div>
-          <h3 className="line-clamp-2 min-h-11 text-base font-bold leading-snug text-slate-950">
-            {title}
-          </h3>
-          <p className="mt-2 text-xl font-bold text-blue-800">
+
+        <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
+          <p className="text-base font-bold leading-tight text-blue-800 sm:text-lg">
             {formatMoney(listing.price, listing.currencyCode)}
           </p>
-        </div>
-        <div className="grid flex-1 gap-1.5 text-sm text-slate-500">
-          {primaryPartNumber ? (
-            <span className="inline-flex w-fit items-center rounded-md border border-blue-100 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">
-              OEM {primaryPartNumber}
-            </span>
-          ) : null}
+          <h3 className="line-clamp-2 min-h-9 break-words text-sm font-semibold leading-snug text-slate-900">
+            {title}
+          </h3>
           {fitment ? (
-            <span className="flex items-center gap-2">
-              <Settings className="size-4 text-slate-400" />
-              <span className="truncate">{fitment}</span>
-            </span>
+            <p className="line-clamp-1 break-all text-xs text-slate-500">{fitment}</p>
           ) : null}
-          <span className="flex items-center gap-2">
-            <MapPin className="size-4 text-slate-400" />
-            {listing.cityName || "-"}
-          </span>
-          <span className="flex items-center gap-2">
-            <Store className="size-4 text-slate-400" />
-            <span className="truncate">{sellerName || "-"}</span>
-            {listing.seller?.isVerified ? (
-              <ShieldCheck className="size-3.5 shrink-0 text-emerald-600" />
-            ) : null}
-          </span>
-          <span className="flex items-center gap-2">
-            <CalendarDays className="size-4 text-slate-400" />
-            {formatDate(listing.createdAt)}
-          </span>
+          <div className="mt-auto space-y-1 pt-1.5">
+            <p className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
+              <Store className="size-3 shrink-0 text-slate-400" />
+              <span className="truncate">{sellerName || "-"}</span>
+              {listing.seller?.isVerified ? (
+                <ShieldCheck className="size-3 shrink-0 text-emerald-600" />
+              ) : null}
+            </p>
+            <p className="flex min-w-0 items-center gap-1 text-xs text-slate-400">
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate">{listing.cityName || "-"}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0">{formatShortDate(listing.createdAt)}</span>
+            </p>
+          </div>
         </div>
-        <Link
-          href={href}
-          className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-sm font-bold text-blue-700 hover:border-blue-200 hover:bg-blue-100"
-        >
-          {t("common.viewDetails", language)}
-        </Link>
-      </CardContent>
-    </Card>
+      </Link>
+
+      <div className="absolute top-1.5 right-1.5">
+        <FavoriteButton
+          listingId={listing.id}
+          initialIsFavorite={initialIsFavorite}
+          compact
+          onFavoriteChange={onFavoriteChange}
+        />
+      </div>
+    </div>
   )
 }
 
-function PublicCardImage({ src, label }: { src?: string | null; label: string }) {
+function ListingImage({
+  src,
+  alt,
+  noImageLabel,
+}: {
+  src?: string | null
+  alt: string
+  noImageLabel: string
+}) {
+  const [failed, setFailed] = useState(false)
   const imageUrl = resolveImageUrl(src)
 
-  if (!imageUrl) {
+  if (!imageUrl || failed) {
     return (
-      <div className="flex h-44 items-center justify-center bg-slate-100 text-sm font-medium text-slate-400">
-        {publicText.listings.noImage}
+      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 bg-slate-100 text-xs font-medium text-slate-400">
+        <span className="flex size-9 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
+          <ImageIcon className="size-4" />
+        </span>
+        <span>{noImageLabel}</span>
       </div>
     )
   }
 
   return (
-    <div
-      role="img"
-      aria-label={label}
-      className="h-44 bg-slate-100 bg-cover bg-center transition duration-300 group-hover:scale-[1.03]"
-      style={{ backgroundImage: `url("${imageUrl}")` }}
-    />
+    <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
+      {/* eslint-disable-next-line @next/next/no-img-element -- uploaded marketplace images come from the API host; native lazy img keeps layout stable without a remote-image allowlist */}
+      <img
+        src={imageUrl}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+        onError={() => setFailed(true)}
+      />
+    </div>
   )
+}
+
+function getPromotionBadges(listing: PublicListingCard) {
+  const badges = new Set<string>()
+  ;(listing.activePromotionTypes ?? []).forEach((type) => {
+    const normalized = type.trim().toLowerCase()
+    if (normalized === "vip") badges.add("VIP")
+    else if (normalized === "featured") badges.add("Featured")
+  })
+
+  if (listing.isVip) {
+    badges.add("VIP")
+  }
+
+  if (listing.isFeatured) {
+    badges.add("Featured")
+  }
+
+  return Array.from(badges).slice(0, 2)
+}
+
+function formatPromotionBadge(value: string, language: UiLanguage) {
+  if (value === "VIP") return t("promotions.vip", language)
+  return t("promotions.featured", language)
+}
+
+function getPromotionBadgeClass(value: string) {
+  if (value === "VIP") {
+    return "bg-amber-400 text-slate-950 shadow-sm"
+  }
+
+  return "bg-blue-600 text-white shadow-sm"
+}
+
+function formatSellerType(value: PublicListingCard["sellerType"], language: UiLanguage) {
+  const normalized = (value ?? "").trim().toLowerCase()
+  if (normalized === "store") return t("contact.store", language)
+  if (normalized === "guest") return t("seller.guestListing", language)
+  return t("seller.individualSeller", language)
+}
+
+function getSellerBadgeClass(value: PublicListingCard["sellerType"]) {
+  const normalized = (value ?? "").trim().toLowerCase()
+  if (normalized === "store") {
+    return "bg-emerald-600/95 text-white shadow-sm"
+  }
+
+  if (normalized === "guest") {
+    return "bg-slate-700/95 text-white shadow-sm"
+  }
+
+  return "bg-sky-600/95 text-white shadow-sm"
 }
 
 function resolveImageUrl(value?: string | null) {
@@ -131,21 +206,20 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }
 
 function formatFitment(listing: PublicListingCard) {
-  return [
+  const values = [
     listing.brandName,
     listing.carModelName,
     listing.carGenerationName,
     listing.bodyCode,
-    listing.engineCode,
     formatYearRange(listing.yearFrom, listing.yearTo),
-  ]
-    .filter(Boolean)
-    .join(" · ")
+  ].filter(Boolean)
+
+  return values.slice(0, 4).join(" · ")
 }
 
 function formatYearRange(yearFrom?: number | null, yearTo?: number | null) {

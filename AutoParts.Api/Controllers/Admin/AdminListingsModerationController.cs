@@ -98,14 +98,6 @@ public class AdminListingsModerationController : ControllerBase
 
             var title = result.Status switch
             {
-                "approved" => "Elan təsdiqləndi",
-                "rejected" => "Elan rədd edildi",
-                "blocked" => "Elan bloklandı",
-                _ => "Elan statusu yeniləndi"
-            };
-
-            title = result.Status switch
-            {
                 "approved" => "Elanınız təsdiqləndi",
                 "rejected" => "Elanınız rədd edildi",
                 "blocked" => "Elanınız bloklandı",

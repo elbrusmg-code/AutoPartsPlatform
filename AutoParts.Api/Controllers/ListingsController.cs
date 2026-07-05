@@ -61,6 +61,30 @@ public class ListingsController : ControllerBase
         return result.ToActionResult(this);
     }
 
+    [HttpGet("{id:int}/related")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetRelated(
+        int id,
+        [FromQuery] int take = 6,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _listingService.GetRelatedAsync(id, take, cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    [HttpGet("{id:int}/same-seller")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetSameSeller(
+        int id,
+        [FromQuery] int take = 6,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _listingService.GetSameSellerAsync(id, take, cancellationToken);
+        return result.ToActionResult(this);
+    }
+
     [HttpPost("guest")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

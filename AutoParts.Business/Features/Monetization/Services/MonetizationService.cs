@@ -6,6 +6,7 @@ using AutoParts.Business.Features.Monetization.Mappings;
 using AutoParts.Core.Entities.Common;
 using AutoParts.Core.Entities.Payments;
 using AutoParts.Core.Entities.Promotions;
+using AutoParts.Core.Enums;
 using AutoParts.Data.Repositories.Interfaces;
 using AutoParts.Data.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -68,7 +69,10 @@ public class MonetizationService : IMonetizationService
         if (listing is null)
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
 
-        if (listing.OwnerUserId.HasValue && listing.OwnerUserId.Value != request.UserId)
+        if (!listing.OwnerUserId.HasValue || listing.OwnerUserId.Value != request.UserId)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
+
+        if (!IsPublicListing(listing))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
 
         var activePromotion = await _promotionRepository.GetActiveListingPromotionAsync(
@@ -82,6 +86,9 @@ public class MonetizationService : IMonetizationService
         if (package is null)
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["PromotionPackages.NotFound"]);
 
+        if (!string.Equals(package.TargetType, "listing", StringComparison.OrdinalIgnoreCase))
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["PromotionPackages.NotFound"]);
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
         try
@@ -92,33 +99,37 @@ public class MonetizationService : IMonetizationService
                 ListingId = request.ListingId,
                 PromotionPackageId = request.PromotionPackageId,
                 StartsAt = now,
-                EndsAt = now.AddDays(package.DurationDays),
-                IsActive = package.Price <= 0
+                EndsAt = now,
+                IsActive = false
             };
 
-            if (package.Price > 0)
-            {
-                var payment = await CreatePaymentTransactionEntityAsync(
-                    request.UserId,
-                    request.PaymentProviderId,
-                    package.Price,
-                    package.CurrencyId,
-                    "listing_promotion",
-                    cancellationToken);
+            var payment = await CreatePaymentTransactionEntityAsync(
+                request.UserId,
+                request.PaymentProviderId,
+                package.Price,
+                package.CurrencyId,
+                "listing_promotion",
+                cancellationToken);
 
-                await _unitOfWork.Repository<PaymentTransaction>().AddAsync(payment, cancellationToken);
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.Repository<PaymentTransaction>().AddAsync(payment, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-                promotion.PaymentTransactionId = payment.Id;
-            }
+            promotion.PaymentTransactionId = payment.Id;
 
             await _unitOfWork.Repository<ListingPromotion>().AddAsync(promotion, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            payment.ListingPromotionId = promotion.Id;
+            _unitOfWork.Repository<PaymentTransaction>().Update(payment);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
             promotion.PromotionPackage = package;
+            promotion.Listing = listing;
 
             return ServiceResult<ListingPromotionDto>.Success(
-                promotion.ToDto(),
+                ToListingPromotionDto(promotion, payment),
                 _localizer["ListingPromotions.Created"]);
         }
         catch
@@ -126,6 +137,145 @@ public class MonetizationService : IMonetizationService
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["Common.UnexpectedError"]);
         }
+    }
+
+    public async Task<ServiceResult<List<ListingPromotionDto>>> GetListingPromotionsAsync(
+        int take = 100,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+
+        var promotions = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .Include(promotion => promotion.PromotionPackage)
+            .Include(promotion => promotion.Listing)
+                .ThenInclude(listing => listing.Currency)
+            .OrderByDescending(promotion => promotion.CreatedAt)
+            .ThenByDescending(promotion => promotion.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var payments = await GetPaymentsByPromotionIdsAsync(promotions, cancellationToken);
+
+        var dtos = promotions
+            .Select(promotion => ToListingPromotionDto(
+                promotion,
+                promotion.PaymentTransactionId.HasValue &&
+                    payments.TryGetValue(promotion.PaymentTransactionId.Value, out var payment)
+                        ? payment
+                        : null))
+            .ToList();
+
+        return ServiceResult<List<ListingPromotionDto>>.Success(
+            dtos,
+            _localizer["ListingPromotions.Loaded"]);
+    }
+
+    public async Task<ServiceResult<ListingPromotionDto>> ApproveListingPromotionAsync(
+        int promotionId,
+        int adminUserId,
+        CancellationToken cancellationToken = default)
+    {
+        if (promotionId <= 0 || adminUserId <= 0)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        var promotion = await GetListingPromotionForMutationAsync(promotionId, cancellationToken);
+        if (promotion is null)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        if (!IsPublicListing(promotion.Listing))
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
+
+        var now = DateTime.UtcNow;
+        promotion.StartsAt = now;
+        promotion.EndsAt = now.AddDays(Math.Max(1, promotion.PromotionPackage.DurationDays));
+        promotion.IsActive = true;
+        promotion.UpdatedAt = now;
+        promotion.UpdatedByUserId = adminUserId;
+
+        if (promotion.PromotionPackage.MakesVip)
+            promotion.Listing.IsVip = true;
+
+        if (promotion.PromotionPackage.MakesFeatured ||
+            promotion.PromotionPackage.HighlightsListing ||
+            promotion.PromotionPackage.MovesToTop)
+        {
+            promotion.Listing.IsFeatured = true;
+        }
+
+        PaymentTransaction? payment = null;
+        if (promotion.PaymentTransactionId.HasValue)
+        {
+            payment = await _unitOfWork.Repository<PaymentTransaction>()
+                .Query()
+                .FirstOrDefaultAsync(
+                    item => item.Id == promotion.PaymentTransactionId.Value,
+                    cancellationToken);
+
+            if (payment is not null)
+            {
+                payment.StatusCode = "paid";
+                payment.PaidAt ??= now;
+                _unitOfWork.Repository<PaymentTransaction>().Update(payment);
+            }
+        }
+
+        _unitOfWork.Repository<ListingPromotion>().Update(promotion);
+        _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<ListingPromotionDto>.Success(
+            ToListingPromotionDto(promotion, payment),
+            _localizer["ListingPromotions.Approved"]);
+    }
+
+    public async Task<ServiceResult<ListingPromotionDto>> RejectListingPromotionAsync(
+        int promotionId,
+        RejectListingPromotionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (promotionId <= 0 || request is null || request.AdminUserId <= 0)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["Common.ValidationFailed"]);
+
+        var promotion = await GetListingPromotionForMutationAsync(promotionId, cancellationToken);
+        if (promotion is null)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        var now = DateTime.UtcNow;
+        promotion.IsActive = false;
+        promotion.StartsAt = now;
+        promotion.EndsAt = now;
+        promotion.UpdatedAt = now;
+        promotion.UpdatedByUserId = request.AdminUserId;
+
+        PaymentTransaction? payment = null;
+        if (promotion.PaymentTransactionId.HasValue)
+        {
+            payment = await _unitOfWork.Repository<PaymentTransaction>()
+                .Query()
+                .FirstOrDefaultAsync(
+                    item => item.Id == promotion.PaymentTransactionId.Value,
+                    cancellationToken);
+
+            if (payment is not null)
+            {
+                payment.StatusCode = "failed";
+                payment.FailedAt ??= now;
+                payment.FailureReason = request.Reason.Trim();
+                _unitOfWork.Repository<PaymentTransaction>().Update(payment);
+            }
+        }
+
+        _unitOfWork.Repository<ListingPromotion>().Update(promotion);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<ListingPromotionDto>.Success(
+            ToListingPromotionDto(promotion, payment),
+            _localizer["ListingPromotions.Rejected"]);
     }
 
     public async Task<ServiceResult<SellerSubscriptionDto>> CreateSellerSubscriptionAsync(
@@ -460,6 +610,62 @@ public class MonetizationService : IMonetizationService
             .FirstOrDefaultAsync(
                 package => package.Id == packageId && package.IsActive,
                 cancellationToken);
+    }
+
+    private async Task<ListingPromotion?> GetListingPromotionForMutationAsync(
+        int promotionId,
+        CancellationToken cancellationToken)
+    {
+        return await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .Include(promotion => promotion.PromotionPackage)
+            .Include(promotion => promotion.Listing)
+                .ThenInclude(listing => listing.Currency)
+            .FirstOrDefaultAsync(
+                promotion => promotion.Id == promotionId,
+                cancellationToken);
+    }
+
+    private async Task<Dictionary<int, PaymentTransaction>> GetPaymentsByPromotionIdsAsync(
+        IReadOnlyList<ListingPromotion> promotions,
+        CancellationToken cancellationToken)
+    {
+        var paymentIds = promotions
+            .Select(promotion => promotion.PaymentTransactionId)
+            .Where(paymentId => paymentId.HasValue)
+            .Select(paymentId => paymentId!.Value)
+            .Distinct()
+            .ToArray();
+
+        if (paymentIds.Length == 0)
+            return new Dictionary<int, PaymentTransaction>();
+
+        return await _unitOfWork.Repository<PaymentTransaction>()
+            .Query()
+            .AsNoTracking()
+            .Include(payment => payment.PaymentProvider)
+            .Where(payment => paymentIds.Contains(payment.Id))
+            .ToDictionaryAsync(payment => payment.Id, cancellationToken);
+    }
+
+    private ListingPromotionDto ToListingPromotionDto(
+        ListingPromotion promotion,
+        PaymentTransaction? payment)
+    {
+        var dto = promotion.ToDto();
+        dto.StatusCode = MonetizationMappingExtensions.ResolvePromotionStatus(
+            promotion,
+            payment?.StatusCode);
+        dto.RejectionReason = payment?.FailureReason;
+        dto.CurrencyCode = promotion.Listing?.Currency?.Code;
+        dto.PaymentTransactionNumber = payment?.TransactionNumber;
+        return dto;
+    }
+
+    private static bool IsPublicListing(AutoParts.Core.Entities.Listings.Listing listing)
+    {
+        return listing.Status == ListingStatus.Approved &&
+            (!listing.ExpiresAt.HasValue || listing.ExpiresAt > DateTime.UtcNow);
     }
 
     private async Task<PaymentTransaction> CreatePaymentTransactionEntityAsync(

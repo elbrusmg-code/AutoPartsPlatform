@@ -71,6 +71,26 @@ export async function getListingDetailById(id: number) {
   return unwrapApiResponse<PublicListingDetail>(response.data)
 }
 
+export async function getRelatedListings(id: number, take = 6) {
+  const response = await apiClient.get<
+    PublicListingCard[] | { data: PublicListingCard[] }
+  >(`/api/listings/${id}/related`, {
+    params: { take },
+  })
+
+  return unwrapApiResponse<PublicListingCard[]>(response.data) ?? []
+}
+
+export async function getSameSellerListings(id: number, take = 6) {
+  const response = await apiClient.get<
+    PublicListingCard[] | { data: PublicListingCard[] }
+  >(`/api/listings/${id}/same-seller`, {
+    params: { take },
+  })
+
+  return unwrapApiResponse<PublicListingCard[]>(response.data) ?? []
+}
+
 function toBackendSearchParams(params: PublicListingSearchParams) {
   return {
     keyword: params.query || undefined,
@@ -88,7 +108,7 @@ function toBackendSearchParams(params: PublicListingSearchParams) {
     oemNumber: params.oemNumber,
     partNumber: params.partNumber,
     alternativePartNumber: params.alternativePartNumber,
-    partAliasKeyword: params.partAliasKeyword || params.query || undefined,
+    partAliasKeyword: params.partAliasKeyword || undefined,
     compatibilityKeyword: params.compatibilityKeyword,
     sortBy: params.sortBy || "Newest",
     page: params.page ?? 1,

@@ -61,6 +61,7 @@ import {
 import { useSellerDashboardProfile } from "@/features/seller-dashboard/hooks"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { formatDate, formatMoney, truncateText } from "@/lib/format"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 type LocalOfferImage = {
   id: string
@@ -633,13 +634,13 @@ function OfferStatusBadge({ value }: { value?: string | null }) {
   const normalized = (value ?? "").trim().toLowerCase()
   const badge =
     normalized === "pending"
-      ? { label: "GÃ¶zlÉ™mÉ™dÉ™", className: "bg-amber-100 text-amber-800" }
+      ? { label: "Gözləmədə", className: "bg-amber-100 text-amber-800" }
       : normalized === "accepted"
-        ? { label: "QÉ™bul edilib", className: "bg-emerald-100 text-emerald-800" }
+        ? { label: "Qəbul edilib", className: "bg-emerald-100 text-emerald-800" }
         : normalized === "rejected"
-          ? { label: "RÉ™dd edilib", className: "bg-rose-100 text-rose-800" }
+          ? { label: "Rədd edilib", className: "bg-rose-100 text-rose-800" }
           : normalized === "withdrawn"
-            ? { label: "Geri Ã§É™kilib", className: "bg-slate-100 text-slate-700" }
+            ? { label: "Geri çəkilib", className: "bg-slate-100 text-slate-700" }
             : { label: value || "Status yoxdur", className: "bg-slate-100 text-slate-700" }
 
   return <Badge className={badge.className}>{badge.label}</Badge>
@@ -688,6 +689,6 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

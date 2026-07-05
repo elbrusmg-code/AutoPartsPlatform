@@ -4,6 +4,8 @@ import { Bell, CheckCheck } from "lucide-react"
 
 import { NotificationList } from "@/components/notifications/notification-list"
 import { Button } from "@/components/ui/button"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import {
   getNotificationCountValue,
 } from "@/features/notifications/api"
@@ -15,6 +17,7 @@ import {
 
 export default function CustomerNotificationsPage() {
   const notificationsQuery = useMyNotifications({ take: 50 }, true)
+  const language = useCurrentLanguage()
   const unreadQuery = useNotificationUnreadCount(true)
   const markAllRead = useMarkAllNotificationsRead()
   const notifications = notificationsQuery.data?.items ?? []
@@ -34,7 +37,7 @@ export default function CustomerNotificationsPage() {
               Müştəri bildirişləri
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
-              Bildirişlər
+              {t("notifications.title", language)}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
               Sorğular, təkliflər və mesajlarla bağlı yenilikləri izləyin.
@@ -48,7 +51,7 @@ export default function CustomerNotificationsPage() {
             disabled={unreadCount <= 0 || markAllRead.isPending}
           >
             <CheckCheck className="size-4" />
-            Hamısını oxundu et
+            {t("notifications.markAllRead", language)}
           </Button>
         </div>
       </section>
@@ -59,7 +62,7 @@ export default function CustomerNotificationsPage() {
         isLoading={notificationsQuery.isLoading}
         isError={notificationsQuery.isError}
         onRetry={() => notificationsQuery.refetch()}
-        emptyTitle="Hələ bildiriş yoxdur."
+        emptyTitle={t("notifications.empty", language)}
         emptyDescription="Sorğularınıza təklif gəldikdə və ya mesaj aldıqda burada görünəcək."
       />
     </div>

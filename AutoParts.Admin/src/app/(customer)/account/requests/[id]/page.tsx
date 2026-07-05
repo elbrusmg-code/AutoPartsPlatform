@@ -50,6 +50,7 @@ import type {
 } from "@/features/customer-part-requests/types"
 import { formatDate, formatMoney } from "@/lib/format"
 import { getApiErrorMessage } from "@/lib/api-client"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 type OfferSort = "newest" | "price-asc" | "price-desc"
 
@@ -859,6 +860,6 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

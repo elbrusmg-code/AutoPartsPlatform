@@ -6,10 +6,16 @@ import {
   createSellerListing,
   getMySellerListings,
   getSellerDashboardProfile,
+  updateSellerStoreProfile,
   uploadListingImage,
   uploadListingImages,
+  uploadSellerStoreImage,
 } from "./api"
-import type { CreateSellerListingPayload, SellerListingsParams } from "./types"
+import type {
+  CreateSellerListingPayload,
+  SellerListingsParams,
+  UpdateSellerStoreProfilePayload,
+} from "./types"
 
 export const sellerDashboardKeys = {
   profile: ["seller-dashboard", "profile"] as const,
@@ -46,6 +52,18 @@ export function useCreateSellerListing() {
   })
 }
 
+export function useUpdateSellerStoreProfile() {
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number
+      payload: UpdateSellerStoreProfilePayload
+    }) => updateSellerStoreProfile(id, payload),
+  })
+}
+
 export function useUploadListingImage() {
   return useMutation({
     mutationFn: (file: File) => uploadListingImage(file),
@@ -55,5 +73,17 @@ export function useUploadListingImage() {
 export function useUploadListingImages() {
   return useMutation({
     mutationFn: (files: File[]) => uploadListingImages(files),
+  })
+}
+
+export function useUploadSellerStoreImage() {
+  return useMutation({
+    mutationFn: ({
+      scope,
+      file,
+    }: {
+      scope: "seller-logos" | "seller-covers"
+      file: File
+    }) => uploadSellerStoreImage(scope, file),
   })
 }

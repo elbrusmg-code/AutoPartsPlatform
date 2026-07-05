@@ -2,55 +2,62 @@ import Link from "next/link"
 import { Clock3, MapPin, PackageSearch, ShieldCheck, Store } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import type { PublicSellerCard } from "@/features/public-sellers/types"
-import { publicText } from "@/lib/public-texts"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 export function SellerCard({ seller }: { seller: PublicSellerCard }) {
+  const language = useCurrentLanguage()
   const name =
     seller.displayName ||
     seller.storeName ||
     seller.companyName ||
     seller.name ||
-    publicText.sellers.noName
+    t("sellers.noName", language)
 
   return (
     <Card className="h-full rounded-lg border-slate-200 bg-white py-0 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg">
       <CardContent className="p-4">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           <SellerLogo src={seller.logoUrl} name={name} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="truncate font-bold text-slate-950">{name}</h3>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-start gap-2">
+              <h3 className="line-clamp-2 min-w-0 break-words font-bold text-slate-950">
+                {name}
+              </h3>
               {seller.isVerified ? (
                 <ShieldCheck className="size-4 shrink-0 text-emerald-600" />
               ) : null}
             </div>
-            <p className="mt-1 text-sm font-medium text-slate-500">
-              {seller.profileType || seller.sellerTypeName || publicText.sellers.seller}
+            <p className="mt-1 line-clamp-1 text-sm font-medium text-slate-500">
+              {seller.profileType || seller.sellerTypeName || t("sellers.seller", language)}
             </p>
           </div>
         </div>
         <div className="mt-5 grid gap-2 text-sm text-slate-500">
-          <span className="flex items-center gap-2">
-            <MapPin className="size-4 text-slate-400" />
-            {seller.cityName || "-"}
+          <span className="flex min-w-0 items-center gap-2">
+            <MapPin className="size-4 shrink-0 text-slate-400" />
+            <span className="truncate">{seller.cityName || "-"}</span>
           </span>
-          <span className="flex items-center gap-2">
-            <PackageSearch className="size-4 text-slate-400" />
-            {typeof seller.listingsCount === "number"
-              ? `${seller.listingsCount} elan`
-              : publicText.sellers.listingsComing}
+          <span className="flex min-w-0 items-center gap-2">
+            <PackageSearch className="size-4 shrink-0 text-slate-400" />
+            <span className="truncate">
+              {typeof seller.listingsCount === "number"
+                ? t("sellers.listingsCount", language, { count: seller.listingsCount })
+                : t("sellers.listingsComing", language)}
+            </span>
           </span>
           {seller.isVerified ? (
-            <span className="flex items-center gap-2 rounded-md bg-emerald-50 px-2 py-1 text-emerald-700">
-              <ShieldCheck className="size-4" />
-              {publicText.sellers.verified}
+            <span className="flex min-w-0 items-center gap-2 rounded-md bg-emerald-50 px-2 py-1 text-emerald-700">
+              <ShieldCheck className="size-4 shrink-0" />
+              {t("sellers.verified", language)}
             </span>
           ) : null}
           {seller.workingHoursPreview ? (
-            <span className="flex items-center gap-2">
-              <Clock3 className="size-4 text-slate-400" />
-              {seller.workingHoursPreview}
+            <span className="flex min-w-0 items-center gap-2">
+              <Clock3 className="size-4 shrink-0 text-slate-400" />
+              <span className="truncate">{seller.workingHoursPreview}</span>
             </span>
           ) : null}
         </div>
@@ -58,7 +65,7 @@ export function SellerCard({ seller }: { seller: PublicSellerCard }) {
           href={`/sellers/${seller.slug || seller.id}`}
           className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-sm font-bold text-blue-700 hover:border-blue-200 hover:bg-blue-100"
         >
-          {publicText.sellers.viewSeller}
+          {t("sellers.viewStore", language)}
         </Link>
       </CardContent>
     </Card>
@@ -95,6 +102,6 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

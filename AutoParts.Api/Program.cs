@@ -13,8 +13,13 @@ builder.Services.AddApiFoundation(builder.Configuration);
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment() &&
-    app.Configuration.GetValue<bool>("SeedDataOnStartup"))
+// Master/catalog seed: idempotent foundation data only (languages, currencies,
+// cities, vehicle catalog, part catalog, lookup types). It never creates
+// users, sellers, listings, or other marketplace data, so it is safe to run in
+// any environment when explicitly enabled via SeedDataOnStartup=true.
+// Demo marketplace data is separate (DemoSeedService) and stays
+// Development-only + opt-in via SeedOptions:EnableDemoSeed.
+if (app.Configuration.GetValue<bool>("SeedDataOnStartup"))
 {
     using var scope = app.Services.CreateScope();
 
@@ -27,6 +32,12 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var adminBootstrap = scope.ServiceProvider.GetRequiredService<IAdminBootstrapService>();
     await adminBootstrap.BootstrapAsync();
+}
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var developmentDataReset = scope.ServiceProvider.GetRequiredService<IDevelopmentDataResetService>();
+    await developmentDataReset.ResetUserGeneratedDataAsync();
 }
 
 await using (var scope = app.Services.CreateAsyncScope())

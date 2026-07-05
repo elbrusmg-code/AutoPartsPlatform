@@ -1,9 +1,12 @@
+using AutoParts.Business.Common;
 using AutoParts.Business.Common.Localization;
 using AutoParts.Business.Common.Models;
 using AutoParts.Business.Features.Listings.Dtos;
 using AutoParts.Business.Features.Listings.Interfaces;
 using AutoParts.Business.Features.Listings.Mappings;
+using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
+using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Enums;
 using AutoParts.Data.Repositories.Interfaces;
@@ -300,6 +303,7 @@ public class ListingService : IListingService
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, listings, includePending: false, cancellationToken);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
@@ -328,6 +332,7 @@ public class ListingService : IListingService
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, listings, includePending: true, cancellationToken);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
@@ -352,6 +357,7 @@ public class ListingService : IListingService
 
         var detail = listing.ToDetailDto();
         await EnrichSellerSummaryAsync(detail, listing.SellerProfileId, cancellationToken);
+        await EnrichPromotionSummaryAsync(detail, listing.Id, includePending: true, cancellationToken);
 
         return ServiceResult<ListingDetailDto>.Success(
             detail,
@@ -594,6 +600,8 @@ public class ListingService : IListingService
 
         var response = searchResult.ToSearchResponse();
         await EnrichSellerSummariesAsync(response.Items, searchResult.Items, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(response.Items, searchResult.Items, cancellationToken);
+        await EnrichPromotionSummariesAsync(response.Items, searchResult.Items, includePending: false, cancellationToken);
 
         return ServiceResult<ListingSearchResponse>.Success(
             response,
@@ -610,6 +618,8 @@ public class ListingService : IListingService
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, listings, includePending: false, cancellationToken);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
@@ -626,6 +636,8 @@ public class ListingService : IListingService
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, listings, includePending: false, cancellationToken);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
@@ -642,10 +654,127 @@ public class ListingService : IListingService
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, listings, includePending: false, cancellationToken);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
             _localizer["Listings.VipLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetRelatedAsync(
+        int listingId,
+        int take = 6,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0)
+            return ServiceResult<List<ListingCardDto>>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(listingId, cancellationToken);
+        if (listing is null || !IsPublicListing(listing))
+            return ServiceResult<List<ListingCardDto>>.Failure(_localizer["Listings.NotFound"]);
+
+        take = NormalizeRelatedTake(take);
+        var utcNow = DateTime.UtcNow;
+        var activePromotions = _unitOfWork.Repository<ListingPromotion>().Query();
+
+        var related = await _listingRepository.GetQueryable()
+            .Include(item => item.Contact)
+            .Where(item => item.Id != listing.Id &&
+                item.Status == ListingStatus.Approved &&
+                (!item.ExpiresAt.HasValue || item.ExpiresAt > utcNow))
+            .Where(item =>
+                (listing.PartSubCategoryId.HasValue && item.PartSubCategoryId == listing.PartSubCategoryId) ||
+                (listing.PartCategoryId.HasValue && item.PartCategoryId == listing.PartCategoryId) ||
+                (listing.BrandId.HasValue && item.BrandId == listing.BrandId) ||
+                (listing.CarModelId.HasValue && item.CarModelId == listing.CarModelId) ||
+                (listing.CityId.HasValue && item.CityId == listing.CityId))
+            .OrderByDescending(item => listing.PartSubCategoryId.HasValue && item.PartSubCategoryId == listing.PartSubCategoryId)
+            .ThenByDescending(item => listing.PartCategoryId.HasValue && item.PartCategoryId == listing.PartCategoryId)
+            .ThenByDescending(item => listing.BrandId.HasValue && item.BrandId == listing.BrandId)
+            .ThenByDescending(item => listing.CarModelId.HasValue && item.CarModelId == listing.CarModelId)
+            .ThenByDescending(item => item.IsVip || item.IsFeatured ||
+                activePromotions.Any(promotion =>
+                    promotion.ListingId == item.Id &&
+                    promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    (promotion.PromotionPackage.MakesVip ||
+                        promotion.PromotionPackage.MakesFeatured ||
+                        promotion.PromotionPackage.HighlightsListing ||
+                        promotion.PromotionPackage.MovesToTop)))
+            .ThenByDescending(item => item.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var cards = related.Select(item => item.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, related, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(cards, related, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, related, includePending: false, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(cards, _localizer["Listings.SearchCompleted"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetSameSellerAsync(
+        int listingId,
+        int take = 6,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0)
+            return ServiceResult<List<ListingCardDto>>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _listingRepository.GetDetailByIdAsync(listingId, cancellationToken);
+        if (listing is null || !IsPublicListing(listing))
+            return ServiceResult<List<ListingCardDto>>.Failure(_localizer["Listings.NotFound"]);
+
+        take = NormalizeRelatedTake(take);
+        var utcNow = DateTime.UtcNow;
+        var activePromotions = _unitOfWork.Repository<ListingPromotion>().Query();
+        var query = _listingRepository.GetQueryable()
+            .Include(item => item.Contact)
+            .Where(item => item.Id != listing.Id &&
+                item.Status == ListingStatus.Approved &&
+                (!item.ExpiresAt.HasValue || item.ExpiresAt > utcNow));
+
+        if (listing.SellerProfileId.HasValue)
+        {
+            var sellerProfileId = listing.SellerProfileId.Value;
+            query = query.Where(item => item.SellerProfileId == sellerProfileId);
+        }
+        else if (!listing.IsGuestListing && listing.OwnerUserId.HasValue)
+        {
+            var ownerUserId = listing.OwnerUserId.Value;
+            query = query.Where(item =>
+                item.OwnerUserId == ownerUserId &&
+                !item.SellerProfileId.HasValue &&
+                !item.IsGuestListing);
+        }
+        else
+        {
+            return ServiceResult<List<ListingCardDto>>.Success(new List<ListingCardDto>(), _localizer["Listings.SearchCompleted"]);
+        }
+
+        var sameSeller = await query
+            .OrderByDescending(item => item.IsVip || item.IsFeatured ||
+                activePromotions.Any(promotion =>
+                    promotion.ListingId == item.Id &&
+                    promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    (promotion.PromotionPackage.MakesVip ||
+                        promotion.PromotionPackage.MakesFeatured ||
+                        promotion.PromotionPackage.HighlightsListing ||
+                        promotion.PromotionPackage.MovesToTop)))
+            .ThenByDescending(item => item.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var cards = sameSeller.Select(item => item.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, sameSeller, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(cards, sameSeller, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, sameSeller, includePending: false, cancellationToken);
+
+        return ServiceResult<List<ListingCardDto>>.Success(cards, _localizer["Listings.SearchCompleted"]);
     }
 
     public async Task<ServiceResult<ListingDetailDto>> GetDetailAsync(
@@ -658,7 +787,11 @@ public class ListingService : IListingService
             return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
 
         var detail = listing.ToDetailDto();
+        ApplyPublicContactMetadata(detail, listing, null);
+        SanitizePublicDetail(detail);
         await EnrichSellerSummaryAsync(detail, listing.SellerProfileId, cancellationToken);
+        await EnrichIndividualSellerDetailAsync(detail, listing, cancellationToken);
+        await EnrichPromotionSummaryAsync(detail, listing.Id, includePending: false, cancellationToken);
 
         return ServiceResult<ListingDetailDto>.Success(
             detail,
@@ -678,7 +811,11 @@ public class ListingService : IListingService
             return ServiceResult<ListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
 
         var detail = listing.ToDetailDto();
+        ApplyPublicContactMetadata(detail, listing, null);
+        SanitizePublicDetail(detail);
         await EnrichSellerSummaryAsync(detail, listing.SellerProfileId, cancellationToken);
+        await EnrichIndividualSellerDetailAsync(detail, listing, cancellationToken);
+        await EnrichPromotionSummaryAsync(detail, listing.Id, includePending: false, cancellationToken);
 
         return ServiceResult<ListingDetailDto>.Success(
             detail,
@@ -707,6 +844,19 @@ public class ListingService : IListingService
             return 20;
 
         return take > 100 ? 100 : take;
+    }
+
+    private static int NormalizeRelatedTake(int take)
+    {
+        if (take < 1)
+            return 6;
+
+        return take > 12 ? 12 : take;
+    }
+
+    private static void SanitizePublicDetail(ListingDetailDto detail)
+    {
+        detail.StatusHistory = new List<ListingStatusHistoryDto>();
     }
 
     private static FavoriteStatusDto CreateFavoriteStatus(int listingId, int userId, bool isFavorite)
@@ -896,6 +1046,15 @@ public class ListingService : IListingService
         return userId > 0 && listing.OwnerUserId == userId;
     }
 
+    private static string ResolveIndividualSellerDisplayName(Listing listing, AppUser user)
+    {
+        return !string.IsNullOrWhiteSpace(listing.Contact?.ContactName)
+            ? listing.Contact.ContactName.Trim()
+            : !string.IsNullOrWhiteSpace(user.FullName)
+                ? user.FullName.Trim()
+                : "Satıcı";
+    }
+
     private static List<ListingImageInputDto> NormalizeImages(IEnumerable<ListingImageInputDto> images)
     {
         var normalizedImages = images
@@ -966,6 +1125,48 @@ public class ListingService : IListingService
 
             var summary = cards[index].Seller ??= new ListingSellerSummaryDto();
             ApplySellerSummary(summary, seller);
+            cards[index].SellerDisplayName = seller.Name;
+            cards[index].SellerCityName = seller.City?.Name ?? cards[index].CityName;
+        }
+    }
+
+    private async Task EnrichIndividualSellerSummariesAsync(
+        IReadOnlyList<ListingCardDto> cards,
+        IReadOnlyList<Listing> listings,
+        CancellationToken cancellationToken)
+    {
+        var ownerUserIds = listings
+            .Where(listing => !listing.SellerProfileId.HasValue &&
+                !listing.IsGuestListing &&
+                listing.OwnerUserId.HasValue)
+            .Select(listing => listing.OwnerUserId!.Value)
+            .Distinct()
+            .ToList();
+
+        if (ownerUserIds.Count == 0)
+            return;
+
+        var users = await _unitOfWork.Repository<AppUser>()
+            .Query()
+            .AsNoTracking()
+            .Where(user => ownerUserIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, cancellationToken);
+
+        for (var index = 0; index < cards.Count && index < listings.Count; index++)
+        {
+            var listing = listings[index];
+            if (listing.SellerProfileId.HasValue ||
+                listing.IsGuestListing ||
+                !listing.OwnerUserId.HasValue ||
+                !users.TryGetValue(listing.OwnerUserId.Value, out var user))
+            {
+                continue;
+            }
+
+            var displayName = ResolveIndividualSellerDisplayName(listing, user);
+            cards[index].SellerDisplayName = displayName;
+            cards[index].SellerCityName = listing.City?.Name;
+            cards[index].IndividualSellerSlug = PublicIndividualSellerSlug.Create(user.Id, displayName);
         }
     }
 
@@ -985,6 +1186,273 @@ public class ListingService : IListingService
 
         var summary = detail.Seller ??= new ListingSellerSummaryDto();
         ApplySellerSummary(summary, seller);
+        ApplyPublicSellerContactMetadata(detail, seller);
+    }
+
+    private async Task EnrichIndividualSellerDetailAsync(
+        ListingDetailDto detail,
+        Listing listing,
+        CancellationToken cancellationToken)
+    {
+        if (listing.SellerProfileId.HasValue ||
+            listing.IsGuestListing ||
+            !listing.OwnerUserId.HasValue)
+        {
+            return;
+        }
+
+        var user = await _unitOfWork.Repository<AppUser>()
+            .Query()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == listing.OwnerUserId.Value, cancellationToken);
+
+        if (user is null)
+            return;
+
+        var displayName = ResolveIndividualSellerDisplayName(listing, user);
+        detail.SellerDisplayName = displayName;
+        detail.SellerCityName = detail.CityName;
+        detail.IndividualSellerSlug = PublicIndividualSellerSlug.Create(user.Id, displayName);
+    }
+
+    private static void ApplyPublicContactMetadata(
+        ListingDetailDto detail,
+        Listing listing,
+        SellerProfile? seller)
+    {
+        detail.SellerType = listing.SellerProfileId.HasValue
+            ? "Store"
+            : listing.IsGuestListing
+                ? "Guest"
+                : "Individual";
+        detail.SellerDisplayName = detail.SellerType == "Store"
+            ? detail.Seller?.SellerName
+            : listing.Contact?.ContactName;
+        detail.SellerCityName = detail.SellerType == "Store"
+            ? seller?.City?.Name ?? detail.CityName
+            : detail.CityName;
+        detail.SellerSlug = detail.Seller?.SellerSlug;
+        detail.SellerLogoUrl = detail.Seller?.SellerLogoUrl;
+        detail.IsVerifiedSeller = detail.Seller?.IsVerified == true;
+
+        if (listing.Contact is not null)
+        {
+            detail.ContactName = listing.Contact.ContactName;
+            detail.ContactPhone = listing.Contact.ShowPhoneNumber
+                ? NormalizePublicPhone(listing.Contact.PhoneNumber)
+                : null;
+            detail.ContactPhoneMasked = listing.Contact.ShowPhoneNumber
+                ? MaskPhone(listing.Contact.PhoneNumber)
+                : null;
+            detail.WhatsappNumber = listing.Contact.AllowWhatsApp
+                ? NormalizePublicPhone(listing.Contact.WhatsAppNumber) ?? detail.ContactPhone
+                : null;
+            detail.CanRevealPhone = listing.Contact.ShowPhoneNumber &&
+                !string.IsNullOrWhiteSpace(listing.Contact.PhoneNumber);
+            detail.CanOpenWhatsapp = listing.Contact.AllowWhatsApp &&
+                (!string.IsNullOrWhiteSpace(listing.Contact.WhatsAppNumber) ||
+                    !string.IsNullOrWhiteSpace(listing.Contact.PhoneNumber));
+        }
+
+        if (detail.Contact is not null)
+        {
+            detail.Contact = null;
+        }
+    }
+
+    private static void ApplyPublicSellerContactMetadata(
+        ListingDetailDto detail,
+        SellerProfile seller)
+    {
+        detail.SellerDisplayName = seller.Name;
+        detail.SellerCityName = seller.City?.Name ?? detail.CityName;
+        detail.SellerSlug = seller.Slug;
+        detail.SellerLogoUrl = seller.LogoUrl;
+        detail.IsVerifiedSeller = seller.IsVerified;
+
+        detail.ContactPhone ??= NormalizePublicPhone(seller.PhoneNumber);
+        detail.ContactPhoneMasked ??= MaskPhone(seller.PhoneNumber);
+        detail.WhatsappNumber ??= NormalizePublicPhone(seller.WhatsAppNumber) ?? detail.ContactPhone;
+        detail.CanRevealPhone = detail.CanRevealPhone || !string.IsNullOrWhiteSpace(seller.PhoneNumber);
+        detail.CanOpenWhatsapp = detail.CanOpenWhatsapp ||
+            !string.IsNullOrWhiteSpace(seller.WhatsAppNumber) ||
+            !string.IsNullOrWhiteSpace(seller.PhoneNumber);
+    }
+
+    private static string? NormalizePublicPhone(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private static string? MaskPhone(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        var visibleDigits = 2;
+        var digitCount = trimmed.Count(char.IsDigit);
+        var seenDigits = 0;
+
+        var chars = trimmed.Select(character =>
+        {
+            if (!char.IsDigit(character))
+                return character;
+
+            seenDigits++;
+            return seenDigits <= visibleDigits || seenDigits > digitCount - visibleDigits
+                ? character
+                : '*';
+        });
+
+        return new string(chars.ToArray());
+    }
+
+    private async Task EnrichPromotionSummariesAsync(
+        IReadOnlyList<ListingCardDto> cards,
+        IReadOnlyList<Listing> listings,
+        bool includePending,
+        CancellationToken cancellationToken)
+    {
+        var listingIds = listings
+            .Select(listing => listing.Id)
+            .Distinct()
+            .ToList();
+
+        if (listingIds.Count == 0)
+            return;
+
+        var promotions = await GetPromotionSummariesByListingIdsAsync(
+            listingIds,
+            includePending,
+            cancellationToken);
+
+        for (var index = 0; index < cards.Count && index < listings.Count; index++)
+        {
+            var card = cards[index];
+            card.CanPromote = IsPublicListing(listings[index]);
+
+            if (!promotions.TryGetValue(listings[index].Id, out var listingPromotions))
+                continue;
+
+            ApplyPromotionSummary(card, listingPromotions);
+        }
+    }
+
+    private async Task EnrichPromotionSummaryAsync(
+        ListingDetailDto detail,
+        int listingId,
+        bool includePending,
+        CancellationToken cancellationToken)
+    {
+        detail.CanPromote = detail.IsPublic;
+
+        var promotions = await GetPromotionSummariesByListingIdsAsync(
+            new[] { listingId },
+            includePending,
+            cancellationToken);
+
+        if (promotions.TryGetValue(listingId, out var listingPromotions))
+            ApplyPromotionSummary(detail, listingPromotions);
+    }
+
+    private async Task<Dictionary<int, List<ListingPromotionSummaryDto>>> GetPromotionSummariesByListingIdsAsync(
+        IEnumerable<int> listingIds,
+        bool includePending,
+        CancellationToken cancellationToken)
+    {
+        var ids = listingIds.Distinct().ToArray();
+        if (ids.Length == 0)
+            return new Dictionary<int, List<ListingPromotionSummaryDto>>();
+
+        var utcNow = DateTime.UtcNow;
+
+        var promotions = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .Include(promotion => promotion.PromotionPackage)
+            .Where(promotion => ids.Contains(promotion.ListingId))
+            .Where(promotion =>
+                (promotion.IsActive &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow) ||
+                includePending)
+            .OrderByDescending(promotion => promotion.IsActive)
+            .ThenByDescending(promotion => promotion.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var paymentIds = promotions
+            .Select(promotion => promotion.PaymentTransactionId)
+            .Where(paymentId => paymentId.HasValue)
+            .Select(paymentId => paymentId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var paymentStatuses = paymentIds.Length == 0
+            ? new Dictionary<int, string>()
+            : await _unitOfWork.Repository<AutoParts.Core.Entities.Payments.PaymentTransaction>()
+                .Query()
+                .AsNoTracking()
+                .Where(payment => paymentIds.Contains(payment.Id))
+                .ToDictionaryAsync(
+                    payment => payment.Id,
+                    payment => payment.StatusCode,
+                    cancellationToken);
+
+        return promotions
+            .Select(promotion => new
+            {
+                promotion.ListingId,
+                Summary = new ListingPromotionSummaryDto
+                {
+                    Id = promotion.Id,
+                    Type = ResolvePromotionType(promotion.PromotionPackage),
+                    PackageName = promotion.PromotionPackage?.Name,
+                    Status = ResolvePromotionStatus(
+                        promotion,
+                        promotion.PaymentTransactionId.HasValue &&
+                            paymentStatuses.TryGetValue(promotion.PaymentTransactionId.Value, out var status)
+                                ? status
+                                : null,
+                        utcNow),
+                    StartsAt = promotion.IsActive ? promotion.StartsAt : null,
+                    EndsAt = promotion.IsActive ? promotion.EndsAt : null
+                }
+            })
+            .GroupBy(item => item.ListingId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(item => item.Summary).ToList());
+    }
+
+    private static void ApplyPromotionSummary(
+        ListingCardDto card,
+        IReadOnlyList<ListingPromotionSummaryDto> promotions)
+    {
+        card.ActivePromotions = promotions.ToList();
+        card.ActivePromotionTypes = card.ActivePromotions
+            .Where(promotion => promotion.Status == "active")
+            .Select(promotion => promotion.Type)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        card.IsVip = card.IsVip || card.ActivePromotionTypes.Contains("VIP");
+        card.IsFeatured = card.IsFeatured ||
+            card.ActivePromotionTypes.Any(type => type is "Featured" or "Homepage" or "SearchBoost");
+    }
+
+    private static void ApplyPromotionSummary(
+        ListingDetailDto detail,
+        IReadOnlyList<ListingPromotionSummaryDto> promotions)
+    {
+        detail.ActivePromotions = promotions.ToList();
+        detail.ActivePromotionTypes = detail.ActivePromotions
+            .Where(promotion => promotion.Status == "active")
+            .Select(promotion => promotion.Type)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        detail.IsVip = detail.IsVip || detail.ActivePromotionTypes.Contains("VIP");
+        detail.IsFeatured = detail.IsFeatured ||
+            detail.ActivePromotionTypes.Any(type => type is "Featured" or "Homepage" or "SearchBoost");
     }
 
     private static void ApplySellerSummary(ListingSellerSummaryDto summary, SellerProfile seller)
@@ -995,5 +1463,45 @@ public class ListingService : IListingService
         summary.SellerLogoUrl = seller.LogoUrl;
         summary.SellerTypeName = seller.SellerProfileType?.Name;
         summary.IsVerified = seller.IsVerified;
+    }
+
+    private static string ResolvePromotionType(PromotionPackage? package)
+    {
+        if (package is null)
+            return "Featured";
+
+        if (package.MakesVip)
+            return "VIP";
+
+        if (package.MakesFeatured && package.Code.Contains("home", StringComparison.OrdinalIgnoreCase))
+            return "Homepage";
+
+        if (package.MovesToTop)
+            return "SearchBoost";
+
+        if (package.MakesFeatured || package.HighlightsListing)
+            return "Featured";
+
+        return "Featured";
+    }
+
+    private static string ResolvePromotionStatus(
+        ListingPromotion promotion,
+        string? paymentStatus,
+        DateTime utcNow)
+    {
+        if (promotion.IsActive && promotion.StartsAt <= utcNow && promotion.EndsAt > utcNow)
+            return "active";
+
+        if (promotion.IsActive && promotion.EndsAt <= utcNow)
+            return "expired";
+
+        return paymentStatus?.Trim().ToLowerInvariant() switch
+        {
+            "failed" => "rejected",
+            "cancelled" => "cancelled",
+            "refunded" => "cancelled",
+            _ => "pendingapproval"
+        };
     }
 }

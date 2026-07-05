@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 
 import { CustomerHeader } from "@/components/customer/customer-header"
 import { CustomerSidebar } from "@/components/customer/customer-sidebar"
+import { MobileAppNav } from "@/components/mobile/mobile-app-nav"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useNotificationsRealtime } from "@/features/notifications/hooks"
@@ -38,8 +39,11 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       <CustomerHeader user={currentUserQuery.data} />
       <div className="flex min-h-[calc(100vh-3.5rem)] flex-col lg:flex-row">
         <CustomerSidebar />
-        <main className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-3 pb-28 sm:p-5 sm:pb-28 md:pb-5 lg:p-6">
+          {children}
+        </main>
       </div>
+      <MobileAppNav key={pathname} mode="customer" />
     </div>
   )
 }

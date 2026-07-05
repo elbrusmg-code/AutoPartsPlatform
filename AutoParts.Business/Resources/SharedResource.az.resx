@@ -663,4 +663,52 @@
   <data name="Listings.UserListingsLoaded" xml:space="preserve">
     <value>Ä°stifadÉ™Ã§i elanlarÄ± uÄŸurla yÃ¼klÉ™ndi.</value>
   </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>Bu xana vacibdir.</value>
+  </data>
+  <data name="Validation.InvalidPhone" xml:space="preserve">
+    <value>Telefon nömrəsi düzgün deyil.</value>
+  </data>
+  <data name="Validation.InvalidPrice" xml:space="preserve">
+    <value>Qiymət düzgün deyil.</value>
+  </data>
+  <data name="Auth.Unauthorized" xml:space="preserve">
+    <value>Autentifikasiya tələb olunur.</value>
+  </data>
+  <data name="Auth.Forbidden" xml:space="preserve">
+    <value>Bu əməliyyat üçün icazəniz yoxdur.</value>
+  </data>
+  <data name="Listing.NotFound" xml:space="preserve">
+    <value>Elan tapılmadı.</value>
+  </data>
+  <data name="Listing.NotOwner" xml:space="preserve">
+    <value>Yalnız öz elanınızı idarə edə bilərsiniz.</value>
+  </data>
+  <data name="Listing.PendingApproval" xml:space="preserve">
+    <value>Elan yoxlamadadır.</value>
+  </data>
+  <data name="Listing.Rejected" xml:space="preserve">
+    <value>Elan rədd edilib.</value>
+  </data>
+  <data name="Request.NotFound" xml:space="preserve">
+    <value>Hissə sorğusu tapılmadı.</value>
+  </data>
+  <data name="Request.NotOwner" xml:space="preserve">
+    <value>Yalnız öz sorğunuzu idarə edə bilərsiniz.</value>
+  </data>
+  <data name="Offer.NotFound" xml:space="preserve">
+    <value>Təklif tapılmadı.</value>
+  </data>
+  <data name="Offer.NotPending" xml:space="preserve">
+    <value>Yalnız gözləyən təklif dəyişdirilə bilər.</value>
+  </data>
+  <data name="Offer.AlreadyAccepted" xml:space="preserve">
+    <value>Artıq bir təklif qəbul edilib.</value>
+  </data>
+  <data name="Seller.NotApproved" xml:space="preserve">
+    <value>Satıcı profili təsdiqlənməyib.</value>
+  </data>
+  <data name="Common.Error" xml:space="preserve">
+    <value>Xəta baş verdi.</value>
+  </data>
 </root>

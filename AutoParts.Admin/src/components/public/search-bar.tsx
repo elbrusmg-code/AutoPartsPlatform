@@ -41,9 +41,8 @@ export function SearchBar() {
         />
       </div>
       <Button className="h-12 rounded-xl bg-blue-700 px-7 text-white hover:bg-blue-800">
-        Axtar
+        {t("common.search", language)}
       </Button>
     </form>
   )
 }
-

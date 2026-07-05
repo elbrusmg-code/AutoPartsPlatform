@@ -16,6 +16,7 @@ import { t } from "@/features/language/dictionary"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import type { PublicPartRequestCard } from "@/features/public-requests/types"
 import { formatDate, formatMoney, truncateText } from "@/lib/format"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 type RequestCardProps = {
   request: PublicPartRequestCard
@@ -25,7 +26,7 @@ type RequestCardProps = {
 export function RequestCard({ request, offerHref }: RequestCardProps) {
   const language = useCurrentLanguage()
   const title =
-    request.title || request.partName || request.description || `Sorğu #${request.id}`
+    request.title || request.partName || request.description || `${t("requests.title", language)} #${request.id}`
   const vehicle = [
     request.brandName,
     request.carModelName,
@@ -58,8 +59,9 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
             style={{ backgroundImage: `url("${imageUrl}")` }}
           />
         ) : (
-          <span className="flex h-full items-center justify-center text-slate-400">
+          <span className="flex h-full flex-col items-center justify-center gap-2 text-sm font-medium text-slate-400">
             <PackageSearch className="size-9" />
+            <span>{t("common.noImage", language)}</span>
           </span>
         )}
       </Link>
@@ -68,7 +70,9 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge value={request.status} />
           <Badge variant="outline" className="bg-slate-50 text-slate-600">
-            {request.isGuestRequest ? "Qonaq sorğusu" : "İstifadəçi sorğusu"}
+            {request.isGuestRequest
+              ? t("requests.guest", language)
+              : t("requests.user", language)}
           </Badge>
         </div>
         <div>
@@ -83,18 +87,18 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
           </p>
         </div>
         <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Info icon={CarFront} label="Avtomobil" value={vehicle || "-"} />
-          <Info icon={PackageSearch} label="Kateqoriya" value={category || "-"} />
-          <Info icon={MapPin} label="Şəhər" value={request.cityName || "-"} />
+          <Info icon={CarFront} label={t("common.vehicle", language)} value={vehicle || "-"} />
+          <Info icon={PackageSearch} label={t("common.category", language)} value={category || "-"} />
+          <Info icon={MapPin} label={t("common.city", language)} value={request.cityName || "-"} />
           <Info
             icon={HandCoins}
-            label="Büdcə"
+            label={t("common.budget", language)}
             value={formatMoney(budget, request.currencyCode)}
           />
-          <Info icon={MessageSquareQuote} label="Təklif" value={String(offersCount)} />
+          <Info icon={MessageSquareQuote} label={t("requests.offersCount", language)} value={String(offersCount)} />
           <Info
             icon={ImageIcon}
-            label="Tarix"
+            label={t("common.date", language)}
             value={formatDate(request.createdAt)}
           />
         </div>
@@ -124,7 +128,7 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
           asChild
           className="min-w-0 flex-1 bg-blue-700 text-white hover:bg-blue-800 xl:w-full"
         >
-          <Link href={offerHref}>{t("common.sendOffer", language)}</Link>
+          <Link href={offerHref}>{t("requests.sendOffer", language)}</Link>
         </Button>
       </div>
     </article>
@@ -144,21 +148,24 @@ function Info({
     <div className="flex min-w-0 items-start gap-2 rounded-md bg-slate-50 px-3 py-2 ring-1 ring-slate-100">
       <Icon className="mt-0.5 size-4 shrink-0 text-blue-700" />
       <div className="min-w-0">
-        <p className="text-xs text-slate-500">{label}</p>
-        <p className="mt-0.5 truncate font-semibold text-slate-900">{value}</p>
+        <p className="truncate text-xs text-slate-500">{label}</p>
+        <p className="mt-0.5 line-clamp-2 break-words font-semibold text-slate-900">
+          {value}
+        </p>
       </div>
     </div>
   )
 }
 
 export function StatusBadge({ value }: { value?: string | null }) {
+  const language = useCurrentLanguage()
   const normalized = (value ?? "").trim().toLowerCase()
   const badge =
     normalized === "open"
-      ? { label: "Açıq", className: "bg-emerald-100 text-emerald-800" }
+      ? { label: t("status.open", language), className: "bg-emerald-100 text-emerald-800" }
       : normalized === "offerreceived"
-        ? { label: "Təklif var", className: "bg-blue-100 text-blue-800" }
-        : { label: value || "Status yoxdur", className: "bg-slate-100 text-slate-700" }
+        ? { label: t("status.offerReceived", language), className: "bg-blue-100 text-blue-800" }
+        : { label: value || t("status.none", language), className: "bg-slate-100 text-slate-700" }
 
   return <Badge className={badge.className}>{badge.label}</Badge>
 }
@@ -173,8 +180,7 @@ function resolveImageUrl(value?: string | null) {
   }
 
   const baseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ??
-    "http://localhost:5000"
+    getApiBaseUrl()
 
   return `${baseUrl}${value.startsWith("/") ? value : `/${value}`}`
 }

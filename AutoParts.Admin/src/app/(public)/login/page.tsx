@@ -33,6 +33,10 @@ import {
   isAdminRole,
 } from "@/features/public-auth/api"
 import { useLoginCustomer } from "@/features/public-auth/hooks"
+import {
+  getMySellerProfile,
+  resolveApplicationStatus,
+} from "@/features/customer-seller-application/api"
 import { publicText } from "@/lib/public-texts"
 
 const loginSchema = z.object({
@@ -82,7 +86,17 @@ function PublicLoginContent() {
         return
       }
 
-      router.replace(returnUrl ?? "/account")
+      if (returnUrl) {
+        router.replace(returnUrl)
+        return
+      }
+
+      try {
+        const sellerProfile = await getMySellerProfile()
+        router.replace(resolveApplicationStatus(sellerProfile) === "approved" ? "/seller" : "/account")
+      } catch {
+        router.replace("/account")
+      }
     } catch (error) {
       setErrorMessage(getFriendlyAuthError(error, publicText.auth.loginFailed))
     }

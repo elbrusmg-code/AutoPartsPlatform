@@ -148,12 +148,12 @@ public class PartRequestService : IPartRequestService
 
         var offer = request.Offers.FirstOrDefault(item => item.Id == offerId);
         if (offer is null)
-            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["SellerOffers.NotFound"]);
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["Offer.NotFound"]);
 
         if (offer.Status != SellerOfferStatus.Pending ||
             request.Offers.Any(item => item.Id != offer.Id && item.Status == SellerOfferStatus.Accepted))
         {
-            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["Offer.NotPending"]);
         }
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -211,10 +211,10 @@ public class PartRequestService : IPartRequestService
 
         var offer = request.Offers.FirstOrDefault(item => item.Id == offerId);
         if (offer is null)
-            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["SellerOffers.NotFound"]);
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["Offer.NotFound"]);
 
         if (offer.Status != SellerOfferStatus.Pending)
-            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["PartRequests.InvalidStatus"]);
+            return ServiceResult<PartRequestDetailDto>.Failure(_localizer["Offer.NotPending"]);
 
         try
         {
@@ -526,7 +526,7 @@ public class PartRequestService : IPartRequestService
         var offer = await LoadTrackedOfferAsync(offerId, cancellationToken);
 
         if (offer is null)
-            return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["SellerOffers.NotFound"]);
+            return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["Offer.NotFound"]);
 
         var sellerValidation = await ValidateSellerOwnerAsync(
             offer.SellerProfileId,
@@ -574,7 +574,7 @@ public class PartRequestService : IPartRequestService
             .GetByIdAsync(offerId, cancellationToken);
 
         if (offer is null)
-            return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["SellerOffers.NotFound"]);
+            return ServiceResult<SellerOfferMutationResultDto>.Failure(_localizer["Offer.NotFound"]);
 
         var sellerValidation = await ValidateSellerOwnerAsync(
             offer.SellerProfileId,
@@ -686,7 +686,7 @@ public class PartRequestService : IPartRequestService
             return ServiceResult<SellerProfile>.Failure(_localizer["SellerOffers.InvalidOwner"]);
 
         if (!seller.IsActive || seller.Status != ModerationStatus.Approved)
-            return ServiceResult<SellerProfile>.Failure(_localizer["SellerOffers.InvalidOwner"]);
+            return ServiceResult<SellerProfile>.Failure(_localizer["Seller.NotApproved"]);
 
         return ServiceResult<SellerProfile>.Success(seller);
     }

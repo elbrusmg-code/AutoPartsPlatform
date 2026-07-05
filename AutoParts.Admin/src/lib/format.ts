@@ -15,6 +15,21 @@ export function formatDate(value?: string | null): string {
   }).format(date)
 }
 
+// Compact date (no time) for dense marketplace cards.
+export function formatShortDate(value?: string | null): string {
+  if (!value) {
+    return "-"
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return "-"
+  }
+
+  return new Intl.DateTimeFormat("az-AZ", { dateStyle: "medium" }).format(date)
+}
+
 export function formatMoney(
   amount?: number | null,
   currencyCode?: string | null

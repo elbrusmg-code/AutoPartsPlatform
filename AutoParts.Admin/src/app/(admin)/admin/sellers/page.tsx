@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { RefreshCcw, Store } from "lucide-react"
+import { Ban, CheckCircle2, Clock, RefreshCcw, Store, XCircle } from "lucide-react"
 
 import { EmptyState } from "@/components/admin/empty-state"
 import { LoadingCard } from "@/components/admin/loading-card"
@@ -24,6 +24,7 @@ import {
   type AdminSellerModerationItem,
   type SellerModerationAction,
 } from "@/features/admin-sellers/types"
+import { cn } from "@/lib/utils"
 
 const takeOptions = [20, 50, 100]
 
@@ -36,11 +37,10 @@ export default function AdminSellersPage() {
     seller: AdminSellerModerationItem
     action: SellerModerationAction
   } | null>(null)
-  const moderationQuery = useAdminSellersModeration({ status, take })
-  const sellers = useMemo(
-    () => moderationQuery.data ?? [],
-    [moderationQuery.data]
-  )
+  const moderationQuery = useAdminSellersModeration({ status: "all", take })
+  const allSellers = useMemo(() => moderationQuery.data ?? [], [moderationQuery.data])
+  const sellers = useMemo(() => filterSellersByStatus(allSellers, status), [allSellers, status])
+  const statusCounts = useMemo(() => getStatusCounts(allSellers), [allSellers])
 
   function retry() {
     void moderationQuery.refetch()
@@ -55,19 +55,28 @@ export default function AdminSellersPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/60">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="h-10 w-full min-w-44 sm:w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {sellerModerationStatusOptions.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {sellerModerationStatusOptions.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setStatus(item.value)}
+                  className={cn(
+                    "flex min-h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-semibold",
+                    status === item.value
+                      ? "border-blue-200 bg-blue-50 text-blue-700"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"
+                  )}
+                >
+                  <StatusIcon status={item.value} />
+                  <span>{item.label}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                    {item.value === "all" ? allSellers.length : statusCounts[item.value] ?? 0}
+                  </span>
+                </button>
+              ))}
+            </div>
 
             <Select
               value={String(take)}
@@ -156,4 +165,44 @@ export default function AdminSellersPage() {
       />
     </div>
   )
+}
+
+function filterSellersByStatus(sellers: AdminSellerModerationItem[], status: string) {
+  if (status === "all") {
+    return sellers
+  }
+
+  return sellers.filter((seller) => normalizeStatus(seller.moderationStatus ?? seller.status) === status)
+}
+
+function getStatusCounts(sellers: AdminSellerModerationItem[]) {
+  return sellers.reduce<Record<string, number>>((counts, seller) => {
+    const status = normalizeStatus(seller.moderationStatus ?? seller.status)
+    counts[status] = (counts[status] ?? 0) + 1
+    return counts
+  }, {})
+}
+
+function normalizeStatus(value?: string | null) {
+  return (value ?? "").trim().replace(/[\s_-]/g, "").toLowerCase()
+}
+
+function StatusIcon({ status }: { status: string }) {
+  if (status === "pending") {
+    return <Clock className="size-4" />
+  }
+
+  if (status === "approved") {
+    return <CheckCircle2 className="size-4" />
+  }
+
+  if (status === "rejected") {
+    return <XCircle className="size-4" />
+  }
+
+  if (status === "blocked") {
+    return <Ban className="size-4" />
+  }
+
+  return <Store className="size-4" />
 }

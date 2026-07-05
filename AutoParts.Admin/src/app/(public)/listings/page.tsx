@@ -1,10 +1,16 @@
 "use client"
 
 import { FormEvent, Suspense, useMemo, useState } from "react"
+import Link from "next/link"
 import { SlidersHorizontal, X } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { ListingCard } from "@/components/public/listing-card"
+import {
+  ListingCardSkeleton,
+  ListingCardSkeletonGrid,
+} from "@/components/public/listing-card-skeleton"
+import { LoadMoreControls } from "@/components/public/load-more"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -29,8 +35,10 @@ import {
 import { t } from "@/features/language/dictionary"
 import { getLocalizedName } from "@/features/language/helpers"
 import { useCurrentLanguage } from "@/features/language/hooks"
-import { useSearchListings } from "@/features/public-listings/hooks"
+import { useInfiniteSearchListings } from "@/features/public-listings/hooks"
 import type { PublicListingSearchParams } from "@/features/public-listings/types"
+
+const LISTINGS_PAGE_SIZE = 4
 
 const sortOptions = [
   { value: "Newest", label: "Ən yenilər" },
@@ -70,10 +78,17 @@ function PublicListingsContent() {
     () => readSearchParams(searchParams),
     [searchParams]
   )
-  const listingsQuery = useSearchListings(activeParams)
-  const items = listingsQuery.data?.items ?? []
+  // Filters live in the URL; the infinite query key includes them, so any
+  // filter change automatically resets pagination back to the first chunk.
+  const listingsQuery = useInfiniteSearchListings(activeParams, LISTINGS_PAGE_SIZE)
+  const language = useCurrentLanguage()
+  const items = useMemo(
+    () => (listingsQuery.data?.pages ?? []).flatMap((page) => page.items ?? []),
+    [listingsQuery.data]
+  )
+  const totalCount = listingsQuery.data?.pages[0]?.totalCount ?? items.length
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const activeFilterLabels = getActiveListingFilterLabels(activeParams)
+  const activeFilterLabels = getActiveListingFilterLabels(activeParams, language)
 
   function clearFilters() {
     router.push("/listings")
@@ -83,11 +98,9 @@ function PublicListingsContent() {
     <div className="bg-slate-50">
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-semibold tracking-normal text-slate-950">
-            Elanlar
-          </h1>
+          <h1 className="text-3xl font-semibold tracking-normal text-slate-950">{t("listings.title", language)}</h1>
           <p className="mt-2 max-w-2xl text-slate-600">
-            Avtomobil ehtiyat hissələrini axtarın və müqayisə edin.
+            {t("listings.subtitle", language)}
           </p>
         </div>
       </section>
@@ -102,10 +115,11 @@ function PublicListingsContent() {
           >
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="size-4" />
-              Filtrlər və axtarış
-            </span>
+              {t("search.filtersAndSearch", language)}</span>
             <span className="text-xs text-slate-500">
-              {activeFilterLabels.length ? `${activeFilterLabels.length} aktiv` : "Aç"}
+              {activeFilterLabels.length
+                ? t("common.countActive", language, { count: activeFilterLabels.length })
+                : t("common.open", language)}
             </span>
           </Button>
         </div>
@@ -120,48 +134,69 @@ function PublicListingsContent() {
 
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-slate-500">
-                {listingsQuery.isLoading
-                  ? "Elanlar yüklənir"
-                  : `${listingsQuery.data?.totalCount ?? items.length} elan tapıldı`}
-              </p>
-            </div>
-            {listingsQuery.data?.totalPages ? (
-              <p className="text-sm text-slate-500">
-                Səhifə {listingsQuery.data.page ?? 1} /{" "}
-                {listingsQuery.data.totalPages}
+            <p className="text-sm font-medium text-slate-500">
+              {listingsQuery.isLoading
+                ? t("listings.loading", language)
+                : t("listings.found", language, { count: totalCount })}
+            </p>
+            {!listingsQuery.isLoading && items.length > 0 ? (
+              <p className="text-sm text-slate-400">
+                {t("listings.showingResults", language, {
+                  shown: items.length,
+                  total: totalCount,
+                })}
               </p>
             ) : null}
           </div>
-          <ActiveFilterChips labels={activeFilterLabels} onClear={clearFilters} />
+          <ActiveFilterChips
+            labels={activeFilterLabels}
+            language={language}
+            onClear={clearFilters}
+          />
 
           {listingsQuery.isLoading ? (
             <ListingsSkeleton />
           ) : listingsQuery.isError ? (
             <StateCard
-              title="Elanları yükləmək mümkün olmadı"
-              description="Bir az sonra yenidən cəhd edin."
+              title={t("listings.loadError", language)}
+              description={t("emptyStates.retryLater", language)}
               action={
-                <Button variant="outline" onClick={() => listingsQuery.refetch()}>
-                  Yenidən yoxla
-                </Button>
+                <Button variant="outline" onClick={() => listingsQuery.refetch()}>{t("common.retry", language)}</Button>
               }
             />
           ) : items.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {items.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
+                {items.map((listing) => (
+                  <ListingCard key={listing.id} listing={listing} />
+                ))}
+                {listingsQuery.isFetchingNextPage
+                  ? Array.from({ length: 4 }).map((_, index) => (
+                      <ListingCardSkeleton key={`next-${index}`} />
+                    ))
+                  : null}
+              </div>
+              <LoadMoreControls
+                hasNextPage={Boolean(listingsQuery.hasNextPage)}
+                isFetchingNextPage={listingsQuery.isFetchingNextPage}
+                onLoadMore={() => listingsQuery.fetchNextPage()}
+                showEndState={items.length > LISTINGS_PAGE_SIZE}
+                autoLoadOnScroll
+              />
+            </>
           ) : (
             <StateCard
-              title="Uyğun elan tapılmadı"
-              description="Axtarış sözünü dəyişin və ya filtrləri təmizləyin."
+              title={t("listings.noResults", language)}
+              description={t("listings.noResultsCta", language)}
               action={
-                <Button variant="outline" onClick={clearFilters}>
-                  Filtrləri təmizlə
-                </Button>
+                <div className="flex flex-col justify-center gap-2 sm:flex-row">
+                  <Button asChild className="bg-blue-700 text-white hover:bg-blue-800">
+                    <Link href="/requests/create">{t("listings.createRequestFromSearch", language)}</Link>
+                  </Button>
+                  <Button variant="outline" onClick={clearFilters}>
+                    {t("common.clearFilters", language)}
+                  </Button>
+                </div>
               }
             />
           )}
@@ -217,7 +252,7 @@ function ListingsFilterForm({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <FilterField label="Axtarış">
+          <FilterField label={t("common.search", language)}>
             <Input
               value={filters.query}
               onChange={(event) =>
@@ -230,7 +265,7 @@ function ListingsFilterForm({
             />
           </FilterField>
 
-          <FilterField label="OEM / hissə kodu">
+          <FilterField label={t("search.oemPartBrandKeyword", language)}>
             <Input
               value={filters.partNumber}
               onChange={(event) =>
@@ -243,7 +278,7 @@ function ListingsFilterForm({
             />
           </FilterField>
 
-          <FilterField label="Marka">
+          <FilterField label={t("filters.brand", language)}>
             <Select
               value={filters.brandId}
               onValueChange={(value) =>
@@ -258,10 +293,10 @@ function ListingsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {(brands.data ?? []).map((brand) => (
                   <SelectItem key={brand.id} value={String(brand.id)}>
                     {brand.name}
@@ -271,7 +306,7 @@ function ListingsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Model">
+          <FilterField label={t("filters.model", language)}>
             <Select
               value={filters.modelId}
               onValueChange={(value) =>
@@ -286,10 +321,10 @@ function ListingsFilterForm({
               disabled={!brandId || models.isLoading}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {(models.data ?? []).map((model) => (
                   <SelectItem key={model.id} value={String(model.id)}>
                     {model.displayName || model.name}
@@ -299,7 +334,7 @@ function ListingsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Nəsil">
+          <FilterField label={t("filters.generation", language)}>
             <Select
               value={filters.carGenerationId}
               onValueChange={(value) =>
@@ -308,10 +343,10 @@ function ListingsFilterForm({
               disabled={!modelId || generations.isLoading}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {(generations.data ?? []).map((generation) => (
                   <SelectItem key={generation.id} value={String(generation.id)}>
                     {formatGenerationLabel(generation)}
@@ -322,7 +357,7 @@ function ListingsFilterForm({
           </FilterField>
 
           <div className="grid grid-cols-2 gap-3">
-            <FilterField label="Kuzov">
+            <FilterField label={t("filters.body", language)}>
               <Select
                 value={filters.bodyCodeId}
                 onValueChange={(value) =>
@@ -331,10 +366,10 @@ function ListingsFilterForm({
                 disabled={!modelId || bodyCodes.isLoading}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Hamısı" />
+                  <SelectValue placeholder={t("common.all", language)} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Hamısı</SelectItem>
+                  <SelectItem value="all">{t("common.all", language)}</SelectItem>
                   {(bodyCodes.data ?? []).map((bodyCode) => (
                     <SelectItem key={bodyCode.id} value={String(bodyCode.id)}>
                       {bodyCode.bodyTypeName
@@ -345,7 +380,7 @@ function ListingsFilterForm({
                 </SelectContent>
               </Select>
             </FilterField>
-            <FilterField label="Mühərrik">
+            <FilterField label={t("filters.engine", language)}>
               <Select
                 value={filters.engineCodeId}
                 onValueChange={(value) =>
@@ -354,10 +389,10 @@ function ListingsFilterForm({
                 disabled={!modelId || engineCodes.isLoading}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Hamısı" />
+                  <SelectValue placeholder={t("common.all", language)} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Hamısı</SelectItem>
+                  <SelectItem value="all">{t("common.all", language)}</SelectItem>
                   {(engineCodes.data ?? []).map((engineCode) => (
                     <SelectItem key={engineCode.id} value={String(engineCode.id)}>
                       {engineCode.name
@@ -370,7 +405,7 @@ function ListingsFilterForm({
             </FilterField>
           </div>
 
-          <FilterField label="Kateqoriya">
+          <FilterField label={t("filters.category", language)}>
             <Select
               value={filters.categoryId}
               onValueChange={(value) =>
@@ -382,10 +417,10 @@ function ListingsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {(categories.data ?? []).map((category) => (
                   <SelectItem key={category.id} value={String(category.id)}>
                     {getLocalizedName(category, language)}
@@ -395,7 +430,7 @@ function ListingsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Şəhər">
+          <FilterField label={t("filters.city", language)}>
             <Select
               value={filters.cityId}
               onValueChange={(value) =>
@@ -403,10 +438,10 @@ function ListingsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {(cities.data ?? []).map((city) => (
                   <SelectItem key={city.id} value={String(city.id)}>
                     {city.name}
@@ -416,7 +451,7 @@ function ListingsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Alt kateqoriya">
+          <FilterField label={t("filters.subcategory", language)}>
             <Select
               value={filters.partSubCategoryId}
               onValueChange={(value) =>
@@ -428,10 +463,10 @@ function ListingsFilterForm({
               disabled={!categoryId || subCategories.isLoading}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Hamısı</SelectItem>
+                <SelectItem value="all">{t("common.all", language)}</SelectItem>
                 {(subCategories.data ?? []).map((subCategory) => (
                   <SelectItem key={subCategory.id} value={String(subCategory.id)}>
                     {getLocalizedName(subCategory, language)}
@@ -441,7 +476,7 @@ function ListingsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Uyğunluq sözü">
+          <FilterField label={t("filters.compatibility", language)}>
             <Input
               value={filters.compatibilityKeyword}
               onChange={(event) =>
@@ -455,7 +490,7 @@ function ListingsFilterForm({
           </FilterField>
 
           <div className="grid grid-cols-2 gap-3">
-            <FilterField label="Min qiymət">
+            <FilterField label={t("filters.minPrice", language)}>
               <Input
                 value={filters.minPrice}
                 onChange={(event) =>
@@ -468,7 +503,7 @@ function ListingsFilterForm({
                 placeholder="0"
               />
             </FilterField>
-            <FilterField label="Max qiymət">
+            <FilterField label={t("filters.maxPrice", language)}>
               <Input
                 value={filters.maxPrice}
                 onChange={(event) =>
@@ -483,7 +518,7 @@ function ListingsFilterForm({
             </FilterField>
           </div>
 
-          <FilterField label="Sıralama">
+          <FilterField label={t("filters.sort", language)}>
             <Select
               value={filters.sortBy}
               onValueChange={(value) =>
@@ -504,13 +539,9 @@ function ListingsFilterForm({
           </FilterField>
 
           <div className="grid gap-2">
-            <Button className="h-10 bg-blue-700 text-white hover:bg-blue-800">
-              Axtar
-            </Button>
+            <Button className="h-10 bg-blue-700 text-white hover:bg-blue-800">{t("filters.apply", language)}</Button>
             <Button type="button" variant="outline" onClick={onClear}>
-              <X className="size-4" />
-              Filtrləri təmizlə
-            </Button>
+              <X className="size-4" />{t("common.clearFilters", language)}</Button>
           </div>
         </CardContent>
       </Card>
@@ -534,20 +565,7 @@ function FilterField({
 }
 
 function ListingsSkeleton() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {Array.from({ length: 6 }).map((_, index) => (
-        <Card key={index} className="overflow-hidden border-slate-200">
-          <Skeleton className="h-40 rounded-none" />
-          <CardContent className="space-y-3 p-4">
-            <Skeleton className="h-5 w-4/5" />
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-10 w-full" />
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
+  return <ListingCardSkeletonGrid count={LISTINGS_PAGE_SIZE} />
 }
 
 function StateCard({
@@ -570,9 +588,11 @@ function StateCard({
 
 function ActiveFilterChips({
   labels,
+  language,
   onClear,
 }: {
   labels: string[]
+  language: ReturnType<typeof useCurrentLanguage>
   onClear: () => void
 }) {
   if (labels.length === 0) {
@@ -595,15 +615,14 @@ function ActiveFilterChips({
         onClick={onClear}
       >
         <X className="size-3" />
-        Təmizlə
-      </button>
+        {t("filters.clear", language)}</button>
     </div>
   )
 }
 
 function readSearchParams(
   params: ReturnType<typeof useSearchParams>
-): PublicListingSearchParams {
+): Omit<PublicListingSearchParams, "page"> {
   return {
     query: params.get("query") ?? undefined,
     brandId: readNumber(params.get("brandId")),
@@ -620,12 +639,10 @@ function readSearchParams(
     partNumber: params.get("partNumber") ?? undefined,
     compatibilityKeyword: params.get("compatibilityKeyword") ?? undefined,
     sortBy: params.get("sortBy") ?? "Newest",
-    page: readNumber(params.get("page")) ?? 1,
-    pageSize: 12,
   }
 }
 
-function toFilterState(params: PublicListingSearchParams): FilterState {
+function toFilterState(params: Omit<PublicListingSearchParams, "page">): FilterState {
   return {
     query: params.query ?? "",
     brandId: params.brandId ? String(params.brandId) : "all",
@@ -715,19 +732,19 @@ function readSelectNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : undefined
 }
 
-function getActiveListingFilterLabels(params: PublicListingSearchParams) {
+function getActiveListingFilterLabels(params: PublicListingSearchParams, language: ReturnType<typeof useCurrentLanguage>) {
   const labels: string[] = []
-  if (params.query) labels.push(`Axtarış: ${params.query}`)
+  if (params.query) labels.push(`${t("common.search", language)}: ${params.query}`)
   if (params.partNumber) labels.push(`Kod: ${params.partNumber}`)
-  if (params.brandId) labels.push("Marka seçilib")
-  if (params.modelId) labels.push("Model seçilib")
-  if (params.categoryId) labels.push("Kateqoriya seçilib")
-  if (params.partSubCategoryId) labels.push("Alt kateqoriya seçilib")
-  if (params.cityId) labels.push("Şəhər seçilib")
+  if (params.brandId) labels.push(t("filters.selectedBrand", language))
+  if (params.modelId) labels.push(t("filters.selectedModel", language))
+  if (params.categoryId) labels.push(t("filters.selectedCategory", language))
+  if (params.partSubCategoryId) labels.push(t("filters.selectedSubcategory", language))
+  if (params.cityId) labels.push(t("filters.selectedCity", language))
   if (params.minPrice) labels.push(`Min: ${params.minPrice}`)
   if (params.maxPrice) labels.push(`Max: ${params.maxPrice}`)
   if (params.compatibilityKeyword) {
-    labels.push(`Uyğunluq: ${params.compatibilityKeyword}`)
+    labels.push(`${t("filters.compatibility", language)}: ${params.compatibilityKeyword}`)
   }
   return labels
 }

@@ -663,4 +663,52 @@
   <data name="Listings.UserListingsLoaded" xml:space="preserve">
     <value>ÐžÐ±ÑŠÑÐ²Ð»ÐµÐ½Ð¸Ñ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð·Ð°Ð³Ñ€ÑƒÐ¶ÐµÐ½Ñ‹.</value>
   </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>Это поле обязательно.</value>
+  </data>
+  <data name="Validation.InvalidPhone" xml:space="preserve">
+    <value>Неверный номер телефона.</value>
+  </data>
+  <data name="Validation.InvalidPrice" xml:space="preserve">
+    <value>Неверная цена.</value>
+  </data>
+  <data name="Auth.Unauthorized" xml:space="preserve">
+    <value>Требуется вход.</value>
+  </data>
+  <data name="Auth.Forbidden" xml:space="preserve">
+    <value>У вас нет прав на это действие.</value>
+  </data>
+  <data name="Listing.NotFound" xml:space="preserve">
+    <value>Объявление не найдено.</value>
+  </data>
+  <data name="Listing.NotOwner" xml:space="preserve">
+    <value>Можно управлять только своим объявлением.</value>
+  </data>
+  <data name="Listing.PendingApproval" xml:space="preserve">
+    <value>Объявление на проверке.</value>
+  </data>
+  <data name="Listing.Rejected" xml:space="preserve">
+    <value>Объявление отклонено.</value>
+  </data>
+  <data name="Request.NotFound" xml:space="preserve">
+    <value>Запрос детали не найден.</value>
+  </data>
+  <data name="Request.NotOwner" xml:space="preserve">
+    <value>Можно управлять только своим запросом.</value>
+  </data>
+  <data name="Offer.NotFound" xml:space="preserve">
+    <value>Предложение не найдено.</value>
+  </data>
+  <data name="Offer.NotPending" xml:space="preserve">
+    <value>Можно изменять только ожидающие предложения.</value>
+  </data>
+  <data name="Offer.AlreadyAccepted" xml:space="preserve">
+    <value>Предложение уже принято.</value>
+  </data>
+  <data name="Seller.NotApproved" xml:space="preserve">
+    <value>Профиль продавца не одобрен.</value>
+  </data>
+  <data name="Common.Error" xml:space="preserve">
+    <value>Произошла ошибка.</value>
+  </data>
 </root>

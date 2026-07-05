@@ -15,6 +15,16 @@ axios.create({
 });
 ```
 
+Frontend requests should also send the current UI language:
+
+```txt
+Accept-Language: az | ru | en
+```
+
+The API also accepts `X-Language: az | ru | en` as an optional override. Backend
+messages use the current request culture when a resource value exists, then
+fall back to AZ, then to the resource key.
+
 For unsafe methods such as `POST`, `PUT`, `PATCH`, and `DELETE`, read the `XSRF-TOKEN` cookie and send it as:
 
 ```txt
@@ -26,6 +36,30 @@ Bearer tokens are still accepted for backward compatibility through:
 ```txt
 Authorization: Bearer <accessToken>
 ```
+
+## Catalog Data (Stage 19Z-Fix)
+
+Catalog lookups (brands, models, generations, body/engine codes, part
+categories, subcategories, cities, currencies) are served from database seed
+data, not from frontend resource files:
+
+- `GET /api/catalog/part-categories` and
+  `GET /api/catalog/part-categories/{categoryId}/sub-categories` return a
+  `nameTranslations` map (`{ az, ru, en }`) per item. The frontend renders the
+  localized value via `getLocalizedName` using the active language, falling back
+  to the default `name`.
+- Category/subcategory display names must come from `nameTranslations` (DB seed)
+  — do not duplicate them in frontend dictionaries. Frontend dictionaries are
+  for static UI labels only.
+- Search keyword matching resolves through seeded `PartAlias` rows, which
+  include AZ/RU and common translit spellings (e.g. `nakladka`/`накладка`,
+  `far`/`фара`, `amortizator`/`амортизатор`, `rulevaya reyka`/`рулевая рейка`,
+  `turbo`/`турбина`). No alias data lives in the frontend.
+
+The default seed contains foundation/catalog + admin only. Demo marketplace data
+(users, sellers, listings, requests, offers, messages) is Development-only and
+opt-in via `SeedOptions:EnableDemoSeed`. See `deployment-guide.md` for the seed
+policy and local database reset steps.
 
 ## Auth
 
@@ -106,9 +140,16 @@ endpoints:
   after a rejection).
 - The `GET` response now also returns `status` (`Pending`/`Approved`/`Rejected`/
   `Blocked`), `rejectionReason`, and `isActive` so the frontend can render the
-  application status without a separate call. Admin approval/rejection continues
-  to use the existing `GET /api/admin/sellers/moderation` moderation contract,
-  which is unchanged.
+  application status without a separate call.
+- `GET /api/admin/sellers/moderation?status=pending|approved|rejected|blocked`
+  returns seller applications/stores for admin moderation. Pending applicants,
+  approved stores, rejected applications, and blocked stores should be shown as
+  separate tabs or filters. Approve/reject actions are for pending
+  applications; block/unblock actions are for approved/blocked stores.
+- `PATCH /api/admin/sellers/moderation/{sellerProfileId}/status` with
+  `approved` promotes the linked `AppUser` from `User` to `Seller`, marks the
+  seller profile active/verified, writes status history, and sends the existing
+  notification flow.
 
 ### Seller panel foundation (Stage 19G)
 
@@ -127,6 +168,155 @@ Guard behavior:
 - no seller profile (`400`/`404` envelope) -> `/account/seller/apply`
 - `Pending`, `Rejected`, or `Blocked` -> `/account/seller/status`
 - `Approved` -> seller panel access
+
+The guard must continue to require an approved seller profile. A `Seller` role
+alone is not enough to unlock `/seller` if the profile is missing, pending,
+rejected, blocked, or inactive.
+
+### Development data reset (Stage 19Z-Cleanup)
+
+Local cleanup is Development-only and explicit:
+
+```json
+{
+  "SeedOptions": {
+    "EnableDemoSeed": false,
+    "ResetUserGeneratedDataOnStartup": true
+  }
+}
+```
+
+Run the API once in `Development`, confirm deletion logs, stop it, then set
+`ResetUserGeneratedDataOnStartup=false` before the next run. The reset deletes
+user-generated marketplace data (non-admin users, seller profiles, listings,
+requests/offers, conversations/messages, notifications, payments, promotions,
+reports, sessions/logs) and preserves languages, currencies, cities, vehicle
+catalog, part catalog, seller profile types, payment providers, promotion
+packages, system settings, and configured admin users. It is not exposed as a
+public/admin UI delete-all action and is skipped outside Development.
+
+### Public UI/i18n polish (Stage 19Z-Polish)
+
+Public shell copy should continue to come from the frontend dictionary, while
+catalog labels stay database-driven through `nameTranslations`.
+
+- Header/footer/homepage static text is dictionary-backed in AZ/RU/EN.
+- The public language switcher intentionally renders compact `AZ/RU/EN` labels
+  on all breakpoints to avoid navigation overflow.
+- Listing/request/seller cards must keep stable dimensions with no-photo
+  placeholders and safe wrapping/truncation for long OEM, fitment, seller, city,
+  and working-hours values.
+- Guest listing submission success copy must tell the user the listing is in
+  admin review and will appear after approval.
+
+### Approved seller routing and listing contact UX (Stage 19Z-UX-Fix)
+
+Login/default routing:
+
+- After `POST /api/auth/login`, the frontend should honor an explicit
+  `returnUrl` first.
+- Without a `returnUrl`, call `GET /api/my/seller-profile`; if the returned
+  profile status resolves to `Approved`, route to `/seller`, otherwise route to
+  `/account`.
+- `/seller` access must still be guarded by `GET /api/my/seller-profile` and an
+  approved profile. Do not grant access from the `Seller` role alone.
+
+Public listing detail responses include additive safe contact/display metadata:
+
+- `sellerType`: `Store`, `Individual`, or `Guest`
+- `sellerDisplayName`, `sellerCityName`, `sellerSlug`, `sellerLogoUrl`,
+  `isVerifiedSeller`
+- `contactName`, `contactPhoneMasked`, `contactPhone`, `whatsappNumber`
+- `canRevealPhone`, `canOpenWhatsapp`
+
+Frontend contact rules:
+
+- Treat `contactPhoneMasked` as the pre-reveal display value and show
+  `contactPhone` only after the user clicks reveal/call.
+- Only render WhatsApp when `canOpenWhatsapp` and `whatsappNumber` (or an
+  allowed phone fallback) are present.
+- Do not render `contact.email`, owner user ids, or private seller user ids on
+  public listing detail pages.
+- Store listings may link to `/sellers/{sellerSlug}` when a slug is available.
+
+### Compact marketplace grid + load more (Stage 20B)
+
+Stage 20B is a frontend-only presentation change; no backend contract changed
+and the development QA database was not reset. Do not enable
+`SeedOptions:ResetUserGeneratedDataOnStartup`.
+
+Listing grids (homepage latest, `/listings`, and store pages) now load in chunks
+through the existing search contract:
+
+- `GET /api/listings/search?...&page={n}&pageSize=8` — the frontend uses an
+  infinite query (`useInfiniteSearchListings`) with `pageSize` 8 and advances
+  `page` via a "load more" control (plus optional near-bottom auto-load on
+  `/listings`). Paging uses the existing `{ items, totalCount, page, pageSize,
+  totalPages, hasNextPage }` envelope; `hasNextPage`/`totalPages` drive the end
+  state. Full pages are never fetched at once.
+- All active filters are part of the query key, so changing any filter resets
+  pagination back to the first page automatically.
+- The search endpoint continues to return **approved, non-expired** public
+  listing cards only; pending/rejected/blocked/archived listings are never
+  returned to public callers, and cards expose no email or internal user id.
+
+Catalog category chips on the homepage are rendered from
+`GET /api/catalog/part-categories` using `nameTranslations` (DB-driven); no
+catalog names live in the frontend dictionary. Catalog lookup hooks cache for 15
+minutes to avoid refetching brands/categories/cities between navigations.
+
+Image handling: listing card images use native lazy loading and `object-cover`
+with an on-error fallback to a no-photo placeholder, so weak or broken uploads
+never break the grid layout.
+
+Auth note: the frontend 401 redirect guard was narrowed so the protected seller
+dashboard (`/seller`, `/seller/...`) still redirects to login, while the public
+seller directory/detail (`/sellers`, `/sellers/{slug}`) stays guest-accessible.
+
+### Public individual seller and premium listing detail (Stage 20A)
+
+Stage 20A keeps the existing development QA data intact. Do not enable
+`SeedOptions:ResetUserGeneratedDataOnStartup` for this stage.
+
+Public listing detail responses additionally expose:
+
+- `individualSellerSlug` for approved individual-user listings
+- `sellerType`, `sellerDisplayName`, and `sellerCityName` for public display
+
+Individual seller public profile:
+
+- `GET /api/sellers/individual/{slug}`
+- Frontend route: `/individual-sellers/{slug}`
+- The slug is an opaque public slug generated from display name plus a short
+  server-side token; frontend must not infer or display raw `OwnerUserId`.
+- Response shows display name, city, listing count, member-since date, and
+  approved public listing cards.
+- Response must not expose email, private account phone, or internal user id.
+- Only approved, non-expired individual listings appear. Guest listings and
+  store listings are excluded from individual seller pages.
+
+Listing recommendations:
+
+- `GET /api/listings/{id}/related?take=6`
+- `GET /api/listings/{id}/same-seller?take=6`
+- Both endpoints return approved public listing cards only, exclude the current
+  listing, cap `take`, and do not include pending/rejected/blocked/deleted or
+  expired listings.
+
+Frontend contact/navigation rules:
+
+- Individual registered-user listings link seller name and "all listings" to
+  `/individual-sellers/{individualSellerSlug}`.
+- Store listings link to `/sellers/{sellerSlug}` or `/sellers/{sellerProfileId}`.
+- Guest listings have no seller profile link and show only listing-submitted
+  contact data.
+- Share/copy link is frontend-only and does not require backend state.
+
+Performance notes:
+
+- Public listing/seller read-only hooks use longer `staleTime`/`gcTime`.
+- Backend public listing detail/search/recommendation queries are no-tracking,
+  limited, and split where includes are needed.
 
 The seller listings page reads:
 
@@ -718,3 +908,286 @@ Known not implemented in Stage 19U:
 - escrow
 - external OEM/VIN provider
 - deployment
+
+## Stage 20B-Fix-1 Marketplace Browsing Notes
+
+Frontend behavior:
+
+- The public homepage uses a compact marketplace search area with a central
+  search input, popular quick-search chips, DB-driven category shortcuts, and
+  small CTAs for browsing listings, creating a request, and posting a listing.
+- Quick-search chips navigate to `/listings?query=...`; category shortcuts
+  navigate to `/listings?categoryId=...`.
+- `/listings` filters stay synchronized with URL params. Clearing filters
+  returns to `/listings` and resets infinite pagination.
+- Listing cards are compact, whole-card clickable, and keep the favorite action
+  separate so favorite clicks do not navigate.
+- Homepage, `/listings`, and public store grids load listing records in chunks
+  of 4 using the existing `page` and `pageSize` query contract. Skeleton cards
+  render while the next chunk loads, and a small load-more control remains as a
+  fallback.
+
+Search/API behavior:
+
+- Broad marketplace text search should be sent as `keyword`.
+- `partAliasKeyword` is reserved for explicit alias filtering and should not be
+  populated automatically from every free-text query.
+- Public listing grids order active VIP/featured/promoted listings first, then
+  the latest approved listings. This ordering is applied in API queries rather
+  than only in frontend sorting.
+- The separate homepage featured/VIP section is hidden for now; promotion
+  badges still render on cards inside normal grids.
+
+Stage guardrails:
+
+- The development database must not be reset, wiped, truncated, recreated,
+  reseeded, or cleaned for this stage.
+- Payment/checkout, order creation, delivery tracking, escrow, paid external
+  APIs, deployment, and mobile bottom navigation are outside this stage.
+
+## Stage 20B-Fix-2 Mobile App Navigation
+
+Frontend behavior:
+
+- `AutoParts.Admin/src/components/mobile/mobile-app-nav.tsx` provides the shared
+  bottom navigation for public, customer, seller, and admin shells below the
+  `md` breakpoint. Existing tablet/desktop headers and sidebars remain the
+  primary navigation.
+- The mobile tab set is role/context aware:
+  - guest/public: home, listings, requests, stores, login/account
+  - customer: home, listings, own requests, post listing, account
+  - seller applicant: account, own listings, own requests, seller status,
+    notifications
+  - approved seller: seller dashboard, seller listings, open requests, messages,
+    seller profile
+  - admin: admin dashboard, listing moderation, seller moderation, reports, users
+- The centered quick-action button opens contextual shortcuts for the current
+  role. Message and notification badges are display-only counts backed by the
+  existing unread-count hooks; no new messaging or notification contracts were
+  added.
+- Public mobile header search routes to the existing listing search contract via
+  `/listings?query=...`; empty submit routes to `/listings`.
+- Static mobile labels belong in the frontend dictionary. Catalog/category names
+  continue to come from database `nameTranslations`.
+
+Stage guardrails:
+
+- This is a frontend presentation/navigation stage. No API contract, payment,
+  checkout, order, delivery, escrow, paid provider, or deployment behavior was
+  added.
+- The development database must not be reset, wiped, truncated, recreated,
+  reseeded, or cleaned for this stage. Keep
+  `SeedOptions:ResetUserGeneratedDataOnStartup=false`.
+
+## Stage 20B-Fix-3 Mobile Seller Dashboard + Quick Actions
+
+Frontend behavior (no backend contract change):
+
+- `/seller` renders an app-style layout below the `sm` breakpoint (compact store
+  status card without an oversized cover, a primary action row, a 2×2 stats
+  grid, an app-like management tile grid, and a recent-activity block). The
+  tablet/desktop hero and sidebar are preserved.
+- The mobile bottom-nav center `+` opens a seller-specific quick-action bottom
+  sheet for approved sellers: a store name/status header plus an 8-tile launcher
+  (new listing, my listings, part requests, messages, notifications, store
+  profile, public store `/sellers/{slug}`, personal account `/account`). It
+  closes on outside click, Escape, close button, and route change. Other roles
+  keep their existing quick menus.
+- Data comes only from existing endpoints: `GET /api/my/seller-profile` (store
+  name, `slug`, status, city), `GET /api/my/listings` (active/pending stats),
+  and the messaging/notification unread-count endpoints. No new API, and unsafe
+  actions still send `X-XSRF-TOKEN`.
+- Only approved sellers reach `/seller`; the seller status guard redirects other
+  roles. New static labels use `sellerMobile.*` dictionary keys (AZ/RU/EN);
+  catalog names stay DB-driven.
+- No payment, checkout, order, delivery, escrow, paid-provider, or deployment
+  behavior was added, and the development database was not reset. Keep
+  `SeedOptions:ResetUserGeneratedDataOnStartup=false`.
+
+## Stage 19V Full i18n Resource Cleanup
+
+Frontend i18n:
+
+- static public/customer/seller UI labels belong in
+  `AutoParts.Admin/src/features/language`
+- the frontend dictionary supports `az`, `ru`, and `en`
+- translation lookup falls back to AZ and then the key, so missing keys do not
+  crash the UI
+- the frontend API client sends the selected UI language as `Accept-Language`
+- `?lang=az|ru|en` and `autoparts.ui.language` remain the UI language controls
+
+Catalog i18n:
+
+- catalog data remains backend/database-driven
+- category/subcategory options and detail display continue to use
+  `nameTranslations` through `getLocalizedName`
+- aliases remain backend seed/database search data, not frontend dictionary
+  entries
+
+Backend i18n:
+
+- `AutoParts.Business/Resources/SharedResource*.resx` remains the resource
+  foundation
+- Stage 19V added minimal validation/error aliases such as
+  `Validation.Required`, `Auth.Unauthorized`, `Listing.NotFound`,
+  `Request.NotFound`, `Offer.NotPending`, and `Seller.NotApproved`
+- high-value offer lifecycle and seller-not-approved failures use the new
+  resource keys where practical
+
+Notification localization decision:
+
+- current notifications store generated text at creation time
+- existing notification rows are not migrated
+- a future stage can store notification type plus payload and render localized
+  text client-side or server-side
+
+Known not implemented in Stage 19V:
+
+- full admin translation
+- SEO localized routes
+- professional route-based i18n
+- notification payload-based localization
+- migration of old notifications
+- external translation API
+- external OEM/VIN provider
+- payment/checkout
+- order creation
+- delivery tracking
+- escrow
+- deployment
+
+## Stage 19W Seller Store Profile Polish
+
+Public seller APIs:
+
+- `GET /api/sellers/latest` returns approved/verified active seller cards and
+  now includes additive `description` and `listingsCount` fields.
+- `GET /api/sellers/{id}` and `GET /api/sellers/by-slug/{slug}` remain the
+  public seller detail endpoints. Frontend store pages should use the returned
+  logo, banner, city, address, contact fields, branches, brands, and working
+  hours directly.
+- Public store listing previews should continue to use
+  `GET /api/listings/search?sellerProfileId={sellerId}` so only approved,
+  unexpired listings appear.
+
+Approved seller profile editing:
+
+- `/seller/profile` uses `GET /api/my/seller-profile` to load the approved
+  seller's profile.
+- Store profile saves use `PUT /api/my/seller-profile/{id}` with the existing
+  profile DTO fields: `name`, `sellerProfileTypeId`, `cityId`, `phoneNumber`,
+  `whatsAppNumber`, `email`, `address`, `websiteUrl`, `description`,
+  `logoUrl`, `bannerUrl`, and existing `brandIds`.
+- Seller logo and cover image uploads use authenticated upload scopes:
+  `POST /api/uploads/seller-logos/single` and
+  `POST /api/uploads/seller-covers/single`.
+- The seller guard and admin approval logic are unchanged: only approved seller
+  profiles can access `/seller`, `/seller/listings`, `/seller/requests`, and
+  `/seller/profile`.
+
+Frontend routes:
+
+- `/seller` is the approved seller dashboard with store identity, quick actions,
+  listing stats, notifications, and shortcuts.
+- `/seller/profile` is the approved seller store profile editor.
+- `/sellers` is the public seller directory with search, type, city, and take
+  filters.
+- `/sellers/{slug}` is the public store page with contact/profile/details and
+  approved listing previews.
+
+Known not implemented in Stage 19W:
+
+- branch management UI
+- working-hours management UI
+- payment/order/delivery/escrow
+- external OEM/VIN provider
+- deployment
+
+## Stage 19X Promotions / VIP Listings
+
+Promotion package discovery:
+
+- `GET /api/promotions/packages`
+- `GET /api/promotions/packages/active`
+- Existing compatibility route remains: `GET /api/monetization/promotion-packages`
+
+Owner promotion request:
+
+- `POST /api/my/listings/{listingId}/promotions`
+- Authenticated owner only.
+- Listing must be approved/public.
+- Request body: `promotionPackageId`, optional `note`, optional
+  `paymentMethod` (`Manual` is used by the frontend in this stage).
+- The backend creates a manual pending promotion/payment record. No online
+  payment capture or checkout is performed in Stage 19X.
+
+Owner listing DTOs now include:
+
+- `activePromotions`
+- `activePromotionTypes`
+- `canPromote`
+
+Public listing cards/details expose safe display flags:
+
+- `isVip`
+- `isFeatured`
+- `activePromotionTypes`
+
+Only active, non-expired promotion windows affect public badges and featured/VIP
+listing queries. Pending, rejected, expired, and cancelled promotions do not
+boost public display.
+
+Admin promotion moderation:
+
+- `GET /api/admin/promotions`
+- `GET /api/admin/promotions/{id}`
+- `POST /api/admin/promotions/{id}/approve`
+- `POST /api/admin/promotions/{id}/reject`
+
+Approval activates the promotion, sets `startsAt = now`, sets
+`endsAt = now + package.durationDays`, syncs listing VIP/Featured display flags,
+and notifies the owner when notification services are available. Rejection stores
+the safe reason on the manual payment transaction and notifies the owner.
+
+Known not implemented in Stage 19X:
+
+- real online payment gateway
+- checkout
+- balance/wallet deduction
+- invoices
+- order creation
+- delivery tracking
+- escrow
+- external OEM/VIN provider
+- deployment
+
+## Stage 19Y Production Readiness
+
+Deployment docs:
+
+- `AutoParts.Api/Docs/deployment-guide.md`
+- `AutoParts.Api/Docs/production-smoke-checklist.md`
+
+Production environment keys are documented with placeholders only. Backend
+configuration uses `ConnectionStrings__DefaultConnection`, `Jwt__SecretKey`,
+`AuthCookies__Secure`, `AuthCookies__SameSite`, `Cors__AllowedOrigins__0`,
+`DemoSeed__Enabled`, `SeedOptions__EnableDemoSeed`, and `FileStorage__*`.
+
+Frontend configuration uses:
+
+- `NEXT_PUBLIC_API_BASE_URL`
+- `NEXT_PUBLIC_SIGNALR_BASE_URL`
+- `NEXT_PUBLIC_APP_URL`
+- `NEXT_PUBLIC_DEFAULT_LANGUAGE`
+
+Security notes:
+
+- Access and refresh tokens remain in HttpOnly cookies.
+- The readable `XSRF-TOKEN` cookie is intentional for the double-submit CSRF
+  flow.
+- Authenticated unsafe requests must send `X-XSRF-TOKEN`.
+- Wildcard CORS origins are rejected when credentialed cookies are enabled.
+- OpenAPI and Scalar remain Development-only.
+- `/health` now includes database connectivity.
+- Local uploads require persistent disk, mounted volume, or S3/R2-compatible
+  storage for stateless production deployment.

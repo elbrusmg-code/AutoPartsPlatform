@@ -1,6 +1,10 @@
 import { apiClient, unwrapApiResponse } from "@/lib/api-client"
 
-import type { PublicSellerCard, PublicSellerDetail } from "./types"
+import type {
+  PublicIndividualSellerDetail,
+  PublicSellerCard,
+  PublicSellerDetail,
+} from "./types"
 
 export async function getLatestSellers(take = 12) {
   const response = await apiClient.get<
@@ -26,4 +30,12 @@ export async function getSellerDetailById(id: number) {
   >(`/api/sellers/${id}`)
 
   return unwrapApiResponse<PublicSellerDetail>(response.data)
+}
+
+export async function getIndividualSellerDetail(slug: string) {
+  const response = await apiClient.get<
+    PublicIndividualSellerDetail | { data: PublicIndividualSellerDetail }
+  >(`/api/sellers/individual/${encodeURIComponent(slug)}`)
+
+  return unwrapApiResponse<PublicIndividualSellerDetail>(response.data)
 }

@@ -17,6 +17,7 @@ public class PaymentTransactionDto
 
     public string? StatusCode { get; set; }
     public string? ProviderReference { get; set; }
+    public string? FailureReason { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? PaidAt { get; set; }

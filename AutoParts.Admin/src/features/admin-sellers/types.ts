@@ -66,6 +66,12 @@ export const sellerModerationActions = {
     description: "Satıcı profili platformada bloklanacaq. Səbəb daxil etmək tövsiyə olunur.",
     buttonLabel: "Blokla",
   },
+  unblock: {
+    status: "approved",
+    title: "Satici blokunu ac",
+    description: "Satici profili yeniden tesdiqlenmis aktiv magazaya qaytarilacaq.",
+    buttonLabel: "Bloku ac",
+  },
 } as const
 
 export type SellerModerationAction = keyof typeof sellerModerationActions

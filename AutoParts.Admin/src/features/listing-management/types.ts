@@ -18,6 +18,15 @@ export type ListingContact = {
   showWhatsApp?: boolean | null
 }
 
+export type ListingPromotionSummary = {
+  id: number
+  type?: string | null
+  packageName?: string | null
+  status?: string | null
+  startsAt?: string | null
+  endsAt?: string | null
+}
+
 export type MyListingDetail = {
   id: number
   slug?: string | null
@@ -55,6 +64,9 @@ export type MyListingDetail = {
   isPublic?: boolean | null
   canEdit?: boolean | null
   canResubmit?: boolean | null
+  activePromotionTypes?: string[] | null
+  activePromotions?: ListingPromotionSummary[] | null
+  canPromote?: boolean | null
   contact?: ListingContact | null
   images?: ListingImage[] | null
   statusHistory?: ListingStatusHistoryItem[] | null

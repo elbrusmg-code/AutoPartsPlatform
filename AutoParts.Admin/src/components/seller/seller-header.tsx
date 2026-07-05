@@ -1,14 +1,16 @@
-"use client"
+﻿"use client"
 
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
-import { Bell, Gauge, LogOut, PlusCircle, Store } from "lucide-react"
+import { Bell, ExternalLink, Gauge, LogOut, PlusCircle, Store } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { LanguageSwitcher } from "@/components/language/language-switcher"
 import { NotificationBadge } from "@/components/notifications/notification-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import { getSellerDashboardName } from "@/features/seller-dashboard/api"
 import { useSellerDashboardProfile } from "@/features/seller-dashboard/hooks"
 import { useLogoutCustomer } from "@/features/public-auth/hooks"
@@ -19,6 +21,10 @@ export function SellerHeader() {
   const logoutMutation = useLogoutCustomer()
   const profileQuery = useSellerDashboardProfile(true)
   const sellerName = getSellerDashboardName(profileQuery.data)
+  const publicStoreHref = profileQuery.data?.slug
+    ? `/sellers/${profileQuery.data.slug}`
+    : "/sellers"
+  const language = useCurrentLanguage()
 
   async function handleLogout() {
     await logoutMutation.mutateAsync("")
@@ -50,15 +56,15 @@ export function SellerHeader() {
             className="hidden h-10 bg-blue-600 text-white hover:bg-blue-700 sm:inline-flex"
           >
             <Link href="/seller/listings/create">
-              <PlusCircle className="size-4" />
-              Yeni elan
-            </Link>
+              <PlusCircle className="size-4" />{t("sellerDashboard.newListing", language)}</Link>
           </Button>
           <Button asChild variant="outline" className="hidden h-10 lg:inline-flex">
-            <Link href="/account/seller/status">
-              <Store className="size-4" />
-              Mağaza statusu
-            </Link>
+            <Link href="/seller/profile">
+              <Store className="size-4" />{t("sellerDashboard.storeProfile", language)}</Link>
+          </Button>
+          <Button asChild variant="outline" className="hidden h-10 xl:inline-flex">
+            <Link href={publicStoreHref}>
+              <ExternalLink className="size-4" />{t("sellerDashboard.publicStore", language)}</Link>
           </Button>
           <Button
             asChild
@@ -66,7 +72,7 @@ export function SellerHeader() {
             size="icon"
             className="relative size-10 border-slate-300"
           >
-            <Link href="/seller/notifications" aria-label="Bildirişlər">
+            <Link href="/seller/notifications" aria-label={t("account.notifications", language)}>
               <Bell className="size-4" />
               <NotificationBadge className="absolute -right-1 -top-1" />
             </Link>
@@ -80,7 +86,7 @@ export function SellerHeader() {
             <p className="max-w-48 truncate text-sm font-semibold text-slate-800">
               {sellerName}
             </p>
-            <p className="text-xs text-emerald-700">Təsdiqlənmiş mağaza</p>
+            <p className="text-xs text-emerald-700">{t("sellerDashboard.approvedStore", language)}</p>
           </div>
           <Button
             variant="outline"
@@ -88,10 +94,10 @@ export function SellerHeader() {
             className="size-10 border-slate-300 sm:w-auto sm:px-3"
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
-            aria-label="Çıxış"
+            aria-label={t("nav.logout", language)}
           >
             <LogOut className="size-4" />
-            <span className="hidden sm:inline">Çıxış</span>
+            <span className="hidden sm:inline">{t("nav.logout", language)}</span>
           </Button>
         </div>
       </div>

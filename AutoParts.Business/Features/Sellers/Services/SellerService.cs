@@ -1,9 +1,14 @@
+using AutoParts.Business.Common;
 using AutoParts.Business.Common.Localization;
 using AutoParts.Business.Common.Models;
+using AutoParts.Business.Features.Listings.Mappings;
 using AutoParts.Business.Features.Sellers.Dtos;
 using AutoParts.Business.Features.Sellers.Interfaces;
 using AutoParts.Business.Features.Sellers.Mappings;
+using AutoParts.Core.Entities.Identity;
+using AutoParts.Core.Entities.Listings;
 using AutoParts.Core.Entities.Sellers;
+using AutoParts.Core.Enums;
 using AutoParts.Data.Repositories.Interfaces;
 using AutoParts.Data.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -36,9 +41,18 @@ public class SellerService : ISellerService
         var sellers = await _sellerRepository.GetLatestVerifiedSellersAsync(
             NormalizeTake(take),
             cancellationToken);
+        var listingCounts = await GetApprovedListingCountsAsync(
+            sellers.Select(seller => seller.Id).ToList(),
+            cancellationToken);
+        var sellerCards = sellers.Select(seller =>
+        {
+            var card = seller.ToCardDto();
+            card.ListingsCount = listingCounts.GetValueOrDefault(seller.Id);
+            return card;
+        }).ToList();
 
         return ServiceResult<List<SellerProfileCardDto>>.Success(
-            sellers.Select(seller => seller.ToCardDto()).ToList(),
+            sellerCards,
             _localizer["Sellers.Loaded"]);
     }
 
@@ -90,6 +104,118 @@ public class SellerService : ISellerService
 
         return ServiceResult<SellerProfileDetailDto>.Success(
             seller.ToDetailDto(),
+            _localizer["Sellers.DetailLoaded"]);
+    }
+
+    public async Task<ServiceResult<IndividualSellerPublicDto>> GetIndividualSellerPublicAsync(
+        string slug,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return ServiceResult<IndividualSellerPublicDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        var utcNow = DateTime.UtcNow;
+        var ownerListingSummaries = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Include(listing => listing.Contact)
+            .Include(listing => listing.City)
+            .Where(listing => listing.OwnerUserId.HasValue &&
+                !listing.SellerProfileId.HasValue &&
+                !listing.IsGuestListing &&
+                listing.Status == ListingStatus.Approved &&
+                (!listing.ExpiresAt.HasValue || listing.ExpiresAt > utcNow))
+            .GroupBy(listing => listing.OwnerUserId!.Value)
+            .Select(group => new
+            {
+                OwnerUserId = group.Key,
+                ListingsCount = group.Count(),
+                LatestContactName = group
+                    .OrderByDescending(listing => listing.CreatedAt)
+                    .Select(listing => listing.Contact != null ? listing.Contact.ContactName : null)
+                    .FirstOrDefault(),
+                CityName = group
+                    .OrderByDescending(listing => listing.CreatedAt)
+                    .Select(listing => listing.City != null ? listing.City.Name : null)
+                    .FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+
+        if (ownerListingSummaries.Count == 0)
+            return ServiceResult<IndividualSellerPublicDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        var ownerIds = ownerListingSummaries.Select(item => item.OwnerUserId).ToList();
+        var users = await _unitOfWork.Repository<AppUser>()
+            .Query()
+            .AsNoTracking()
+            .Where(user => ownerIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, cancellationToken);
+
+        var matched = ownerListingSummaries
+            .Select(item =>
+            {
+                users.TryGetValue(item.OwnerUserId, out var user);
+                var displayName = ResolveIndividualSellerDisplayName(item.LatestContactName, user);
+                return new
+                {
+                    item.OwnerUserId,
+                    item.ListingsCount,
+                    item.CityName,
+                    User = user,
+                    DisplayName = displayName,
+                    Slug = PublicIndividualSellerSlug.Create(item.OwnerUserId, displayName)
+                };
+            })
+            .FirstOrDefault(item => string.Equals(item.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (matched is null || matched.User is null)
+            return ServiceResult<IndividualSellerPublicDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        var listings = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Include(listing => listing.Currency)
+            .Include(listing => listing.City)
+            .Include(listing => listing.PartCategory)
+            .Include(listing => listing.PartSubCategory)
+            .Include(listing => listing.Brand)
+            .Include(listing => listing.CarModel)
+            .Include(listing => listing.CarGeneration)
+            .Include(listing => listing.BodyCode)
+            .Include(listing => listing.EngineCode)
+            .Include(listing => listing.Images)
+            .Include(listing => listing.Contact)
+            .AsSplitQuery()
+            .Where(listing => listing.OwnerUserId == matched.OwnerUserId &&
+                !listing.SellerProfileId.HasValue &&
+                !listing.IsGuestListing &&
+                listing.Status == ListingStatus.Approved &&
+                (!listing.ExpiresAt.HasValue || listing.ExpiresAt > utcNow))
+            .OrderByDescending(listing => listing.IsVip)
+            .ThenByDescending(listing => listing.IsFeatured)
+            .ThenByDescending(listing => listing.CreatedAt)
+            .Take(24)
+            .ToListAsync(cancellationToken);
+
+        var cards = listings.Select(listing =>
+        {
+            var card = listing.ToCardDto();
+            card.SellerDisplayName = matched.DisplayName;
+            card.SellerCityName = listing.City?.Name;
+            card.IndividualSellerSlug = matched.Slug;
+            return card;
+        }).ToList();
+
+        return ServiceResult<IndividualSellerPublicDto>.Success(
+            new IndividualSellerPublicDto
+            {
+                Slug = matched.Slug,
+                DisplayName = matched.DisplayName,
+                CityName = matched.CityName,
+                ListingsCount = matched.ListingsCount,
+                MemberSince = matched.User.CreatedAt,
+                Listings = cards
+            },
             _localizer["Sellers.DetailLoaded"]);
     }
 
@@ -497,6 +623,27 @@ public class SellerService : ISellerService
             await _unitOfWork.Repository<SellerBrand>().AddRangeAsync(newBrands, cancellationToken);
     }
 
+    private async Task<Dictionary<int, int>> GetApprovedListingCountsAsync(
+        IReadOnlyCollection<int> sellerProfileIds,
+        CancellationToken cancellationToken)
+    {
+        if (sellerProfileIds.Count == 0)
+            return new Dictionary<int, int>();
+
+        var utcNow = DateTime.UtcNow;
+
+        return await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Where(listing => listing.SellerProfileId.HasValue &&
+                sellerProfileIds.Contains(listing.SellerProfileId.Value) &&
+                listing.Status == ListingStatus.Approved &&
+                (!listing.ExpiresAt.HasValue || listing.ExpiresAt > utcNow))
+            .GroupBy(listing => listing.SellerProfileId!.Value)
+            .Select(group => new { SellerProfileId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.SellerProfileId, item => item.Count, cancellationToken);
+    }
+
     private List<string> ValidateCreateRequest(CreateSellerProfileRequest? request)
     {
         if (request is null)
@@ -659,6 +806,15 @@ public class SellerService : ISellerService
         return !string.IsNullOrWhiteSpace(phoneNumber) ||
             !string.IsNullOrWhiteSpace(whatsAppNumber) ||
             !string.IsNullOrWhiteSpace(email);
+    }
+
+    private static string ResolveIndividualSellerDisplayName(string? listingContactName, AppUser? user)
+    {
+        return !string.IsNullOrWhiteSpace(listingContactName)
+            ? listingContactName.Trim()
+            : !string.IsNullOrWhiteSpace(user?.FullName)
+                ? user.FullName.Trim()
+                : "Satıcı";
     }
 
     private static List<SellerBrand> CreateSellerBrands(int sellerProfileId, IEnumerable<int> brandIds)

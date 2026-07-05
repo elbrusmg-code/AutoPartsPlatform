@@ -7,6 +7,7 @@ public class SellerProfileCardDto
 
     public string Name { get; set; } = string.Empty;
     public string? Slug { get; set; }
+    public string? Description { get; set; }
     public string? LogoUrl { get; set; }
 
     public int? SellerProfileTypeId { get; set; }
@@ -18,6 +19,7 @@ public class SellerProfileCardDto
     public string? PhoneNumber { get; set; }
     public string? WhatsAppNumber { get; set; }
 
+    public int ListingsCount { get; set; }
     public bool IsVerified { get; set; }
     public DateTime CreatedAt { get; set; }
 }

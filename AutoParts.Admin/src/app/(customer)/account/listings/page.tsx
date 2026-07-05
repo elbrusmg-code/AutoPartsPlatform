@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { Eye, Pencil, PlusCircle, Search, Tags } from "lucide-react"
+import { Eye, Pencil, PlusCircle, Rocket, Search, Tags } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -148,6 +148,11 @@ function ListingCard({ listing }: { listing: SellerListingItem }) {
             Bu statusda redaktə bağlıdır.
           </p>
         ) : null}
+        {listing.activePromotions?.length ? (
+          <p className="text-sm font-medium text-blue-700">
+            {formatPromotionSummary(listing.activePromotions)}
+          </p>
+        ) : null}
         <div className="grid gap-2 text-sm sm:grid-cols-3">
           <Info label="Qiymət" value={formatMoney(listing.price, listing.currencyCode)} />
           <Info label="Tarix" value={formatDate(listing.createdAt)} />
@@ -170,6 +175,19 @@ function ListingCard({ listing }: { listing: SellerListingItem }) {
             <Pencil className="size-4" />
             Redaktə et
           </Link>
+        </Button>
+        <Button asChild={isPublic} variant="outline" className="h-10">
+          {isPublic ? (
+            <Link href={`/account/listings/${listing.id}/promote`}>
+              <Rocket className="size-4" />
+              Elanı önə çıxar
+            </Link>
+          ) : (
+            <span>
+              <Rocket className="size-4" />
+              Elanı önə çıxar
+            </span>
+          )}
         </Button>
       </div>
     </article>
@@ -200,6 +218,21 @@ function EmptyState({ hasListings }: { hasListings: boolean }) {
       ) : null}
     </div>
   )
+}
+
+function formatPromotionSummary(
+  promotions: Array<{ packageName?: string | null; status?: string | null }>
+) {
+  const latest = promotions[0]
+  const status = (latest?.status ?? "").trim().toLowerCase()
+  const label =
+    status === "active"
+      ? "Aktiv önə çıxarma"
+      : status === "rejected"
+        ? "Önə çıxarma rədd edildi"
+        : "Önə çıxarma yoxlamadadır"
+
+  return latest?.packageName ? `${label}: ${latest.packageName}` : label
 }
 
 function StatusBadge({ value }: { value?: string | null }) {

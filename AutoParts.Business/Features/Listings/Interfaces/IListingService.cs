@@ -88,6 +88,16 @@ public interface IListingService
         int take = 12,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<List<ListingCardDto>>> GetRelatedAsync(
+        int listingId,
+        int take = 6,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<List<ListingCardDto>>> GetSameSellerAsync(
+        int listingId,
+        int take = 6,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<ListingDetailDto>> GetDetailAsync(
         int id,
         CancellationToken cancellationToken = default);

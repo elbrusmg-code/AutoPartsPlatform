@@ -12,6 +12,11 @@ public class AdminModerationListItemDto
     public int? OwnerUserId { get; set; }
     public int? SellerProfileId { get; set; }
     public string? SellerName { get; set; }
+    public string? ProfileType { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? Email { get; set; }
+    public string? LogoUrl { get; set; }
+    public string? CoverUrl { get; set; }
     public bool IsGuestListing { get; set; }
 
     public decimal? Price { get; set; }

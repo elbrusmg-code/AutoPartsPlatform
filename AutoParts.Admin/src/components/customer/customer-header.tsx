@@ -1,14 +1,18 @@
-"use client"
+﻿"use client"
 
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
-import { Bell, Gauge, LogOut, PlusCircle, ShieldCheck } from "lucide-react"
+import { Bell, Gauge, LogOut, PlusCircle, ShieldCheck, Store } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { LanguageSwitcher } from "@/components/language/language-switcher"
 import { NotificationBadge } from "@/components/notifications/notification-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
+import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import { getUserRole, isAdminRole } from "@/features/public-auth/api"
 import { useLogoutCustomer } from "@/features/public-auth/hooks"
 import type { PublicAuthUser } from "@/features/public-auth/types"
@@ -18,6 +22,13 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
   const queryClient = useQueryClient()
   const logoutMutation = useLogoutCustomer()
   const role = getUserRole(user)
+  const language = useCurrentLanguage()
+  const sellerProfileQuery = useMySellerProfile(Boolean(user))
+  const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
+  const isApprovedSeller = sellerStatus === "approved"
+  const createListingHref = isApprovedSeller
+    ? "/seller/listings/create"
+    : "/account/listings/create"
 
   async function handleLogout() {
     await logoutMutation.mutateAsync("")
@@ -48,17 +59,19 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
             asChild
             className="hidden h-10 bg-blue-600 text-white hover:bg-blue-700 sm:inline-flex"
           >
-            <Link href="/account/listings/create">
-              <PlusCircle className="size-4" />
-              Elan yerləşdir
-            </Link>
+            <Link href={createListingHref}>
+              <PlusCircle className="size-4" />{t("nav.createListing", language)}</Link>
           </Button>
+          {isApprovedSeller ? (
+            <Button asChild variant="outline" className="hidden h-10 lg:inline-flex">
+              <Link href="/seller">
+                <Store className="size-4" />{t("sellerDashboard.storePanel", language)}</Link>
+            </Button>
+          ) : null}
           {isAdminRole(role) ? (
             <Button asChild variant="outline" className="hidden h-10 lg:inline-flex">
               <Link href="/admin">
-                <ShieldCheck className="size-4" />
-                Admin panel
-              </Link>
+                <ShieldCheck className="size-4" />{t("nav.adminPanel", language)}</Link>
             </Button>
           ) : null}
           <Button
@@ -67,7 +80,7 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
             size="icon"
             className="relative size-10 border-slate-300"
           >
-            <Link href="/account/notifications" aria-label="Bildirişlər">
+            <Link href="/account/notifications" aria-label={t("account.notifications", language)}>
               <Bell className="size-4" />
               <NotificationBadge className="absolute -right-1 -top-1" />
             </Link>
@@ -79,10 +92,10 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
           </Avatar>
           <div className="hidden min-w-0 md:block">
             <p className="max-w-44 truncate text-sm font-semibold text-slate-800">
-              {user?.fullName || "Hesabım"}
+              {user?.fullName || t("account.dashboard", language)}
             </p>
             <p className="max-w-44 truncate text-xs text-slate-500">
-              {user?.email || role || "İstifadəçi"}
+              {user?.email || role || t("account.user", language)}
             </p>
           </div>
           <Button
@@ -91,10 +104,10 @@ export function CustomerHeader({ user }: { user?: PublicAuthUser | null }) {
             className="size-10 border-slate-300 sm:w-auto sm:px-3"
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
-            aria-label="Çıxış"
+            aria-label={t("nav.logout", language)}
           >
             <LogOut className="size-4" />
-            <span className="hidden sm:inline">Çıxış</span>
+            <span className="hidden sm:inline">{t("nav.logout", language)}</span>
           </Button>
         </div>
       </div>

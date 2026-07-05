@@ -33,6 +33,7 @@ import { useCurrentLanguage } from "@/features/language/hooks"
 import { useOpenPartRequests } from "@/features/seller-requests/hooks"
 import type { SellerOpenPartRequest } from "@/features/seller-requests/types"
 import { formatDate, formatMoney, truncateText } from "@/lib/format"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 const allValue = "__all"
 
@@ -296,6 +297,6 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

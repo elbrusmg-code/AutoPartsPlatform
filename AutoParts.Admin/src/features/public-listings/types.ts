@@ -17,6 +17,10 @@ export type PublicListingCard = {
   cityName?: string | null
   sellerName?: string | null
   seller?: ListingSellerSummary | null
+  sellerType?: "Store" | "Individual" | "Guest" | string | null
+  sellerDisplayName?: string | null
+  sellerCityName?: string | null
+  individualSellerSlug?: string | null
   mainImageUrl?: string | null
   brandId?: number | null
   brandName?: string | null
@@ -41,6 +45,7 @@ export type PublicListingCard = {
   createdAt?: string | null
   isVip?: boolean
   isFeatured?: boolean
+  activePromotionTypes?: string[] | null
   status?: string | null
   isPublic?: boolean | null
 }
@@ -114,11 +119,23 @@ export type PublicListingContact = {
 export type PublicListingDetail = PublicListingCard & {
   description?: string | null
   images?: PublicListingImage[]
+  sellerType?: "Store" | "Individual" | "Guest" | string | null
+  sellerDisplayName?: string | null
+  sellerCityName?: string | null
+  sellerSlug?: string | null
+  sellerLogoUrl?: string | null
+  individualSellerSlug?: string | null
+  isVerifiedSeller?: boolean | null
   sellerId?: number | null
   sellerProfileId?: number | null
   sellerPhone?: string | null
   contactPhone?: string | null
   contactWhatsApp?: string | null
+  contactName?: string | null
+  contactPhoneMasked?: string | null
+  whatsappNumber?: string | null
+  canRevealPhone?: boolean | null
+  canOpenWhatsapp?: boolean | null
   contact?: PublicListingContact | null
   brandName?: string | null
   carModelName?: string | null

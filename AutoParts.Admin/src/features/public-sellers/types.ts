@@ -66,3 +66,12 @@ export type PublicSellerDetail = PublicSellerCard & {
   branches?: PublicSellerBranch[]
   brands?: PublicSellerBrand[]
 }
+
+export type PublicIndividualSellerDetail = {
+  slug: string
+  displayName?: string | null
+  cityName?: string | null
+  listingsCount?: number | null
+  memberSince?: string | null
+  listings?: import("@/features/public-listings/types").PublicListingCard[]
+}

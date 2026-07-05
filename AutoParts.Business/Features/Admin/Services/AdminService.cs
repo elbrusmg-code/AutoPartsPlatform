@@ -847,30 +847,71 @@ public class AdminService : IAdminService
     }
 
     public async Task<ServiceResult<List<AdminModerationListItemDto>>> GetSellerModerationQueueAsync(
+        string? statusCode = null,
         int take = 50,
         CancellationToken cancellationToken = default)
     {
         take = NormalizeTake(take);
 
-        var sellers = await _unitOfWork.Repository<SellerProfile>()
+        var query = _unitOfWork.Repository<SellerProfile>()
             .Query()
             .AsNoTracking()
-            .Where(seller => seller.Status == ModerationStatus.Pending)
+            .Include(seller => seller.SellerProfileType)
+            .Include(seller => seller.City)
+            .Include(seller => seller.StatusHistories)
+            .Where(seller => !seller.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(statusCode) &&
+            !statusCode.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TryParseModerationStatus(statusCode, out var status))
+                return ServiceResult<List<AdminModerationListItemDto>>.Failure(_localizer["Admin.InvalidModerationStatus"]);
+
+            query = query.Where(seller => seller.Status == status);
+        }
+
+        var sellerProfiles = await query
             .OrderByDescending(seller => seller.CreatedAt)
             .ThenByDescending(seller => seller.Id)
             .Take(take)
+            .ToListAsync(cancellationToken);
+
+        var sellers = sellerProfiles
             .Select(seller => new AdminModerationListItemDto
             {
                 Id = seller.Id,
+                SellerProfileId = seller.Id,
                 TargetType = nameof(SellerProfile),
                 Title = seller.Name,
-                OwnerName = seller.Name,
                 OwnerUserId = seller.OwnerUserId,
+                SellerName = seller.Name,
+                OwnerName = seller.Name,
+                CityName = seller.City != null ? seller.City.Name : null,
+                ProfileType = seller.SellerProfileType.Name,
+                PhoneNumber = seller.PhoneNumber,
+                Email = seller.Email,
+                LogoUrl = seller.LogoUrl,
+                CoverUrl = seller.CoverImageUrl,
                 Status = seller.Status.ToString().ToLowerInvariant(),
                 ModerationStatus = seller.Status.ToString().ToLowerInvariant(),
+                RejectionReason = seller.RejectionReason,
+                MainImageUrl = seller.LogoUrl,
+                ImageUrls = new List<string?> { seller.LogoUrl, seller.CoverImageUrl }
+                    .Where(url => !string.IsNullOrWhiteSpace(url))
+                    .Select(url => url!)
+                    .ToList(),
+                StatusHistory = seller.StatusHistories
+                    .OrderByDescending(history => history.ChangedAt)
+                    .ThenByDescending(history => history.Id)
+                    .Select(history => string.IsNullOrWhiteSpace(history.Reason)
+                        ? $"{history.ChangedAt:O}: {history.OldStatus} -> {history.NewStatus}"
+                        : $"{history.ChangedAt:O}: {history.OldStatus} -> {history.NewStatus} ({history.Reason})")
+                    .ToList(),
+                ApprovedAt = seller.ApprovedAt,
+                RejectedAt = seller.RejectedAt,
                 CreatedAt = seller.CreatedAt
             })
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         return ServiceResult<List<AdminModerationListItemDto>>.Success(
             sellers,
@@ -915,6 +956,7 @@ public class AdminService : IAdminService
             seller.RejectedByUserId = null;
             seller.RejectionReason = null;
             seller.IsActive = true;
+            seller.IsVerified = true;
 
             if (seller.OwnerUserId.HasValue)
             {
@@ -938,6 +980,7 @@ public class AdminService : IAdminService
             seller.RejectedAt = now;
             seller.RejectedByUserId = request.AdminUserId;
             seller.RejectionReason = reason;
+            seller.IsActive = false;
         }
 
         if (newStatus == ModerationStatus.Blocked)

@@ -177,8 +177,8 @@ public class MyPartRequestsController : ControllerBase
                 request.Id,
                 rejectedOffer,
                 "offer_rejected",
-                "Təklifiniz rədd edildi",
-                "Müştəri başqa təklifi qəbul etdiyi üçün bu təklif rədd edildi.",
+                    "Təklifiniz rədd edildi",
+                    "Müştəri başqa təklifi qəbul etdiyi üçün bu təklif rədd edildi.",
                 cancellationToken);
         }
     }

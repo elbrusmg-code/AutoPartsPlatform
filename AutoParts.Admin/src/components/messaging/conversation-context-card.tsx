@@ -6,6 +6,7 @@ import { ExternalLink, PackageSearch } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { ConversationSummary } from "@/features/messaging/types"
 import { cn } from "@/lib/utils"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 export function ConversationContextCard({
   conversation,
@@ -70,6 +71,6 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }

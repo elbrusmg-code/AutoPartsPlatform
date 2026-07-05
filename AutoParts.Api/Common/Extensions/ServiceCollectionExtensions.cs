@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using AutoParts.Api.Common.Auth;
 using AutoParts.Api.Common.Constants;
+using AutoParts.Api.Common.Health;
 using AutoParts.Api.Common.Models;
 using AutoParts.Api.Common.Options;
 using AutoParts.Api.Common.Services;
@@ -60,6 +61,7 @@ public static class ServiceCollectionExtensions
         services.Configure<FileStorageOptions>(configuration.GetSection("FileStorage"));
         services.Configure<AdminBootstrapOptions>(configuration.GetSection("AdminBootstrap"));
         services.Configure<DemoSeedOptions>(configuration.GetSection("DemoSeed"));
+        services.Configure<SeedOptions>(configuration.GetSection("SeedOptions"));
 
         services.AddHttpContextAccessor();
         services.AddScoped<AuthCookieService>();
@@ -67,6 +69,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IImageOptimizationService, ImageOptimizationService>();
         services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
         services.AddScoped<IDemoSeedService, DemoSeedService>();
+        services.AddScoped<IDevelopmentDataResetService, DevelopmentDataResetService>();
         services.AddScoped<IRealtimeMessagingNotifier, SignalRRealtimeMessagingNotifier>();
         services.AddScoped<IRealtimeNotificationNotifier, SignalRRealtimeNotificationNotifier>();
 
@@ -104,14 +107,19 @@ public static class ServiceCollectionExtensions
                     ];
                 }
 
+                if (allowedOrigins.Any(origin => origin == "*"))
+                    throw new InvalidOperationException("Wildcard CORS origins cannot be used with credentials.");
+
                 if (allowedOrigins.Length > 0)
                     policy.WithOrigins(allowedOrigins);
 
                 policy
                     .WithHeaders(
                         "Accept",
+                        "Accept-Language",
                         "Content-Type",
                         "Authorization",
+                        "X-Language",
                         "X-XSRF-TOKEN",
                         "X-Correlation-ID",
                         "X-Requested-With",
@@ -161,7 +169,8 @@ public static class ServiceCollectionExtensions
             });
         });
 
-        services.AddHealthChecks();
+        services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>("database");
 
         services.Configure<RequestLocalizationOptions>(options =>
         {
@@ -181,6 +190,14 @@ public static class ServiceCollectionExtensions
             options.RequestCultureProviders =
             [
                 new QueryStringRequestCultureProvider(),
+                new CustomRequestCultureProvider(context =>
+                {
+                    var language = context.Request.Headers["X-Language"].FirstOrDefault();
+                    if (IsSupportedLanguage(language))
+                        return Task.FromResult<ProviderCultureResult?>(new ProviderCultureResult(language!));
+
+                    return Task.FromResult<ProviderCultureResult?>(null);
+                }),
                 new CookieRequestCultureProvider(),
                 new AcceptLanguageHeaderRequestCultureProvider()
             ];
@@ -258,6 +275,17 @@ public static class ServiceCollectionExtensions
             Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
             Environments.Development,
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsSupportedLanguage(string? value)
+    {
+        return value is not null &&
+            (string.Equals(value, "az", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(value, "az-AZ", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(value, "en", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(value, "en-US", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(value, "ru", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(value, "ru-RU", StringComparison.OrdinalIgnoreCase));
     }
 
     private static string GetRateLimitCategory(HttpRequest request)

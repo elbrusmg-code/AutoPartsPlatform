@@ -53,6 +53,7 @@ public static class SellerMappingExtensions
             UserId = seller.OwnerUserId.GetValueOrDefault(),
             Name = seller.Name,
             Slug = seller.Slug,
+            Description = seller.Description,
             LogoUrl = seller.LogoUrl,
             SellerProfileTypeId = seller.SellerProfileTypeId,
             SellerTypeName = seller.SellerProfileType?.Name,

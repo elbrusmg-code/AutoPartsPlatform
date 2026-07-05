@@ -5,11 +5,13 @@ import { apiClient, unwrapApiResponse } from "@/lib/api-client"
 import type {
   SellerDashboardProfile,
   CreateSellerListingPayload,
+  SellerImageUploadResult,
   ListingImageUploadResult,
   SellerListingMutationResult,
   SellerListingItem,
   SellerListingsParams,
   SellerListingsResponse,
+  UpdateSellerStoreProfilePayload,
 } from "./types"
 
 export async function getSellerDashboardProfile(): Promise<SellerDashboardProfile | null> {
@@ -29,6 +31,17 @@ export async function getSellerDashboardProfile(): Promise<SellerDashboardProfil
 
     throw error
   }
+}
+
+export async function updateSellerStoreProfile(
+  id: number,
+  payload: UpdateSellerStoreProfilePayload
+) {
+  const response = await apiClient.put<
+    SellerListingMutationResult | { data: SellerListingMutationResult }
+  >(`/api/my/seller-profile/${id}`, toStoreProfileRequest(payload))
+
+  return unwrapApiResponse<SellerListingMutationResult>(response.data)
 }
 
 export async function getMySellerListings(
@@ -109,6 +122,22 @@ export async function uploadListingImages(files: File[]) {
   return unwrapApiResponse<ListingImageUploadResult[]>(response.data) ?? []
 }
 
+export async function uploadSellerStoreImage(
+  scope: "seller-logos" | "seller-covers",
+  file: File
+) {
+  const formData = new FormData()
+  formData.append("file", file)
+
+  const response = await apiClient.post<
+    SellerImageUploadResult | { data: SellerImageUploadResult }
+  >(`/api/uploads/${scope}/single`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  })
+
+  return unwrapApiResponse<SellerImageUploadResult>(response.data)
+}
+
 export function resolveSellerDashboardStatus(
   profile: SellerDashboardProfile | null | undefined
 ) {
@@ -125,6 +154,35 @@ export function getSellerDashboardName(
     profile?.name ??
     "Satıcı"
   )
+}
+
+export function getSellerStoreCoverUrl(
+  profile: SellerDashboardProfile | null | undefined
+) {
+  return profile?.coverUrl ?? profile?.bannerUrl ?? null
+}
+
+export function getSellerDashboardWhatsapp(
+  profile: SellerDashboardProfile | null | undefined
+) {
+  return profile?.whatsappNumber ?? profile?.whatsAppNumber ?? null
+}
+
+function toStoreProfileRequest(payload: UpdateSellerStoreProfilePayload) {
+  return {
+    name: payload.storeName.trim(),
+    sellerProfileTypeId: payload.sellerProfileTypeId,
+    cityId: payload.cityId,
+    phoneNumber: emptyToUndefined(payload.phoneNumber),
+    whatsAppNumber: emptyToUndefined(payload.whatsappNumber),
+    email: emptyToUndefined(payload.email),
+    address: emptyToUndefined(payload.address),
+    description: emptyToUndefined(payload.description),
+    websiteUrl: emptyToUndefined(payload.websiteUrl),
+    logoUrl: emptyToUndefined(payload.logoUrl),
+    bannerUrl: emptyToUndefined(payload.coverUrl),
+    brandIds: payload.brandIds ?? [],
+  }
 }
 
 function toCreateListingRequest(payload: CreateSellerListingPayload) {
@@ -169,4 +227,13 @@ function toCreateListingRequest(payload: CreateSellerListingPayload) {
       displayOrder: index,
     })),
   }
+}
+
+function emptyToUndefined(value?: string | null) {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : undefined
 }

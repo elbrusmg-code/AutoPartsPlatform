@@ -6,11 +6,14 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { ConversationList } from "@/components/messaging/conversation-list"
 import { Button } from "@/components/ui/button"
+import { t } from "@/features/language/dictionary"
+import { useCurrentLanguage } from "@/features/language/hooks"
 import { useConversations, useMessagingRealtime, messagingKeys } from "@/features/messaging/hooks"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 
 export default function AccountMessagesPage() {
   const queryClient = useQueryClient()
+  const language = useCurrentLanguage()
   const currentUserQuery = useCurrentUser(true)
   const conversationsQuery = useConversations(50, Boolean(currentUserQuery.data))
   const realtimeHandlers = useMemo(
@@ -34,7 +37,7 @@ export default function AccountMessagesPage() {
       <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase text-blue-700">Hesabim</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-950">Mesajlarim</h1>
+          <h1 className="mt-1 text-2xl font-bold text-slate-950">{t("messages.title", language)}</h1>
           <p className="mt-1 text-sm text-slate-600">
             Alici ve satici sohbetlerinizi buradan izleyin.
           </p>
@@ -64,9 +67,7 @@ export default function AccountMessagesPage() {
         className="bg-white"
         onClick={() => conversationsQuery.refetch()}
       >
-        <RefreshCcw className="size-4" />
-        Yenile
-      </Button>
+        <RefreshCcw className="size-4" />{t("common.retry", language)}</Button>
     </div>
   )
 }

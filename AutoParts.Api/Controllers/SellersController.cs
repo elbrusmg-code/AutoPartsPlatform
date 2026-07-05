@@ -50,4 +50,16 @@ public class SellersController : ControllerBase
         var result = await _sellerService.GetDetailBySlugAsync(slug, cancellationToken);
         return result.ToActionResult(this);
     }
+
+    [HttpGet("individual/{slug}")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetIndividualSeller(
+        string slug,
+        CancellationToken cancellationToken)
+    {
+        var result = await _sellerService.GetIndividualSellerPublicAsync(slug, cancellationToken);
+        return result.ToActionResult(this);
+    }
 }

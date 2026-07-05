@@ -30,6 +30,7 @@ import type {
 } from "@/features/public-requests/types"
 import { formatDate, formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 export default function PublicRequestDetailPage() {
   const params = useParams<{ id: string }>()
@@ -338,8 +339,7 @@ function resolveImageUrl(value: string) {
   }
 
   const baseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ??
-    "http://localhost:5000"
+    getApiBaseUrl()
 
   return `${baseUrl}${value.startsWith("/") ? value : `/${value}`}`
 }

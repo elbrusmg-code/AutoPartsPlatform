@@ -15,6 +15,8 @@ public static class MonetizationMappingExtensions
             Name = entity.Name,
             Description = entity.Description,
             TargetType = entity.TargetType,
+            Type = ResolvePromotionType(entity),
+            Placement = ResolvePromotionPlacement(entity),
             DurationDays = entity.DurationDays,
             Price = entity.Price,
             CurrencyId = entity.CurrencyId,
@@ -24,7 +26,8 @@ public static class MonetizationMappingExtensions
             HighlightsListing = entity.HighlightsListing,
             AllowsStatistics = entity.AllowsStatistics,
             AllowsPartRequestOffers = entity.AllowsPartRequestOffers,
-            ListingLimit = entity.ListingLimit
+            ListingLimit = entity.ListingLimit,
+            IsActive = entity.IsActive
         };
     }
 
@@ -36,11 +39,17 @@ public static class MonetizationMappingExtensions
             ListingId = entity.ListingId,
             PromotionPackageId = entity.PromotionPackageId,
             PackageName = entity.PromotionPackage?.Name,
-            StatusCode = entity.IsActive ? "active" : entity.PaymentTransactionId.HasValue ? "pending_payment" : "inactive",
-            StartsAt = entity.StartsAt,
-            EndsAt = entity.EndsAt,
+            Type = ResolvePromotionType(entity.PromotionPackage),
+            StatusCode = ResolvePromotionStatus(entity, null),
+            StartsAt = entity.IsActive ? entity.StartsAt : null,
+            EndsAt = entity.IsActive ? entity.EndsAt : null,
             Amount = entity.PromotionPackage?.Price ?? 0m,
-            PaymentTransactionId = entity.PaymentTransactionId
+            PaymentTransactionId = entity.PaymentTransactionId,
+            OwnerUserId = entity.Listing?.OwnerUserId,
+            SellerProfileId = entity.Listing?.SellerProfileId,
+            ListingTitle = entity.Listing?.Title,
+            ListingSlug = entity.Listing?.Slug,
+            CreatedAt = entity.CreatedAt
         };
     }
 
@@ -117,6 +126,7 @@ public static class MonetizationMappingExtensions
             RelatedEntityId = entity.ListingPromotionId ?? entity.SellerSubscriptionId ?? entity.AdCampaignId,
             StatusCode = entity.StatusCode,
             ProviderReference = entity.ProviderReference,
+            FailureReason = entity.FailureReason,
             CreatedAt = entity.CreatedAt,
             PaidAt = entity.PaidAt
         };
@@ -128,6 +138,62 @@ public static class MonetizationMappingExtensions
         {
             Id = entity.Id,
             TransactionNumber = entity.TransactionNumber
+        };
+    }
+
+    public static string ResolvePromotionType(PromotionPackage? package)
+    {
+        if (package is null)
+            return "Featured";
+
+        if (package.MakesVip)
+            return "VIP";
+
+        if (package.MakesFeatured && package.Code.Contains("home", StringComparison.OrdinalIgnoreCase))
+            return "Homepage";
+
+        if (package.MovesToTop)
+            return "SearchBoost";
+
+        if (package.MakesFeatured || package.HighlightsListing)
+            return "Featured";
+
+        return "Featured";
+    }
+
+    public static string? ResolvePromotionPlacement(PromotionPackage? package)
+    {
+        if (package is null)
+            return null;
+
+        if (package.Code.Contains("home", StringComparison.OrdinalIgnoreCase))
+            return "Homepage";
+
+        if (package.MovesToTop)
+            return "Search";
+
+        if (package.MakesVip)
+            return "VIP";
+
+        return package.MakesFeatured ? "Featured" : null;
+    }
+
+    public static string ResolvePromotionStatus(ListingPromotion entity, string? paymentStatus)
+    {
+        var utcNow = DateTime.UtcNow;
+
+        if (entity.IsActive && entity.StartsAt <= utcNow && entity.EndsAt > utcNow)
+            return "active";
+
+        if (entity.IsActive && entity.EndsAt <= utcNow)
+            return "expired";
+
+        return paymentStatus?.Trim().ToLowerInvariant() switch
+        {
+            "failed" => "rejected",
+            "cancelled" => "cancelled",
+            "refunded" => "cancelled",
+            _ => "pendingapproval"
         };
     }
 }

@@ -85,7 +85,12 @@ public static class ListingMappingExtensions
             AlternativePartNumbers = SplitPartCodes(listing.AlternativeCode),
             ViewCount = listing.ViewCount,
             CreatedAt = listing.CreatedAt,
-            Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null
+            Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null,
+            SellerType = GetSellerType(listing),
+            SellerDisplayName = listing.SellerProfileId.HasValue
+                ? null
+                : listing.Contact?.ContactName,
+            SellerCityName = listing.City?.Name
         };
     }
 
@@ -138,6 +143,7 @@ public static class ListingMappingExtensions
             CreatedAt = listing.CreatedAt,
             Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null,
             Contact = listing.Contact?.ToContactDto(),
+            SellerType = GetSellerType(listing),
             Images = listing.Images
                 .OrderByDescending(image => image.IsMain)
                 .ThenBy(image => image.DisplayOrder)
@@ -370,6 +376,14 @@ public static class ListingMappingExtensions
             ListingStatus.Deleted => "Silinib",
             _ => status.ToString()
         };
+    }
+
+    private static string GetSellerType(Listing listing)
+    {
+        if (listing.SellerProfileId.HasValue)
+            return "Store";
+
+        return listing.IsGuestListing ? "Guest" : "Individual";
     }
 
     private static List<string> SplitPartCodes(string? value)

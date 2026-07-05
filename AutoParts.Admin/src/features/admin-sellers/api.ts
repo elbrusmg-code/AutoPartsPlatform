@@ -14,6 +14,7 @@ export async function getAdminSellersModeration(
     AdminSellerModerationItem[] | { data: AdminSellerModerationItem[] }
   >("/api/admin/sellers/moderation", {
     params: {
+      status: params?.status && params.status !== "all" ? params.status : undefined,
       take: params?.take,
     },
   })

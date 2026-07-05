@@ -56,6 +56,7 @@ import {
   usePartCategories,
   useSubCategoriesByCategory,
 } from "@/features/public-catalog/hooks"
+import { t } from "@/features/language/dictionary"
 import { getLocalizedName } from "@/features/language/helpers"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import {
@@ -504,16 +505,20 @@ export function ListingCreateForm({
         })
       }
 
-      toast.success(
-        isEditMode
-          ? "Dəyişikliklər yadda saxlanıldı. Elan yenidən admin yoxlamasına göndərilə bilər."
-          : "Elan göndərildi. Admin yoxlamasından sonra aktiv olacaq.",
-        {
-          description: result?.slug
-            ? "Elan linki moderasiyadan sonra görünəcək."
-            : undefined,
-        }
-      )
+      const successTitle = isEditMode
+        ? t("listings.updateSuccess", language)
+        : mode === "guest"
+          ? t("listings.guestSubmitSuccess", language)
+          : t("listings.submitSuccess", language)
+      const successDescription = mode === "guest"
+        ? t("listings.guestSubmitSuccessDescription", language)
+        : result?.slug
+          ? t("listings.submitSuccessDescription", language)
+          : undefined
+
+      toast.success(successTitle, {
+        description: successDescription,
+      })
       router.replace(config.successRedirect)
     } catch (error) {
       const message = isEditMode

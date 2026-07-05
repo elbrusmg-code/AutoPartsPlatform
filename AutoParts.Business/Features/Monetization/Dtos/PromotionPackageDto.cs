@@ -8,6 +8,8 @@ public class PromotionPackageDto
     public string? Description { get; set; }
 
     public string? TargetType { get; set; }
+    public string Type { get; set; } = string.Empty;
+    public string? Placement { get; set; }
     public int DurationDays { get; set; }
 
     public decimal Price { get; set; }
@@ -23,4 +25,5 @@ public class PromotionPackageDto
     public bool AllowsPartRequestOffers { get; set; }
 
     public int? ListingLimit { get; set; }
+    public bool IsActive { get; set; }
 }

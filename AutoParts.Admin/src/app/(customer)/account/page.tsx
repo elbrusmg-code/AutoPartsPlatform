@@ -37,11 +37,11 @@ export default function AccountOverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <section className="rounded-lg border border-blue-100 bg-[linear-gradient(135deg,#ffffff_0%,#eff6ff_100%)] p-5 shadow-sm">
+      <section className="rounded-lg border border-blue-100 bg-[linear-gradient(135deg,#ffffff_0%,#eff6ff_100%)] p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase text-blue-700">Hesabım</p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-950 sm:text-3xl">
+            <h1 className="mt-1 text-xl font-bold text-slate-950 sm:text-3xl">
               Salam, {getDisplayName(user)}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
@@ -89,12 +89,8 @@ export default function AccountOverviewPage() {
           icon={Heart}
         />
         <ActionCard
-          title={sellerStatus === "approved" ? "Mağaza panelinə keç" : "Mağaza aç"}
-          description={
-            sellerStatus === "approved"
-              ? "Mağazanızı idarə edin, elanları və sorğuları izləyin."
-              : "Professional satıcı profili üçün ayrıca müraciət edin."
-          }
+          title={getSellerActionTitle(sellerStatus)}
+          description={getSellerActionDescription(sellerStatus)}
           href={getSellerApplicationHref(sellerStatus)}
           icon={Store}
         />
@@ -181,14 +177,14 @@ function ActionCard({
             : "h-full rounded-lg border-slate-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md"
       }
     >
-      <CardContent className="flex h-full gap-4 p-5">
+      <CardContent className="flex h-full gap-3 p-4 sm:gap-4 sm:p-5">
         <span
           className={
             primary
-              ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"
+              ? "flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white sm:size-11"
               : disabled
-                ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400"
-                : "flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"
+                ? "flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 sm:size-11"
+                : "flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 sm:size-11"
           }
         >
           <Icon className="size-5" />
@@ -350,6 +346,30 @@ function ProfileItem({
 
 function getDisplayName(user: PublicAuthUser) {
   return user.fullName || user.email || "istifadəçi"
+}
+
+function getSellerActionTitle(status: ReturnType<typeof resolveApplicationStatus>) {
+  if (status === "approved") {
+    return "Mağaza panelinə keç"
+  }
+
+  if (status === "pending" || status === "rejected" || status === "blocked") {
+    return "Seller müraciəti statusu"
+  }
+
+  return "Mağaza aç"
+}
+
+function getSellerActionDescription(status: ReturnType<typeof resolveApplicationStatus>) {
+  if (status === "approved") {
+    return "Mağazanızı idarə edin, elanları və sorğuları izləyin."
+  }
+
+  if (status === "pending" || status === "rejected" || status === "blocked") {
+    return "Müraciətinizin yoxlama nəticəsini və növbəti addımları izləyin."
+  }
+
+  return "Professional satıcı profili üçün ayrıca müraciət edin."
 }
 
 function getSellerApplicationHref(status: ReturnType<typeof resolveApplicationStatus>) {

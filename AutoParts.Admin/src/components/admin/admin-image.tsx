@@ -3,6 +3,7 @@ import Image from "next/image"
 import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
+import { getApiBaseUrl } from "@/lib/runtime-config"
 
 const localImageHosts = new Set(["localhost", "127.0.0.1"])
 
@@ -72,7 +73,7 @@ function resolveImageUrl(value?: string | null) {
     return value
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000"
+  const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
 }
 

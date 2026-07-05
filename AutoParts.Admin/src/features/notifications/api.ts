@@ -77,6 +77,47 @@ export function getNotificationTitle(notification: AppNotification) {
   return notification.title || getNotificationTypeLabel(getNotificationTypeCode(notification))
 }
 
+export function resolveNotificationHref(
+  notification: AppNotification,
+  area?: "customer" | "seller"
+) {
+  const directUrl = notification.url || notification.linkUrl
+  if (directUrl) {
+    return directUrl
+  }
+
+  const targetType = (notification.targetType ?? "").trim().toLowerCase()
+  const targetId = notification.targetId
+
+  if (!targetType || !targetId) {
+    return null
+  }
+
+  if (targetType === "conversation") {
+    return `/messages/${targetId}`
+  }
+
+  if (targetType === "seller_offer") {
+    return area === "seller" ? `/seller/requests/${targetId}` : null
+  }
+
+  if (targetType === "part_request") {
+    return area === "seller"
+      ? `/seller/requests/${targetId}`
+      : `/account/requests/${targetId}`
+  }
+
+  if (targetType === "listing") {
+    return area === "seller" ? "/seller/listings" : "/account/listings"
+  }
+
+  if (targetType === "seller_profile") {
+    return area === "seller" ? "/seller/profile" : "/account/seller/status"
+  }
+
+  return null
+}
+
 export function getNotificationTypeLabel(typeCode?: string | null) {
   const normalized = normalizeType(typeCode)
 
@@ -113,67 +154,6 @@ export function getNotificationTypeLabel(typeCode?: string | null) {
       return "Bildiriş"
   }
 }
-
-export function resolveNotificationHref(
-  notification: AppNotification,
-  area: "customer" | "seller"
-) {
-  const rawUrl = notification.linkUrl ?? notification.url
-  const targetType = normalizeType(notification.targetType)
-  const targetId = notification.targetId
-
-  if (rawUrl) {
-    if (rawUrl.startsWith("/account") || rawUrl.startsWith("/seller")) {
-      return rawUrl
-    }
-
-    if (rawUrl.startsWith("/part-requests/")) {
-      return rawUrl.replace("/part-requests/", "/account/requests/")
-    }
-
-    if (rawUrl.startsWith("/messages/")) {
-      return rawUrl.replace(
-        "/messages/",
-        area === "seller" ? "/seller/messages/" : "/account/messages/"
-      )
-    }
-
-    if (rawUrl.startsWith("/listings/")) {
-      return area === "seller" ? "/seller/listings" : "/account/listings"
-    }
-
-    if (rawUrl.startsWith("/sellers/")) {
-      return "/account/seller/status"
-    }
-  }
-
-  if (targetType === "conversation" && targetId) {
-    return area === "seller"
-      ? `/seller/messages/${targetId}`
-      : `/account/messages/${targetId}`
-  }
-
-  if (targetType === "part_request" && targetId) {
-    return area === "seller"
-      ? `/seller/requests/${targetId}`
-      : `/account/requests/${targetId}`
-  }
-
-  if (targetType === "seller_offer" && targetId) {
-    return area === "seller" ? "/seller/requests" : "/account/requests"
-  }
-
-  if (targetType === "listing") {
-    return area === "seller" ? "/seller/listings" : "/account/listings"
-  }
-
-  if (targetType === "seller_profile") {
-    return "/account/seller/status"
-  }
-
-  return null
-}
-
 function normalizeType(value?: string | null) {
   return (value ?? "").trim().replace(/[\s-]/g, "_").toLowerCase()
 }

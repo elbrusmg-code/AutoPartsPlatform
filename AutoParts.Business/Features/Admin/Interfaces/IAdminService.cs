@@ -72,6 +72,7 @@ public interface IAdminService
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<List<AdminModerationListItemDto>>> GetSellerModerationQueueAsync(
+        string? statusCode = null,
         int take = 50,
         CancellationToken cancellationToken = default);
 

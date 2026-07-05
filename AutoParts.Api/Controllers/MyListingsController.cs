@@ -1,6 +1,8 @@
 using AutoParts.Api.Common.Extensions;
 using AutoParts.Business.Features.Listings.Dtos;
 using AutoParts.Business.Features.Listings.Interfaces;
+using AutoParts.Business.Features.Monetization.Dtos;
+using AutoParts.Business.Features.Monetization.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,10 +14,14 @@ namespace AutoParts.Api.Controllers;
 public class MyListingsController : ControllerBase
 {
     private readonly IListingService _listingService;
+    private readonly IMonetizationService _monetizationService;
 
-    public MyListingsController(IListingService listingService)
+    public MyListingsController(
+        IListingService listingService,
+        IMonetizationService monetizationService)
     {
         _listingService = listingService;
+        _monetizationService = monetizationService;
     }
 
     [HttpGet]
@@ -168,6 +174,30 @@ public class MyListingsController : ControllerBase
             id,
             userId.Value,
             cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    [HttpPost("{id:int}/promotions")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreatePromotion(
+        int id,
+        [FromBody] CreateListingPromotionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized();
+
+        request ??= new CreateListingPromotionRequest();
+        request.UserId = userId.Value;
+        request.ListingId = id;
+
+        var result = await _monetizationService.CreateListingPromotionAsync(
+            request,
+            cancellationToken);
+
         return result.ToActionResult(this);
     }
 }

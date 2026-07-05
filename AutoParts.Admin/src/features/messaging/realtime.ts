@@ -7,6 +7,8 @@ import {
   type HubConnection,
 } from "@microsoft/signalr"
 
+import { getSignalRBaseUrl } from "@/lib/runtime-config"
+
 import type {
   MessagingRealtimeMessagePayload,
   MessagingRealtimeReadPayload,
@@ -20,13 +22,8 @@ export type MessagingRealtimeHandlers = {
 }
 
 export function createMessagingConnection() {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SIGNALR_BASE_URL ??
-    process.env.NEXT_PUBLIC_API_BASE_URL ??
-    "http://localhost:5000"
-
   return new HubConnectionBuilder()
-    .withUrl(`${baseUrl.replace(/\/$/, "")}/hubs/messaging`, {
+    .withUrl(`${getSignalRBaseUrl()}/hubs/messaging`, {
       withCredentials: true,
     })
     .withAutomaticReconnect()

@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react"
 
 import { defaultLanguage } from "./constants"
+import { t } from "./dictionary"
 import {
   getLanguageSnapshot,
   initializeLanguageFromUrl,
@@ -28,3 +29,12 @@ export function useSetLanguage() {
   return setCurrentLanguage
 }
 
+export function useTranslation() {
+  const language = useCurrentLanguage()
+
+  return {
+    language,
+    t: (key: string, values?: Record<string, string | number>) =>
+      t(key, language, values),
+  }
+}

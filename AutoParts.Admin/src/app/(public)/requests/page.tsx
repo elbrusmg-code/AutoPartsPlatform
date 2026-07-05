@@ -63,12 +63,13 @@ function PublicRequestsContent() {
     [searchParams]
   )
   const requestsQuery = usePublicPartRequests(activeParams)
+  const language = useCurrentLanguage()
   const currentUserQuery = useCurrentUser(true)
   const sellerProfileQuery = useMySellerProfile(Boolean(currentUserQuery.data))
   const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
   const requests = requestsQuery.data ?? []
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const activeFilterLabels = getActiveRequestFilterLabels(activeParams)
+  const activeFilterLabels = getActiveRequestFilterLabels(activeParams, language)
 
   function clearFilters() {
     router.push("/requests")
@@ -79,15 +80,13 @@ function PublicRequestsContent() {
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
           <div>
-            <h1 className="text-3xl font-semibold tracking-normal text-slate-950">
-              Hissə sorğuları
-            </h1>
+            <h1 className="text-3xl font-semibold tracking-normal text-slate-950">{t("requests.title", language)}</h1>
             <p className="mt-2 max-w-3xl text-slate-600">
-              Müştərilərin axtardığı ehtiyat hissələrinə baxın və uyğun təklif göndərin.
+              {t("requests.subtitle", language)}
             </p>
           </div>
           <Button asChild className="w-full bg-blue-700 text-white hover:bg-blue-800 sm:w-auto">
-            <Link href="/requests/create">Sorğu yarat</Link>
+            <Link href="/requests/create">{t("requests.create", language)}</Link>
           </Button>
         </div>
       </section>
@@ -102,10 +101,11 @@ function PublicRequestsContent() {
           >
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="size-4" />
-              Filtrlər və axtarış
-            </span>
+              {t("search.filtersAndSearch", language)}</span>
             <span className="text-xs text-slate-500">
-              {activeFilterLabels.length ? `${activeFilterLabels.length} aktiv` : "Aç"}
+              {activeFilterLabels.length
+                ? t("common.countActive", language, { count: activeFilterLabels.length })
+                : t("common.open", language)}
             </span>
           </Button>
         </div>
@@ -122,23 +122,22 @@ function PublicRequestsContent() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium text-slate-500">
               {requestsQuery.isLoading
-                ? "Sorğular yüklənir"
-                : `${requests.length} açıq sorğu göstərilir`}
+                ? t("requests.loading", language)
+                : t("requests.shown", language, { count: requests.length })}
             </p>
           </div>
-          <ActiveFilterChips labels={activeFilterLabels} onClear={clearFilters} />
+          <ActiveFilterChips labels={activeFilterLabels} language={language} onClear={clearFilters} />
 
           {requestsQuery.isLoading ? (
             <RequestsSkeleton />
           ) : requestsQuery.isError ? (
             <StateCard
-              title="Sorğuları yükləmək mümkün olmadı"
-              description="Bir az sonra yenidən cəhd edin."
+              title={t("requests.loadError", language)}
+              description={t("emptyStates.retryLater", language)}
               action={
                 <Button variant="outline" onClick={() => requestsQuery.refetch()}>
                   <RefreshCcw className="size-4" />
-                  Yenidən yoxla
-                </Button>
+                  {t("common.retry", language)}</Button>
               }
             />
           ) : requests.length > 0 ? (
@@ -158,12 +157,11 @@ function PublicRequestsContent() {
             </div>
           ) : (
             <StateCard
-              title="Uyğun sorğu tapılmadı"
-              description="Axtarış sözünü dəyişin və ya filtrləri təmizləyin."
+              title={t("requests.noResults", language)}
+              description={t("requests.noResultsCta", language)}
               action={
                 <Button variant="outline" onClick={clearFilters}>
-                  Filtrləri təmizlə
-                </Button>
+                  {t("common.clearFilters", language)}</Button>
               }
             />
           )}
@@ -172,14 +170,14 @@ function PublicRequestsContent() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="font-semibold text-slate-950">
-                  Axtardığınız hissə siyahıda yoxdur?
+                  {t("requests.noResults", language)}
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Sorğu yaradın, mağazalar sizə uyğun təklif göndərsin.
+                  {t("requests.noResultsCta", language)}
                 </p>
               </div>
               <Button asChild className="bg-blue-700 text-white hover:bg-blue-800">
-                <Link href="/requests/create">Sorğu yarat</Link>
+                <Link href="/requests/create">{t("requests.create", language)}</Link>
               </Button>
             </div>
           </div>
@@ -222,7 +220,7 @@ function RequestsFilterForm({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <FilterField label="Axtarış">
+          <FilterField label={t("common.search", language)}>
             <Input
               value={filters.query}
               onChange={(event) =>
@@ -235,7 +233,7 @@ function RequestsFilterForm({
             />
           </FilterField>
 
-          <FilterField label="Marka">
+          <FilterField label={t("filters.brand", language)}>
             <Select
               value={filters.brandId}
               onValueChange={(value) =>
@@ -247,10 +245,10 @@ function RequestsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={allValue}>Hamısı</SelectItem>
+                <SelectItem value={allValue}>{t("common.all", language)}</SelectItem>
                 {(brands.data ?? []).map((brand) => (
                   <SelectItem key={brand.id} value={String(brand.id)}>
                     {brand.name}
@@ -260,7 +258,7 @@ function RequestsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Model">
+          <FilterField label={t("filters.model", language)}>
             <Select
               value={filters.carModelId}
               onValueChange={(value) =>
@@ -269,10 +267,10 @@ function RequestsFilterForm({
               disabled={!brandId || models.isLoading}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={allValue}>Hamısı</SelectItem>
+                <SelectItem value={allValue}>{t("common.all", language)}</SelectItem>
                 {(models.data ?? []).map((model) => (
                   <SelectItem key={model.id} value={String(model.id)}>
                     {model.name}
@@ -282,7 +280,7 @@ function RequestsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Kateqoriya">
+          <FilterField label={t("filters.category", language)}>
             <Select
               value={filters.partCategoryId}
               onValueChange={(value) =>
@@ -294,10 +292,10 @@ function RequestsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={allValue}>Hamısı</SelectItem>
+                <SelectItem value={allValue}>{t("common.all", language)}</SelectItem>
                 {(categories.data ?? []).map((category) => (
                   <SelectItem key={category.id} value={String(category.id)}>
                     {getLocalizedName(category, language)}
@@ -307,7 +305,7 @@ function RequestsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Alt kateqoriya">
+          <FilterField label={t("filters.subcategory", language)}>
             <Select
               value={filters.partSubCategoryId}
               onValueChange={(value) =>
@@ -316,10 +314,10 @@ function RequestsFilterForm({
               disabled={!categoryId || subCategories.isLoading}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={allValue}>Hamısı</SelectItem>
+                <SelectItem value={allValue}>{t("common.all", language)}</SelectItem>
                 {(subCategories.data ?? []).map((category) => (
                   <SelectItem key={category.id} value={String(category.id)}>
                     {getLocalizedName(category, language)}
@@ -329,7 +327,7 @@ function RequestsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="Şəhər">
+          <FilterField label={t("filters.city", language)}>
             <Select
               value={filters.cityId}
               onValueChange={(value) =>
@@ -337,10 +335,10 @@ function RequestsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={allValue}>Hamısı</SelectItem>
+                <SelectItem value={allValue}>{t("common.all", language)}</SelectItem>
                 {(cities.data ?? []).map((city) => (
                   <SelectItem key={city.id} value={String(city.id)}>
                     {city.name}
@@ -350,7 +348,7 @@ function RequestsFilterForm({
             </Select>
           </FilterField>
 
-          <FilterField label="OEM kodu">
+          <FilterField label={t("filters.oemCode", language)}>
             <Input
               value={filters.oemCode}
               onChange={(event) =>
@@ -360,7 +358,7 @@ function RequestsFilterForm({
             />
           </FilterField>
 
-          <FilterField label="Alternativ kod">
+          <FilterField label={t("filters.alternativeCode", language)}>
             <Input
               value={filters.alternativeCode}
               onChange={(event) =>
@@ -373,7 +371,7 @@ function RequestsFilterForm({
             />
           </FilterField>
 
-          <FilterField label="Status">
+          <FilterField label={t("filters.status", language)}>
             <Select
               value={filters.status}
               onValueChange={(value) =>
@@ -381,24 +379,20 @@ function RequestsFilterForm({
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Hamısı" />
+                <SelectValue placeholder={t("common.all", language)} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={allValue}>Hamısı</SelectItem>
-                <SelectItem value="Open">Açıq</SelectItem>
-                <SelectItem value="OfferReceived">Təklif var</SelectItem>
+                <SelectItem value={allValue}>{t("common.all", language)}</SelectItem>
+                <SelectItem value="Open">{t("status.open", language)}</SelectItem>
+                <SelectItem value="OfferReceived">{t("status.offerReceived", language)}</SelectItem>
               </SelectContent>
             </Select>
           </FilterField>
 
           <div className="grid gap-2 pt-1">
-            <Button type="submit" className="bg-blue-700 text-white hover:bg-blue-800">
-              Axtar
-            </Button>
+            <Button type="submit" className="bg-blue-700 text-white hover:bg-blue-800">{t("filters.apply", language)}</Button>
             <Button type="button" variant="outline" onClick={onClear}>
-              <X className="size-4" />
-              Təmizlə
-            </Button>
+              <X className="size-4" />{t("filters.clear", language)}</Button>
           </div>
         </CardContent>
       </Card>
@@ -480,9 +474,11 @@ function StateCard({
 
 function ActiveFilterChips({
   labels,
+  language,
   onClear,
 }: {
   labels: string[]
+  language: ReturnType<typeof useCurrentLanguage>
   onClear: () => void
 }) {
   if (labels.length === 0) {
@@ -505,7 +501,7 @@ function ActiveFilterChips({
         onClick={onClear}
       >
         <X className="size-3" />
-        Təmizlə
+        {t("filters.clear", language)}
       </button>
     </div>
   )
@@ -581,16 +577,16 @@ function readSelectNumber(value: string) {
   return value !== allValue ? readNumber(value) : undefined
 }
 
-function getActiveRequestFilterLabels(params: PublicPartRequestParams) {
+function getActiveRequestFilterLabels(params: PublicPartRequestParams, language: ReturnType<typeof useCurrentLanguage>) {
   const labels: string[] = []
-  if (params.query) labels.push(`Axtarış: ${params.query}`)
+  if (params.query) labels.push(`${t("common.search", language)}: ${params.query}`)
   if (params.oemCode) labels.push(`OEM: ${params.oemCode}`)
   if (params.alternativeCode) labels.push(`Alt: ${params.alternativeCode}`)
-  if (params.brandId) labels.push("Marka seçilib")
-  if (params.carModelId) labels.push("Model seçilib")
-  if (params.partCategoryId) labels.push("Kateqoriya seçilib")
-  if (params.partSubCategoryId) labels.push("Alt kateqoriya seçilib")
-  if (params.cityId) labels.push("Şəhər seçilib")
+  if (params.brandId) labels.push(t("filters.selectedBrand", language))
+  if (params.carModelId) labels.push(t("filters.selectedModel", language))
+  if (params.partCategoryId) labels.push(t("filters.selectedCategory", language))
+  if (params.partSubCategoryId) labels.push(t("filters.selectedSubcategory", language))
+  if (params.cityId) labels.push(t("filters.selectedCity", language))
   if (params.status) labels.push(`Status: ${params.status}`)
   return labels
 }

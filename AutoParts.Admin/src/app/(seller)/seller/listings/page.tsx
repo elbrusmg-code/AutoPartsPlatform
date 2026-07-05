@@ -1,8 +1,8 @@
-"use client"
+﻿"use client"
 
 import Image from "next/image"
 import Link from "next/link"
-import { Eye, Pencil, PlusCircle, Search, Tags, Trash2 } from "lucide-react"
+import { Eye, Pencil, PlusCircle, Rocket, Search, Tags, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -161,17 +161,22 @@ function ListingCard({ listing }: { listing: SellerListingItem }) {
         </p>
         {listing.rejectionReason ? (
           <p className="rounded-md border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-800">
-            SÉ™bÉ™b: {listing.rejectionReason}
+            Səbəb: {listing.rejectionReason}
           </p>
         ) : null}
         {!isPublic ? (
           <p className="text-sm font-medium text-amber-700">
-            Bu elan tÉ™sdiqlÉ™nÉ™nÉ™ qÉ™dÉ™r public sÉ™hifÉ™dÉ™ gÃ¶rÃ¼nmÃ¼r.
+            Bu elan təsdiqlənənə qədər public səhifədə görünmür.
           </p>
         ) : null}
         {!editable ? (
           <p className="text-sm font-medium text-slate-500">
-            Bu statusda redaktÉ™ baÄŸlÄ±dÄ±r.
+            Bu statusda redaktə bağlıdır.
+          </p>
+        ) : null}
+        {listing.activePromotions?.length ? (
+          <p className="text-sm font-medium text-blue-700">
+            {formatPromotionSummary(listing.activePromotions)}
           </p>
         ) : null}
         <div className="grid gap-2 text-sm sm:grid-cols-4">
@@ -194,6 +199,19 @@ function ListingCard({ listing }: { listing: SellerListingItem }) {
             <Pencil className="size-4" />
             Redaktə et
           </Link>
+        </Button>
+        <Button asChild={isPublic} variant="outline" className="h-10">
+          {isPublic ? (
+            <Link href={`/seller/listings/${listing.id}/promote`}>
+              <Rocket className="size-4" />
+              Elanı önə çıxar
+            </Link>
+          ) : (
+            <span>
+              <Rocket className="size-4" />
+              Elanı önə çıxar
+            </span>
+          )}
         </Button>
         <Button variant="outline" className="h-10" disabled title="Növbəti mərhələ">
           <Trash2 className="size-4" />
@@ -218,6 +236,21 @@ function StatusBadge({ value }: { value?: string | null }) {
             : { label: "Yoxlamada", className: "bg-amber-100 text-amber-800" }
 
   return <Badge className={badge.className}>{badge.label}</Badge>
+}
+
+function formatPromotionSummary(
+  promotions: Array<{ packageName?: string | null; status?: string | null }>
+) {
+  const latest = promotions[0]
+  const status = (latest?.status ?? "").trim().toLowerCase()
+  const label =
+    status === "active"
+      ? "Aktiv önə çıxarma"
+      : status === "rejected"
+        ? "Önə çıxarma rədd edildi"
+        : "Önə çıxarma yoxlamadadır"
+
+  return latest?.packageName ? `${label}: ${latest.packageName}` : label
 }
 
 function Info({ label, value }: { label: string; value: string }) {

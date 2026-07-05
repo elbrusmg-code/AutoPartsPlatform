@@ -42,6 +42,9 @@ public class ListingDetailDto
 
     public bool IsVip { get; set; }
     public bool IsFeatured { get; set; }
+    public List<string> ActivePromotionTypes { get; set; } = new();
+    public List<ListingPromotionSummaryDto> ActivePromotions { get; set; } = new();
+    public bool CanPromote { get; set; }
     public string? Status { get; set; }
     public string? StatusLabel { get; set; }
     public string? RejectionReason { get; set; }
@@ -61,6 +64,19 @@ public class ListingDetailDto
 
     public ListingSellerSummaryDto? Seller { get; set; }
     public ListingContactDto? Contact { get; set; }
+    public string? SellerType { get; set; }
+    public string? SellerDisplayName { get; set; }
+    public string? SellerCityName { get; set; }
+    public string? SellerSlug { get; set; }
+    public string? SellerLogoUrl { get; set; }
+    public string? IndividualSellerSlug { get; set; }
+    public bool IsVerifiedSeller { get; set; }
+    public string? ContactName { get; set; }
+    public string? ContactPhoneMasked { get; set; }
+    public string? ContactPhone { get; set; }
+    public string? WhatsappNumber { get; set; }
+    public bool CanRevealPhone { get; set; }
+    public bool CanOpenWhatsapp { get; set; }
     public List<ListingImageDto> Images { get; set; } = new();
     public List<ListingStatusHistoryDto> StatusHistory { get; set; } = new();
 }
