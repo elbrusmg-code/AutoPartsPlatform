@@ -23,11 +23,24 @@ public class SellerProfileDetailDto
     public string? Email { get; set; }
     public string? WebsiteUrl { get; set; }
 
+    public string? InstagramUrl { get; set; }
+    public string? FacebookUrl { get; set; }
+    public string? TikTokUrl { get; set; }
+
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+
     public bool IsVerified { get; set; }
+    public bool IsPremium { get; set; }
     public bool IsActive { get; set; }
 
     public string Status { get; set; } = string.Empty;
     public string? RejectionReason { get; set; }
+
+    // Read-only public stats. Never editable via update DTO.
+    public int ViewCount { get; set; }
+    public int PhoneClickCount { get; set; }
+    public int WhatsAppClickCount { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

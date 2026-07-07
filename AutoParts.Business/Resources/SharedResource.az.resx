@@ -60,6 +60,42 @@
   <data name="Catalog.SubCategoriesLoaded" xml:space="preserve">
     <value>Alt kateqoriyalar uğurla yükləndi.</value>
   </data>
+  <data name="Catalog.AzNameRequired" xml:space="preserve">
+    <value>AZ adı tələb olunur.</value>
+  </data>
+  <data name="Catalog.DuplicateItem" xml:space="preserve">
+    <value>Eyni ad və ya kodla element artıq mövcuddur.</value>
+  </data>
+  <data name="Catalog.HasActiveSubCategories" xml:space="preserve">
+    <value>Aktiv alt kateqoriyaları olan kateqoriya deaktiv edilə bilməz.</value>
+  </data>
+  <data name="Catalog.PartCategoryRequired" xml:space="preserve">
+    <value>Ana kateqoriya tələb olunur.</value>
+  </data>
+  <data name="Catalog.PartCategoryNotFound" xml:space="preserve">
+    <value>Kateqoriya tapılmadı.</value>
+  </data>
+  <data name="Catalog.SubCategoryNotFound" xml:space="preserve">
+    <value>Alt kateqoriya tapılmadı.</value>
+  </data>
+  <data name="Catalog.CityNotFound" xml:space="preserve">
+    <value>Şəhər tapılmadı.</value>
+  </data>
+  <data name="Catalog.CodeRequired" xml:space="preserve">
+    <value>Kod tələb olunur.</value>
+  </data>
+  <data name="Catalog.CarModelNotFound" xml:space="preserve">
+    <value>Model tapılmadı.</value>
+  </data>
+  <data name="Catalog.CarGenerationNotFound" xml:space="preserve">
+    <value>Generasiya tapılmadı.</value>
+  </data>
+  <data name="Catalog.EngineCodeNotFound" xml:space="preserve">
+    <value>Mühərrik kodu tapılmadı.</value>
+  </data>
+  <data name="Catalog.BodyCodeNotFound" xml:space="preserve">
+    <value>Body kodu tapılmadı.</value>
+  </data>
   <data name="Listings.SearchCompleted" xml:space="preserve">
     <value>Elan axtarışı uğurla tamamlandı.</value>
   </data>
@@ -346,16 +382,31 @@
     <value>Promosiya paketi tapılmadı.</value>
   </data>
   <data name="ListingPromotions.Created" xml:space="preserve">
-    <value>Elan promosiya sifarişi uğurla yaradıldı.</value>
+    <value>Elan promosiya sorğusu uğurla göndərildi.</value>
   </data>
   <data name="ListingPromotions.Loaded" xml:space="preserve">
     <value>Elan promosiyaları uğurla yükləndi.</value>
   </data>
   <data name="ListingPromotions.AlreadyActive" xml:space="preserve">
-    <value>Bu elan üçün aktiv promosiya artıq mövcuddur.</value>
+    <value>Bu elan üçün aktiv və ya gözlənilən promosiya artıq mövcuddur.</value>
   </data>
   <data name="ListingPromotions.ListingNotFound" xml:space="preserve">
     <value>Elan tapılmadı.</value>
+  </data>
+  <data name="ListingPromotions.NotFound" xml:space="preserve">
+    <value>Promosiya tapılmadı.</value>
+  </data>
+  <data name="ListingPromotions.Approved" xml:space="preserve">
+    <value>Promosiya uğurla təsdiqləndi və aktivləşdirildi.</value>
+  </data>
+  <data name="ListingPromotions.Rejected" xml:space="preserve">
+    <value>Promosiya sorğusu rədd edildi.</value>
+  </data>
+  <data name="ListingPromotions.Cancelled" xml:space="preserve">
+    <value>Promosiya uğurla ləğv edildi.</value>
+  </data>
+  <data name="ListingPromotions.CannotCancel" xml:space="preserve">
+    <value>Yalnız gözlənilən və ya aktiv promosiyalar ləğv edilə bilər.</value>
   </data>
   <data name="SellerSubscriptions.Created" xml:space="preserve">
     <value>Satıcı abunəliyi uğurla yaradıldı.</value>

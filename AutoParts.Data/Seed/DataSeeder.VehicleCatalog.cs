@@ -252,12 +252,16 @@ public partial class DataSeeder
                 foreach (var code in seed.BodyCodes)
                 {
                     bodyOrder++;
+                    var bodyType = InferBodyType(modelSlug, code);
 
                     if (existingBodyCodes.TryGetValue(code, out var bodyCode))
                     {
                         bodyCode.CarGenerationId = generation.Id;
                         bodyCode.YearFrom = seed.YearFrom;
                         bodyCode.YearTo = seed.YearTo;
+                        // Only backfill body type when missing so admin edits are preserved.
+                        if (string.IsNullOrWhiteSpace(bodyCode.BodyTypeName))
+                            bodyCode.BodyTypeName = bodyType;
                         bodyCode.IsActive = true;
                         continue;
                     }
@@ -267,6 +271,7 @@ public partial class DataSeeder
                         CarModelId = model.Id,
                         CarGenerationId = generation.Id,
                         Code = code,
+                        BodyTypeName = bodyType,
                         YearFrom = seed.YearFrom,
                         YearTo = seed.YearTo,
                         DisplayOrder = seed.Order * 10 + bodyOrder,
@@ -321,6 +326,137 @@ public partial class DataSeeder
 
             await _context.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    // Body-type inference (Turbo.az-style kuzov tipi).
+    // Wagon/estate variants are keyed by body code (F31, E91, B7, T30 etc.);
+    // otherwise the model slug picks the canonical body type. Falls back to Sedan.
+    private static readonly Dictionary<string, string> BodyTypeByBodyCode = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // BMW wagons
+        ["E91"] = "Universal",
+        ["F31"] = "Universal",
+        ["G21"] = "Universal",
+        ["E61"] = "Universal",
+        ["F11"] = "Universal",
+        ["G31"] = "Universal",
+        // BMW coupes/GT
+        ["E92"] = "Coupe",
+        ["E93"] = "Convertible",
+        ["F34"] = "Liftback",
+        // Audi/VW/Opel wagons
+        ["B6-Avant"] = "Universal",
+        // Opel Astra hatchback G/H/J are typically Hatchback
+        ["G"] = "Hatchback",
+        ["H"] = "Hatchback",
+        ["J"] = "Hatchback",
+        ["K"] = "Hatchback",
+    };
+
+    private static readonly Dictionary<string, string> BodyTypeByModelSlug = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // BMW
+        ["1-series"] = "Hatchback",
+        ["3-series"] = "Sedan",
+        ["5-series"] = "Sedan",
+        ["7-series"] = "Sedan",
+        ["x1"] = "SUV", ["x3"] = "SUV", ["x5"] = "SUV", ["x6"] = "SUV", ["x7"] = "SUV",
+        // Mercedes
+        ["c-class"] = "Sedan", ["e-class"] = "Sedan", ["s-class"] = "Sedan",
+        ["a-class"] = "Hatchback", ["b-class"] = "Hatchback",
+        ["g-class"] = "SUV", ["glc"] = "SUV", ["gle"] = "SUV", ["gls"] = "SUV",
+        ["ml"] = "SUV", ["cla"] = "Sedan", ["cls"] = "Sedan",
+        ["vito"] = "Van", ["viano"] = "Van", ["sprinter"] = "Van",
+        // Toyota
+        ["corolla"] = "Sedan", ["camry"] = "Sedan", ["prius"] = "Hatchback",
+        ["rav4"] = "SUV", ["land-cruiser"] = "SUV", ["prado"] = "SUV",
+        ["highlander"] = "SUV", ["yaris"] = "Hatchback", ["avalon"] = "Sedan",
+        ["c-hr"] = "Crossover", ["hilux"] = "Pickup", ["fortuner"] = "SUV",
+        ["avensis"] = "Sedan",
+        // Hyundai
+        ["accent"] = "Sedan", ["elantra"] = "Sedan", ["sonata"] = "Sedan",
+        ["azera"] = "Sedan", ["grandeur"] = "Sedan", ["avante"] = "Sedan",
+        ["santa-fe"] = "SUV", ["tucson"] = "SUV", ["creta"] = "Crossover",
+        ["kona"] = "Crossover", ["venue"] = "Crossover", ["veracruz"] = "SUV",
+        ["ix35"] = "SUV",
+        ["getz"] = "Hatchback", ["i10"] = "Hatchback", ["i20"] = "Hatchback", ["i30"] = "Hatchback",
+        ["h-1"] = "Van", ["h100"] = "Van", ["matrix"] = "Van", ["coupe"] = "Coupe",
+        // Kia
+        ["rio"] = "Sedan", ["cerato"] = "Sedan", ["optima"] = "Sedan", ["k5"] = "Sedan",
+        ["k3"] = "Sedan", ["stinger"] = "Sedan",
+        ["sportage"] = "SUV", ["sorento"] = "SUV", ["telluride"] = "SUV", ["seltos"] = "Crossover",
+        ["picanto"] = "Hatchback", ["ceed"] = "Hatchback",
+        ["carens"] = "Van", ["carnival"] = "Van", ["soul"] = "Crossover",
+        // VW
+        ["golf"] = "Hatchback", ["polo"] = "Hatchback",
+        ["passat"] = "Sedan", ["jetta"] = "Sedan",
+        ["touareg"] = "SUV", ["tiguan"] = "SUV", ["touran"] = "Van",
+        ["transporter"] = "Van", ["caddy"] = "Van", ["sharan"] = "Van",
+        // Audi
+        ["a3"] = "Hatchback", ["a4"] = "Sedan", ["a5"] = "Coupe",
+        ["a6"] = "Sedan", ["a7"] = "Liftback", ["a8"] = "Sedan",
+        ["q3"] = "SUV", ["q5"] = "SUV", ["q7"] = "SUV", ["q8"] = "SUV", ["tt"] = "Coupe",
+        // Nissan
+        ["sunny"] = "Sedan", ["tiida"] = "Hatchback", ["note"] = "Hatchback",
+        ["juke"] = "Crossover", ["x-trail"] = "SUV", ["qashqai"] = "Crossover",
+        ["pathfinder"] = "SUV", ["patrol"] = "SUV", ["murano"] = "SUV",
+        ["maxima"] = "Sedan", ["altima"] = "Sedan", ["teana"] = "Sedan",
+        ["navara"] = "Pickup",
+        // Chevrolet
+        ["aveo"] = "Sedan", ["cruze"] = "Sedan", ["malibu"] = "Sedan",
+        ["cobalt"] = "Sedan", ["lacetti"] = "Sedan",
+        ["captiva"] = "SUV", ["niva"] = "SUV", ["tahoe"] = "SUV",
+        ["spark"] = "Hatchback", ["orlando"] = "Van",
+        ["camaro"] = "Coupe", ["silverado"] = "Pickup",
+        // Opel
+        ["astra"] = "Hatchback", ["vectra"] = "Sedan", ["omega"] = "Sedan",
+        ["corsa"] = "Hatchback", ["insignia"] = "Sedan",
+        ["zafira"] = "Van", ["meriva"] = "Van", ["frontera"] = "SUV",
+        // Ford
+        ["focus"] = "Hatchback", ["fusion"] = "Sedan", ["fiesta"] = "Hatchback",
+        ["mondeo"] = "Sedan", ["transit"] = "Van",
+        ["escape"] = "SUV", ["explorer"] = "SUV", ["ranger"] = "Pickup",
+        ["f-150"] = "Pickup", ["mustang"] = "Coupe",
+        // Lexus
+        ["es"] = "Sedan", ["is"] = "Sedan", ["gs"] = "Sedan", ["ls"] = "Sedan",
+        ["rx"] = "SUV", ["nx"] = "SUV", ["gx"] = "SUV", ["lx"] = "SUV",
+        // Honda
+        ["civic"] = "Sedan", ["accord"] = "Sedan",
+        ["cr-v"] = "SUV", ["hr-v"] = "SUV", ["pilot"] = "SUV",
+        ["fit"] = "Hatchback", ["insight"] = "Sedan",
+        // Mazda
+        ["3"] = "Sedan", ["6"] = "Sedan",
+        ["cx-3"] = "Crossover", ["cx-5"] = "SUV", ["cx-7"] = "SUV", ["cx-9"] = "SUV",
+        ["demio"] = "Hatchback", ["premacy"] = "Van",
+        // Mitsubishi
+        ["lancer"] = "Sedan", ["galant"] = "Sedan",
+        ["pajero"] = "SUV", ["outlander"] = "SUV", ["asx"] = "Crossover",
+        ["colt"] = "Hatchback", ["l200"] = "Pickup",
+        // Subaru
+        ["forester"] = "SUV", ["outback"] = "Universal", ["tribeca"] = "SUV",
+        ["legacy"] = "Sedan", ["impreza"] = "Hatchback", ["xv"] = "Crossover",
+        // Suzuki
+        ["swift"] = "Hatchback",
+        ["grand-vitara"] = "SUV", ["vitara"] = "SUV", ["sx4"] = "Crossover",
+        ["jimny"] = "SUV", ["baleno"] = "Hatchback",
+        // Daewoo/LADA
+        ["nexia"] = "Sedan", ["matiz"] = "Hatchback", ["gentra"] = "Sedan",
+        ["lanos"] = "Sedan", ["leganza"] = "Sedan",
+        ["priora"] = "Sedan", ["granta"] = "Sedan", ["vesta"] = "Sedan",
+        ["kalina"] = "Hatchback", ["largus"] = "Universal",
+        // Renault
+        ["logan"] = "Sedan", ["megane"] = "Hatchback", ["fluence"] = "Sedan",
+        ["scenic"] = "Van", ["duster"] = "SUV", ["sandero"] = "Hatchback",
+        ["kangoo"] = "Van", ["koleos"] = "SUV",
+    };
+
+    private static string InferBodyType(string modelSlug, string bodyCode)
+    {
+        if (BodyTypeByBodyCode.TryGetValue(bodyCode, out var byCode))
+            return byCode;
+        if (BodyTypeByModelSlug.TryGetValue(modelSlug, out var byModel))
+            return byModel;
+        return "Sedan";
     }
 
     private static string ToModelSlug(string name)
@@ -579,6 +715,103 @@ public partial class DataSeeder
                 new GenerationSeed("H", "H", 2004, 2014, 2, new[] { "H" }),
                 new GenerationSeed("J", "J", 2009, 2018, 3, new[] { "J" }),
                 new GenerationSeed("K", "K", 2015, 2021, 4, new[] { "K" })
+            },
+            [("bmw", "x5")] = new[]
+            {
+                new GenerationSeed("E53", "E53", 1999, 2006, 1, new[] { "E53" }),
+                new GenerationSeed("E70", "E70", 2006, 2013, 2, new[] { "E70" }),
+                new GenerationSeed("F15", "F15", 2013, 2018, 3, new[] { "F15" }),
+                new GenerationSeed("G05", "G05", 2018, null, 4, new[] { "G05" })
+            },
+            [("mercedes-benz", "s-class")] = new[]
+            {
+                new GenerationSeed("W220", "W220", 1998, 2005, 1, new[] { "W220" }),
+                new GenerationSeed("W221", "W221", 2005, 2013, 2, new[] { "W221" }),
+                new GenerationSeed("W222", "W222", 2013, 2020, 3, new[] { "W222" }),
+                new GenerationSeed("W223", "W223", 2020, null, 4, new[] { "W223" })
+            },
+            [("mercedes-benz", "ml")] = new[]
+            {
+                new GenerationSeed("W163", "W163", 1997, 2005, 1, new[] { "W163" }),
+                new GenerationSeed("W164", "W164", 2005, 2011, 2, new[] { "W164" }),
+                new GenerationSeed("W166", "W166", 2011, 2015, 3, new[] { "W166" })
+            },
+            [("mercedes-benz", "gle")] = new[]
+            {
+                new GenerationSeed("W166", "W166", 2015, 2019, 1, new[] { "W166" }),
+                new GenerationSeed("V167", "V167", 2019, null, 2, new[] { "V167" })
+            },
+            [("toyota", "prado")] = new[]
+            {
+                new GenerationSeed("J120", "J120", 2002, 2009, 1, new[] { "J120" }),
+                new GenerationSeed("J150", "J150", 2009, 2023, 2, new[] { "J150" }),
+                new GenerationSeed("J250", "J250", 2023, null, 3, new[] { "J250" })
+            },
+            [("toyota", "land-cruiser")] = new[]
+            {
+                new GenerationSeed("J100", "J100", 1998, 2007, 1, new[] { "J100" }),
+                new GenerationSeed("J200", "J200", 2007, 2021, 2, new[] { "J200" }),
+                new GenerationSeed("J300", "J300", 2021, null, 3, new[] { "J300" })
+            },
+            [("hyundai", "santa-fe")] = new[]
+            {
+                new GenerationSeed("SM", "SM", 2000, 2006, 1, new[] { "SM" }),
+                new GenerationSeed("CM", "CM", 2006, 2012, 2, new[] { "CM" }),
+                new GenerationSeed("DM", "DM", 2012, 2018, 3, new[] { "DM" }),
+                new GenerationSeed("TM", "TM", 2018, null, 4, new[] { "TM" })
+            },
+            [("kia", "sportage")] = new[]
+            {
+                new GenerationSeed("KM", "KM", 2004, 2010, 1, new[] { "KM" }),
+                new GenerationSeed("SL", "SL", 2010, 2016, 2, new[] { "SL" }),
+                new GenerationSeed("QL", "QL", 2016, 2022, 3, new[] { "QL" }),
+                new GenerationSeed("NQ5", "NQ5", 2021, null, 4, new[] { "NQ5" })
+            },
+            [("nissan", "qashqai")] = new[]
+            {
+                new GenerationSeed("J10", "J10", 2007, 2013, 1, new[] { "J10" }),
+                new GenerationSeed("J11", "J11", 2013, 2022, 2, new[] { "J11" }),
+                new GenerationSeed("J12", "J12", 2021, null, 3, new[] { "J12" })
+            },
+            [("volkswagen", "golf")] = new[]
+            {
+                new GenerationSeed("Mk5", "1K", 2003, 2008, 1, new[] { "1K" }),
+                new GenerationSeed("Mk6", "5K", 2008, 2013, 2, new[] { "5K" }),
+                new GenerationSeed("Mk7", "7", 2012, 2020, 3, new[] { "7" }),
+                new GenerationSeed("Mk8", "8", 2019, null, 4, new[] { "8" })
+            },
+            [("volkswagen", "touareg")] = new[]
+            {
+                new GenerationSeed("7L", "7L", 2002, 2010, 1, new[] { "7L" }),
+                new GenerationSeed("7P", "7P", 2010, 2018, 2, new[] { "7P" }),
+                new GenerationSeed("CR", "CR", 2018, null, 3, new[] { "CR" })
+            },
+            [("audi", "a6")] = new[]
+            {
+                new GenerationSeed("C5", "C5", 1997, 2004, 1, new[] { "C5" }),
+                new GenerationSeed("C6", "C6", 2004, 2011, 2, new[] { "C6" }),
+                new GenerationSeed("C7", "C7", 2011, 2018, 3, new[] { "C7" }),
+                new GenerationSeed("C8", "C8", 2018, null, 4, new[] { "C8" })
+            },
+            [("audi", "q7")] = new[]
+            {
+                new GenerationSeed("4L", "4L", 2005, 2015, 1, new[] { "4L" }),
+                new GenerationSeed("4M", "4M", 2015, null, 2, new[] { "4M" })
+            },
+            [("chevrolet", "cruze")] = new[]
+            {
+                new GenerationSeed("J300", "J300", 2008, 2016, 1, new[] { "J300" }),
+                new GenerationSeed("J400", "J400", 2016, null, 2, new[] { "J400" })
+            },
+            [("chevrolet", "captiva")] = new[]
+            {
+                new GenerationSeed("C100", "C100", 2006, 2011, 1, new[] { "C100" }),
+                new GenerationSeed("C140", "C140", 2011, 2018, 2, new[] { "C140" })
+            },
+            [("chevrolet", "aveo")] = new[]
+            {
+                new GenerationSeed("T200", "T200", 2002, 2011, 1, new[] { "T200" }),
+                new GenerationSeed("T300", "T300", 2011, 2020, 2, new[] { "T300" })
             }
         };
     }

@@ -29,7 +29,7 @@ public interface ISellerService
         CreateSellerProfileRequest request,
         CancellationToken cancellationToken = default);
 
-    Task<ServiceResult<SellerProfileMutationResultDto>> UpdateAsync(
+    Task<ServiceResult<SellerProfileDetailDto>> UpdateAsync(
         int id,
         UpdateSellerProfileRequest request,
         CancellationToken cancellationToken = default);

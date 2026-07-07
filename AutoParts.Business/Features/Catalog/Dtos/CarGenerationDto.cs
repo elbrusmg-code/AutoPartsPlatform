@@ -8,4 +8,5 @@ public class CarGenerationDto
     public string? MainCode { get; set; }
     public int? YearFrom { get; set; }
     public int? YearTo { get; set; }
+    public Dictionary<string, string> NameTranslations { get; set; } = new();
 }

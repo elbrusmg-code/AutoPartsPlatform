@@ -9,10 +9,13 @@ public class PromotionPackageDto
 
     public string? TargetType { get; set; }
     public string Type { get; set; } = string.Empty;
+    public string? PromotionTypeCode { get; set; }
     public string? Placement { get; set; }
     public int DurationDays { get; set; }
 
     public decimal Price { get; set; }
+    public decimal? FuturePrice { get; set; }
+    public bool IsFreeCurrently { get; set; } = true;
     public int? CurrencyId { get; set; }
     public string? CurrencyCode { get; set; }
     public string? CurrencySymbol { get; set; }

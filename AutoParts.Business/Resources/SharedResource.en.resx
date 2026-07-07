@@ -60,6 +60,42 @@
   <data name="Catalog.SubCategoriesLoaded" xml:space="preserve">
     <value>Subcategories loaded successfully.</value>
   </data>
+  <data name="Catalog.AzNameRequired" xml:space="preserve">
+    <value>AZ name is required.</value>
+  </data>
+  <data name="Catalog.DuplicateItem" xml:space="preserve">
+    <value>An item with the same name or code already exists.</value>
+  </data>
+  <data name="Catalog.HasActiveSubCategories" xml:space="preserve">
+    <value>Cannot deactivate a category that still has active subcategories.</value>
+  </data>
+  <data name="Catalog.PartCategoryRequired" xml:space="preserve">
+    <value>Parent part category is required.</value>
+  </data>
+  <data name="Catalog.PartCategoryNotFound" xml:space="preserve">
+    <value>Part category was not found.</value>
+  </data>
+  <data name="Catalog.SubCategoryNotFound" xml:space="preserve">
+    <value>Subcategory was not found.</value>
+  </data>
+  <data name="Catalog.CityNotFound" xml:space="preserve">
+    <value>City was not found.</value>
+  </data>
+  <data name="Catalog.CodeRequired" xml:space="preserve">
+    <value>Code is required.</value>
+  </data>
+  <data name="Catalog.CarModelNotFound" xml:space="preserve">
+    <value>Car model was not found.</value>
+  </data>
+  <data name="Catalog.CarGenerationNotFound" xml:space="preserve">
+    <value>Car generation was not found.</value>
+  </data>
+  <data name="Catalog.EngineCodeNotFound" xml:space="preserve">
+    <value>Engine code was not found.</value>
+  </data>
+  <data name="Catalog.BodyCodeNotFound" xml:space="preserve">
+    <value>Body code was not found.</value>
+  </data>
   <data name="Listings.SearchCompleted" xml:space="preserve">
     <value>Listing search completed successfully.</value>
   </data>

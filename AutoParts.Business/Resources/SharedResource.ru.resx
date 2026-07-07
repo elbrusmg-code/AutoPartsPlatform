@@ -60,6 +60,42 @@
   <data name="Catalog.SubCategoriesLoaded" xml:space="preserve">
     <value>Подкатегории успешно загружены.</value>
   </data>
+  <data name="Catalog.AzNameRequired" xml:space="preserve">
+    <value>Название на азербайджанском обязательно.</value>
+  </data>
+  <data name="Catalog.DuplicateItem" xml:space="preserve">
+    <value>Элемент с таким названием или кодом уже существует.</value>
+  </data>
+  <data name="Catalog.HasActiveSubCategories" xml:space="preserve">
+    <value>Нельзя деактивировать категорию с активными подкатегориями.</value>
+  </data>
+  <data name="Catalog.PartCategoryRequired" xml:space="preserve">
+    <value>Требуется родительская категория.</value>
+  </data>
+  <data name="Catalog.PartCategoryNotFound" xml:space="preserve">
+    <value>Категория не найдена.</value>
+  </data>
+  <data name="Catalog.SubCategoryNotFound" xml:space="preserve">
+    <value>Подкатегория не найдена.</value>
+  </data>
+  <data name="Catalog.CityNotFound" xml:space="preserve">
+    <value>Город не найден.</value>
+  </data>
+  <data name="Catalog.CodeRequired" xml:space="preserve">
+    <value>Код обязателен.</value>
+  </data>
+  <data name="Catalog.CarModelNotFound" xml:space="preserve">
+    <value>Модель не найдена.</value>
+  </data>
+  <data name="Catalog.CarGenerationNotFound" xml:space="preserve">
+    <value>Поколение не найдено.</value>
+  </data>
+  <data name="Catalog.EngineCodeNotFound" xml:space="preserve">
+    <value>Код двигателя не найден.</value>
+  </data>
+  <data name="Catalog.BodyCodeNotFound" xml:space="preserve">
+    <value>Код кузова не найден.</value>
+  </data>
   <data name="Listings.SearchCompleted" xml:space="preserve">
     <value>Поиск объявлений успешно выполнен.</value>
   </data>

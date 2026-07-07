@@ -15,7 +15,16 @@ public class PromotionPackage : SoftDeleteEntity
     // listing, seller_profile, store, banner. Keep as string for now, not enum.
     public string TargetType { get; set; } = null!;
 
+    // Promotion type code: Vip, Featured, Bump, Premium.
+    public string PromotionTypeCode { get; set; } = "Featured";
+
     public decimal Price { get; set; }
+
+    // When true, this package is free and owners can request without payment.
+    public bool IsFreeCurrently { get; set; } = true;
+
+    // Future price when billing is enabled. Null = not yet priced.
+    public decimal? FuturePrice { get; set; }
 
     public int CurrencyId { get; set; }
 

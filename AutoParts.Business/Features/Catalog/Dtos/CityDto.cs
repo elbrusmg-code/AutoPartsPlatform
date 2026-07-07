@@ -6,4 +6,5 @@ public class CityDto
     public string Name { get; set; } = string.Empty;
     public string? Slug { get; set; }
     public int DisplayOrder { get; set; }
+    public Dictionary<string, string> NameTranslations { get; set; } = new();
 }

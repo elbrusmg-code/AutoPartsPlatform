@@ -7,4 +7,5 @@ public class BodyCodeDto
     public int? CarGenerationId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string? BodyTypeName { get; set; }
+    public Dictionary<string, string> NameTranslations { get; set; } = new();
 }

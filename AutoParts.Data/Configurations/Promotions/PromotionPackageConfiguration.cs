@@ -27,15 +27,25 @@ public class PromotionPackageConfiguration : IEntityTypeConfiguration<PromotionP
             .IsRequired()
             .HasMaxLength(80);
 
+        builder.Property(x => x.PromotionTypeCode)
+            .IsRequired()
+            .HasMaxLength(50)
+            .HasDefaultValue("Featured");
+
         builder.Property(x => x.Price)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.FuturePrice)
             .HasPrecision(18, 2);
 
         builder.HasIndex(x => x.Code)
             .IsUnique();
 
         builder.HasIndex(x => x.TargetType);
+        builder.HasIndex(x => x.PromotionTypeCode);
         builder.HasIndex(x => x.CurrencyId);
         builder.HasIndex(x => x.DurationDays);
+        builder.HasIndex(x => x.IsFreeCurrently);
         builder.HasIndex(x => x.MakesVip);
         builder.HasIndex(x => x.MakesFeatured);
         builder.HasIndex(x => x.MovesToTop);

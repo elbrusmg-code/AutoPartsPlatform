@@ -17,7 +17,7 @@ namespace AutoParts.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2969,6 +2969,12 @@ namespace AutoParts.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ApprovedByAdminId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2981,7 +2987,7 @@ namespace AutoParts.Data.Migrations
                     b.Property<int?>("DeletedByUserId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("EndsAt")
+                    b.Property<DateTime?>("EndsAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
@@ -2990,8 +2996,15 @@ namespace AutoParts.Data.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsFree")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("ListingId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("PaymentStatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<int?>("PaymentTransactionId")
                         .HasColumnType("integer");
@@ -2999,7 +3012,21 @@ namespace AutoParts.Data.Migrations
                     b.Property<int>("PromotionPackageId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("StartsAt")
+                    b.Property<string>("PromotionStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int?>("RequestedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("StartsAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -3010,17 +3037,25 @@ namespace AutoParts.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApprovedByAdminId");
+
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("EndsAt");
 
                     b.HasIndex("IsActive");
 
+                    b.HasIndex("IsFree");
+
                     b.HasIndex("ListingId");
 
                     b.HasIndex("PaymentTransactionId");
 
                     b.HasIndex("PromotionPackageId");
+
+                    b.HasIndex("PromotionStatus");
+
+                    b.HasIndex("RequestedByUserId");
 
                     b.HasIndex("StartsAt");
 
@@ -3071,6 +3106,10 @@ namespace AutoParts.Data.Migrations
                     b.Property<int>("DurationDays")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("FuturePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<bool>("HighlightsListing")
                         .HasColumnType("boolean");
 
@@ -3078,6 +3117,9 @@ namespace AutoParts.Data.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFreeCurrently")
                         .HasColumnType("boolean");
 
                     b.Property<int?>("ListingLimit")
@@ -3100,6 +3142,13 @@ namespace AutoParts.Data.Migrations
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("PromotionTypeCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Featured");
 
                     b.Property<string>("TargetType")
                         .IsRequired()
@@ -3131,6 +3180,8 @@ namespace AutoParts.Data.Migrations
 
                     b.HasIndex("IsActive");
 
+                    b.HasIndex("IsFreeCurrently");
+
                     b.HasIndex("ListingLimit");
 
                     b.HasIndex("MakesFeatured");
@@ -3138,6 +3189,8 @@ namespace AutoParts.Data.Migrations
                     b.HasIndex("MakesVip");
 
                     b.HasIndex("MovesToTop");
+
+                    b.HasIndex("PromotionTypeCode");
 
                     b.HasIndex("TargetType");
 

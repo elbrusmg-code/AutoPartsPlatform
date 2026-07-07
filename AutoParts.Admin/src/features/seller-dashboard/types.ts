@@ -18,9 +18,20 @@ export type SellerDashboardProfile = {
   address?: string | null
   description?: string | null
   websiteUrl?: string | null
+  instagramUrl?: string | null
+  facebookUrl?: string | null
+  tikTokUrl?: string | null
+  latitude?: number | null
+  longitude?: number | null
   logoUrl?: string | null
   coverUrl?: string | null
   bannerUrl?: string | null
+  isVerified?: boolean | null
+  isPremium?: boolean | null
+  isActive?: boolean | null
+  viewCount?: number | null
+  phoneClickCount?: number | null
+  whatsAppClickCount?: number | null
   createdAt?: string | null
   brands?: SellerDashboardBrand[]
   workingHours?: SellerDashboardWorkingHour[]
@@ -54,9 +65,25 @@ export type UpdateSellerStoreProfilePayload = {
   address?: string
   description?: string
   websiteUrl?: string
+  instagramUrl?: string
+  facebookUrl?: string
+  tikTokUrl?: string
+  latitude?: number | null
+  longitude?: number | null
   logoUrl?: string
   coverUrl?: string
   brandIds?: number[]
+}
+
+export type SellerWorkingHourFormRow = {
+  dayOfWeek: number
+  isClosed: boolean
+  opensAt: string
+  closesAt: string
+}
+
+export type UpdateSellerWorkingHoursPayload = {
+  workingHours: SellerWorkingHourFormRow[]
 }
 
 export type SellerImageUploadResult = {

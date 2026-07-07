@@ -5,6 +5,7 @@ import { apiClient, unwrapApiResponse } from "@/lib/api-client"
 import type {
   SellerDashboardProfile,
   CreateSellerListingPayload,
+  SellerDashboardWorkingHour,
   SellerImageUploadResult,
   ListingImageUploadResult,
   SellerListingMutationResult,
@@ -12,6 +13,7 @@ import type {
   SellerListingsParams,
   SellerListingsResponse,
   UpdateSellerStoreProfilePayload,
+  UpdateSellerWorkingHoursPayload,
 } from "./types"
 
 export async function getSellerDashboardProfile(): Promise<SellerDashboardProfile | null> {
@@ -33,15 +35,44 @@ export async function getSellerDashboardProfile(): Promise<SellerDashboardProfil
   }
 }
 
+/**
+ * Updates the seller store profile and returns the FRESH full profile so the
+ * caller can `setQueryData` immediately (Stage 21B). This avoids the stale
+ * refetch race that previously made city/profile-type look empty after save.
+ */
 export async function updateSellerStoreProfile(
   id: number,
   payload: UpdateSellerStoreProfilePayload
-) {
+): Promise<SellerDashboardProfile> {
   const response = await apiClient.put<
-    SellerListingMutationResult | { data: SellerListingMutationResult }
+    SellerDashboardProfile | { data: SellerDashboardProfile }
   >(`/api/my/seller-profile/${id}`, toStoreProfileRequest(payload))
 
-  return unwrapApiResponse<SellerListingMutationResult>(response.data)
+  return unwrapApiResponse<SellerDashboardProfile>(response.data)
+}
+
+export async function getSellerWorkingHours(
+  sellerProfileId: number
+): Promise<SellerDashboardWorkingHour[]> {
+  const response = await apiClient.get<
+    SellerDashboardWorkingHour[] | { data: SellerDashboardWorkingHour[] }
+  >(`/api/my/seller-profile/${sellerProfileId}/working-hours`)
+
+  return unwrapApiResponse<SellerDashboardWorkingHour[]>(response.data) ?? []
+}
+
+export async function updateSellerWorkingHours(
+  sellerProfileId: number,
+  payload: UpdateSellerWorkingHoursPayload
+): Promise<SellerDashboardWorkingHour[]> {
+  const response = await apiClient.put<
+    SellerDashboardWorkingHour[] | { data: SellerDashboardWorkingHour[] }
+  >(
+    `/api/my/seller-profile/${sellerProfileId}/working-hours`,
+    toWorkingHoursRequest(payload)
+  )
+
+  return unwrapApiResponse<SellerDashboardWorkingHour[]>(response.data) ?? []
 }
 
 export async function getMySellerListings(
@@ -179,10 +210,49 @@ function toStoreProfileRequest(payload: UpdateSellerStoreProfilePayload) {
     address: emptyToUndefined(payload.address),
     description: emptyToUndefined(payload.description),
     websiteUrl: emptyToUndefined(payload.websiteUrl),
+    instagramUrl: emptyToUndefined(payload.instagramUrl),
+    facebookUrl: emptyToUndefined(payload.facebookUrl),
+    tikTokUrl: emptyToUndefined(payload.tikTokUrl),
+    latitude: payload.latitude ?? null,
+    longitude: payload.longitude ?? null,
     logoUrl: emptyToUndefined(payload.logoUrl),
     bannerUrl: emptyToUndefined(payload.coverUrl),
     brandIds: payload.brandIds ?? [],
   }
+}
+
+function toWorkingHoursRequest(payload: UpdateSellerWorkingHoursPayload) {
+  return {
+    workingHours: payload.workingHours.map((row) => ({
+      dayOfWeek: row.dayOfWeek,
+      isClosed: row.isClosed,
+      opensAt: row.isClosed
+        ? null
+        : normalizeTimeString(row.opensAt),
+      closesAt: row.isClosed
+        ? null
+        : normalizeTimeString(row.closesAt),
+    })),
+  }
+}
+
+// Backend TimeSpan? deserializes from "HH:mm" or "HH:mm:ss". Send "HH:mm:ss"
+// to be explicit and avoid ambiguity.
+function normalizeTimeString(value?: string | null): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) {
+    return null
+  }
+
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
+  if (!match) {
+    return null
+  }
+
+  const hh = match[1].padStart(2, "0")
+  const mm = match[2]
+  const ss = match[3] ?? "00"
+  return `${hh}:${mm}:${ss}`
 }
 
 function toCreateListingRequest(payload: CreateSellerListingPayload) {

@@ -8,4 +8,5 @@ public class BrandDto
     public string? LogoUrl { get; set; }
     public string? CountryName { get; set; }
     public int DisplayOrder { get; set; }
+    public Dictionary<string, string> NameTranslations { get; set; } = new();
 }

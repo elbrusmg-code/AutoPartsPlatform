@@ -190,7 +190,14 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
             <CompatibilitySection listing={listing} />
 
             <ListingRail
-              title={t("listingDetail.sameSellerListings", language)}
+              title={t(
+                normalizeSellerKind(listing.sellerType) === "Store"
+                  ? "listingDetail.storeOtherListings"
+                  : normalizeSellerKind(listing.sellerType) === "Individual"
+                    ? "listingDetail.individualOtherListings"
+                    : "listingDetail.sameSellerListings",
+                language
+              )}
               listings={sameSellerQuery.data ?? []}
               isLoading={sameSellerQuery.isLoading}
               railKey="same-seller"

@@ -979,6 +979,92 @@ Stage guardrails:
   reseeded, or cleaned for this stage. Keep
   `SeedOptions:ResetUserGeneratedDataOnStartup=false`.
 
+## Stage 21B Seller Profile Round-Trip + Working Hours Editor
+
+**No migration was added** — the audit confirmed the DB already carries every
+touched column (`InstagramUrl`, `FacebookUrl`, `TikTokUrl`, `Latitude`,
+`Longitude`, `IsPremium`, `ViewCount`, `PhoneClickCount`, `WhatsAppClickCount`).
+Stage 21B only wires these existing columns through DTOs / mapping / UI.
+
+Contract changes:
+
+- `PUT /api/my/seller-profile/{id}` now accepts `instagramUrl`, `facebookUrl`,
+  `tikTokUrl`, `latitude`, `longitude` in the body. All are optional.
+- `PUT /api/my/seller-profile/{id}` now returns the **full fresh**
+  `SellerProfileDetailDto` (previously returned only `Id` / `Slug`). The
+  frontend uses this to call `queryClient.setQueryData` and eliminate the
+  Stage 21A "city görünmür" race after save.
+- `GET /api/my/seller-profile`, `GET /api/sellers/by-slug/{slug}`,
+  `GET /api/sellers/{id}`, and `GET /api/sellers/individual/{slug}` now include
+  `instagramUrl`, `facebookUrl`, `tikTokUrl`, `latitude`, `longitude`,
+  `isPremium`, `viewCount`, `phoneClickCount`, `whatsAppClickCount` on the
+  detail DTO. `viewCount` / click counters are read-only.
+- `GET/PUT /api/my/seller-profile/{sellerProfileId}/working-hours` — existing
+  contract, unchanged. Frontend now consumes it: `useSellerWorkingHours` /
+  `useUpdateSellerWorkingHours` hooks live in
+  `src/features/seller-dashboard/hooks.ts`. Payload: `{ workingHours: [{ dayOfWeek: 1..7, isClosed, opensAt: "HH:mm:ss" | null, closesAt: "HH:mm:ss" | null }] }`.
+
+Frontend behavior:
+
+- `/seller/profile` now includes a "Sosial linklər" input row (Instagram /
+  Facebook / TikTok) and an "İş saatları" section with 7 day rows and a
+  "İş saatlarını yadda saxla" button.
+- Form `reset()` waits for `cities` and `sellerProfileTypes` queries to settle
+  so the Radix Select can resolve `value="1"` to a `SelectItem` and doesn't
+  briefly flash the placeholder.
+- `useUpdateSellerStoreProfile.onSuccess` calls
+  `queryClient.setQueryData(sellerDashboardKeys.profile, freshDto)` so the
+  UI shows the saved values immediately.
+- Public listing detail same-seller rail title branches on
+  `listing.sellerType`: `listingDetail.storeOtherListings` for Store,
+  `listingDetail.individualOtherListings` for Individual. Guest listings still
+  render no seller profile link.
+- New AZ/RU/EN dictionary keys under `sellerProfile.*` and
+  `listingDetail.storeOtherListings` / `.individualOtherListings`.
+
+The development database must not be reset for this stage. Keep
+`SeedOptions:ResetUserGeneratedDataOnStartup=false`.
+
+## Stage 20C Free Promotion / Doping Foundation
+
+Free, admin-controlled promotion foundation. **No real payment is implemented.**
+The `Price` field on packages is `0` and `IsFreeCurrently = true` while the
+marketplace is early; `FuturePrice` carries the intended paid price for later
+billing. No checkout, order, delivery, escrow, or payment provider integration
+was added.
+
+Endpoints (existing, unchanged contracts):
+
+- `GET  /api/promotions/packages` — active packages with `promotionTypeCode`
+  (`Vip`/`Bump`/`Featured`/`Premium`), `price`, `futurePrice`, `isFreeCurrently`,
+  `durationDays`, and the classic `makesVip`/`makesFeatured`/`movesToTop`/
+  `highlightsListing` flags.
+- `POST /api/my/listings/{listingId}/promotions` — owner requests a promotion
+  for their own approved public listing. Returns 400 if the listing is not
+  owned, not approved/public, or already has an active same-type promotion.
+- `GET  /api/admin/promotions?take=` — admin lists promotion requests.
+- `POST /api/admin/promotions/{id}/approve` — flips the promotion to
+  `Active` and sets `StartsAt = now`, `EndsAt = now + DurationDays`, plus the
+  listing's `IsVip` / `IsFeatured` flag if the package sets them.
+- `POST /api/admin/promotions/{id}/reject` (body: `{ "reason": "..." }`) —
+  records the rejection reason and notifies the owner.
+
+Public listing DTOs expose `isVip`, `isFeatured`, and `activePromotionTypes`
+(e.g. `["VIP"]`, `["SearchBoost"]`). Search ordering already prioritizes active
+non-expired promotions ahead of normal listings for `VipFirst`, `FeaturedFirst`,
+and default sorts, using either the listing flag or a live join to
+`ListingPromotions`.
+
+Schema: EF migration `Stage20C_PromotionFoundationSchema` and the model
+snapshot include `PromotionPackage.FuturePrice / IsFreeCurrently / PromotionTypeCode`
+and `ListingPromotion.ApprovedAt / ApprovedByAdminId / IsFree / PaymentStatus /
+PromotionStatus / RejectionReason / RequestedByUserId`. The earlier runtime
+errors (`column p.FuturePrice does not exist`, `column l.ApprovedAt does not exist`)
+are resolved.
+
+The development database must not be reset for this stage. Keep
+`SeedOptions:ResetUserGeneratedDataOnStartup=false`.
+
 ## Stage 20B-Hotfix-2 Guest Auth Cleanup + Duplicate Key Fix
 
 Frontend-only stabilization (no backend contract change):
@@ -1212,3 +1298,53 @@ Security notes:
 - `/health` now includes database connectivity.
 - Local uploads require persistent disk, mounted volume, or S3/R2-compatible
   storage for stateless production deployment.
+
+## Stage 21C-1: Admin Catalog Foundation
+
+Base route: `/api/admin/catalog` (requires `AdminOnly` policy, HttpOnly cookie auth + `X-XSRF-TOKEN` for unsafe methods).
+
+- `GET|POST /part-categories`, `PUT|PATCH /part-categories/{id}`, `PATCH /part-categories/{id}/status`
+- `GET|POST /part-subcategories?partCategoryId=`, `PUT|PATCH /part-subcategories/{id}`, `PATCH /part-subcategories/{id}/status`
+- `GET|POST /brands`, `PUT|PATCH /brands/{id}`, `PATCH /brands/{id}/status`
+- `GET|POST /cities`, `PUT|PATCH /cities/{id}`, `PATCH /cities/{id}/status`
+
+Save payload:
+```
+{ "name": "...", "slug": "...", "displayOrder": 0, "isActive": true,
+  "partCategoryId": 1,           // only for subcategories
+  "countryName": "...", "logoUrl": "...",  // brands only
+  "nameTranslations": { "az": "...", "ru": "...", "en": "..." } }
+```
+
+Status payload: `{ "isActive": true|false }`.
+
+Rules:
+- AZ name required; RU/EN optional.
+- Translations upserted into `EntityTranslation` (FieldName = "Name"). No duplicates.
+- Never hard-delete; deactivation only.
+- A category cannot be deactivated while it has active subcategories.
+- Duplicate name/slug validation per entity (subcategory: within same parent).
+
+Public catalog changes:
+- `PartCategoryDto`, `PartSubCategoryDto`, `BrandDto`, `CityDto` all expose `nameTranslations` for AZ/RU/EN switching.
+- Public endpoints still filter to `IsActive == true` items only.
+
+## Stage 21C-2: Vehicle Catalog Management
+
+Additional admin routes under `/api/admin/catalog` (same auth policy as 21C-1):
+
+- `GET|POST /car-models`, `PUT /car-models/{id}`, `PATCH /car-models/{id}/status` — `GET` supports `?brandId=`.
+- `GET|POST /car-generations`, `PUT /car-generations/{id}`, `PATCH /car-generations/{id}/status` — `GET` supports `?carModelId=`.
+- `GET|POST /engine-codes`, `PUT /engine-codes/{id}`, `PATCH /engine-codes/{id}/status` — `GET` supports `?carModelId=&carGenerationId=`.
+- `GET|POST /body-codes`, `PUT /body-codes/{id}`, `PATCH /body-codes/{id}/status` — `GET` supports `?carModelId=&carGenerationId=`.
+
+Save payload extras (in addition to the 21C-1 shape): brandId, carModelId, carGenerationId, code, mainCode, displayName, bodyTypeName, fuelTypeName, displacement, yearFrom, yearTo.
+
+Rules:
+- Car model requires `brandId` and unique `(brandId, name/slug)`.
+- Car generation requires `carModelId` and unique `(carModelId, name)`.
+- Engine/body codes require `carModelId` + `code`; unique `(carModelId, code)`.
+- `AZ` name optional for engine/body codes, required for models and generations.
+- Translations upsert into `EntityTranslation` (`FieldName = "Name"`). Never hard-delete.
+
+Public catalog: `CarModelDto`, `CarGenerationDto`, `EngineCodeDto`, `BodyCodeDto` now include `nameTranslations`. Endpoints preserve existing shape.

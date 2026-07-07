@@ -12,7 +12,23 @@ public interface IMonetizationService
         CreateListingPromotionRequest request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Gets all promotions for a specific listing belonging to the calling user.</summary>
+    Task<ServiceResult<List<ListingPromotionDto>>> GetMyListingPromotionsAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Owner can cancel a pending or active promotion on their own listing.</summary>
+    Task<ServiceResult<ListingPromotionDto>> CancelListingPromotionAsync(
+        int promotionId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Admin listing promotions with optional filters.</summary>
     Task<ServiceResult<List<ListingPromotionDto>>> GetListingPromotionsAsync(
+        string? status = null,
+        string? type = null,
+        int? listingId = null,
         int take = 100,
         CancellationToken cancellationToken = default);
 
@@ -24,6 +40,16 @@ public interface IMonetizationService
     Task<ServiceResult<ListingPromotionDto>> RejectListingPromotionAsync(
         int promotionId,
         RejectListingPromotionRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Admin can cancel any active or pending promotion.</summary>
+    Task<ServiceResult<ListingPromotionDto>> CancelAdminListingPromotionAsync(
+        int promotionId,
+        int adminUserId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Mark all promotions whose EndsAt has passed as Expired. Run via background job.</summary>
+    Task<ServiceResult<int>> MarkExpiredPromotionsAsync(
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<SellerSubscriptionDto>> CreateSellerSubscriptionAsync(

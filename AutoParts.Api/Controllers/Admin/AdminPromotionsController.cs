@@ -38,10 +38,16 @@ public class AdminPromotionsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetPromotions(
+        [FromQuery] string? status = null,
+        [FromQuery] string? type = null,
+        [FromQuery] int? listingId = null,
         [FromQuery] int take = 100,
         CancellationToken cancellationToken = default)
     {
         var result = await _monetizationService.GetListingPromotionsAsync(
+            status,
+            type,
+            listingId,
             take,
             cancellationToken);
 
@@ -52,21 +58,21 @@ public class AdminPromotionsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPromotion(
         int id,
         CancellationToken cancellationToken)
     {
         var result = await _monetizationService.GetListingPromotionsAsync(
-            100,
-            cancellationToken);
+            take: 200,
+            cancellationToken: cancellationToken);
 
         if (!result.Succeeded || result.Data is null)
             return result.ToActionResult(this);
 
         var promotion = result.Data.FirstOrDefault(item => item.Id == id);
         return promotion is null
-            ? BadRequest(result.Message)
+            ? NotFound()
             : Ok(promotion);
     }
 
@@ -89,7 +95,7 @@ public class AdminPromotionsController : ControllerBase
             cancellationToken);
 
         if (result.Succeeded && result.Data is not null)
-            await NotifyPromotionStatusAsync(result.Data, approved: true, cancellationToken);
+            await NotifyPromotionStatusAsync(result.Data, status: "approved", cancellationToken);
 
         return result.ToActionResult(this);
     }
@@ -117,14 +123,38 @@ public class AdminPromotionsController : ControllerBase
             cancellationToken);
 
         if (result.Succeeded && result.Data is not null)
-            await NotifyPromotionStatusAsync(result.Data, approved: false, cancellationToken);
+            await NotifyPromotionStatusAsync(result.Data, status: "rejected", cancellationToken);
+
+        return result.ToActionResult(this);
+    }
+
+    [HttpPost("{id:int}/cancel")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CancelPromotion(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var adminUserId = User.GetUserId();
+        if (!adminUserId.HasValue)
+            return Unauthorized();
+
+        var result = await _monetizationService.CancelAdminListingPromotionAsync(
+            id,
+            adminUserId.Value,
+            cancellationToken);
+
+        if (result.Succeeded && result.Data is not null)
+            await NotifyPromotionStatusAsync(result.Data, status: "cancelled", cancellationToken);
 
         return result.ToActionResult(this);
     }
 
     private async Task NotifyPromotionStatusAsync(
         ListingPromotionDto promotion,
-        bool approved,
+        string status,
         CancellationToken cancellationToken)
     {
         try
@@ -133,13 +163,21 @@ public class AdminPromotionsController : ControllerBase
                 return;
 
             var userId = promotion.OwnerUserId.Value;
+            var (typeCode, title) = status switch
+            {
+                "approved" => ("listing_promotion_approved", "Elan önə çıxarıldı"),
+                "rejected" => ("listing_promotion_rejected", "Önə çıxarma rədd edildi"),
+                "cancelled" => ("listing_promotion_cancelled", "Promosiya ləğv edildi"),
+                _ => ("listing_promotion_updated", "Promosiya statusu yeniləndi")
+            };
+
             var notificationResult = await _notificationService.CreateAsync(
                 new CreateNotificationRequest
                 {
                     UserId = userId,
-                    TypeCode = approved ? "listing_promotion_approved" : "listing_promotion_rejected",
-                    Title = approved ? "Elan önə çıxarıldı" : "Önə çıxarma rədd edildi",
-                    Message = approved ? null : promotion.RejectionReason,
+                    TypeCode = typeCode,
+                    Title = title,
+                    Message = status == "rejected" ? promotion.RejectionReason : null,
                     TargetType = "listing_promotion",
                     TargetId = promotion.Id,
                     Url = promotion.SellerProfileId.HasValue ? "/seller/listings" : "/account/listings"
@@ -167,8 +205,9 @@ public class AdminPromotionsController : ControllerBase
         {
             _logger.LogWarning(
                 ex,
-                "Notification creation failed after promotion {PromotionId} status changed.",
-                promotion.Id);
+                "Notification creation failed after promotion {PromotionId} status changed to {Status}.",
+                promotion.Id,
+                status);
         }
     }
 }

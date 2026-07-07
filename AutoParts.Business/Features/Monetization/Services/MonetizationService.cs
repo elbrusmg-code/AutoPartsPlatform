@@ -75,11 +75,16 @@ public class MonetizationService : IMonetizationService
         if (!IsPublicListing(listing))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
 
-        var activePromotion = await _promotionRepository.GetActiveListingPromotionAsync(
-            request.ListingId,
-            cancellationToken);
+        // Block if there is already an active or pending promotion for this listing.
+        var existingActive = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .AnyAsync(
+                p => p.ListingId == request.ListingId &&
+                     (p.PromotionStatus == "Pending" || p.PromotionStatus == "Active"),
+                cancellationToken);
 
-        if (activePromotion is not null)
+        if (existingActive)
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.AlreadyActive"]);
 
         var package = await GetActivePackageAsync(request.PromotionPackageId, cancellationToken);
@@ -89,86 +94,235 @@ public class MonetizationService : IMonetizationService
         if (!string.Equals(package.TargetType, "listing", StringComparison.OrdinalIgnoreCase))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["PromotionPackages.NotFound"]);
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
         try
         {
-            var now = DateTime.UtcNow;
             var promotion = new ListingPromotion
             {
                 ListingId = request.ListingId,
                 PromotionPackageId = request.PromotionPackageId,
-                StartsAt = now,
-                EndsAt = now,
-                IsActive = false
+                PromotionStatus = "Pending",
+                IsActive = false,
+                IsFree = package.IsFreeCurrently,
+                RequestedByUserId = request.UserId
             };
-
-            var payment = await CreatePaymentTransactionEntityAsync(
-                request.UserId,
-                request.PaymentProviderId,
-                package.Price,
-                package.CurrencyId,
-                "listing_promotion",
-                cancellationToken);
-
-            await _unitOfWork.Repository<PaymentTransaction>().AddAsync(payment, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            promotion.PaymentTransactionId = payment.Id;
 
             await _unitOfWork.Repository<ListingPromotion>().AddAsync(promotion, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            payment.ListingPromotionId = promotion.Id;
-            _unitOfWork.Repository<PaymentTransaction>().Update(payment);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
             promotion.PromotionPackage = package;
             promotion.Listing = listing;
 
             return ServiceResult<ListingPromotionDto>.Success(
-                ToListingPromotionDto(promotion, payment),
+                promotion.ToDto(),
                 _localizer["ListingPromotions.Created"]);
         }
         catch
         {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["Common.UnexpectedError"]);
         }
     }
 
+    public async Task<ServiceResult<List<ListingPromotionDto>>> GetMyListingPromotionsAsync(
+        int listingId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0 || userId <= 0)
+            return ServiceResult<List<ListingPromotionDto>>.Success(
+                new List<ListingPromotionDto>(), _localizer["ListingPromotions.Loaded"]);
+
+        // Verify ownership
+        var ownerCheck = await _listingRepository.GetQueryable()
+            .AsNoTracking()
+            .AnyAsync(l => l.Id == listingId && l.OwnerUserId == userId, cancellationToken);
+
+        if (!ownerCheck)
+            return ServiceResult<List<ListingPromotionDto>>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
+
+        var promotions = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .Include(p => p.PromotionPackage)
+            .Include(p => p.Listing)
+            .Where(p => p.ListingId == listingId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return ServiceResult<List<ListingPromotionDto>>.Success(
+            promotions.Select(p => p.ToDto()).ToList(),
+            _localizer["ListingPromotions.Loaded"]);
+    }
+
+    public async Task<ServiceResult<ListingPromotionDto>> CancelListingPromotionAsync(
+        int promotionId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (promotionId <= 0 || userId <= 0)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        var promotion = await GetListingPromotionForMutationAsync(promotionId, cancellationToken);
+        if (promotion is null)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        // Verify ownership
+        if (promotion.Listing?.OwnerUserId != userId)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        if (promotion.PromotionStatus is not ("Pending" or "Active"))
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.CannotCancel"]);
+
+        var now = DateTime.UtcNow;
+        promotion.PromotionStatus = "Cancelled";
+        promotion.IsActive = false;
+        promotion.UpdatedAt = now;
+        promotion.UpdatedByUserId = userId;
+
+        // Revert VIP/Featured flags if this was the last active promotion
+        if (promotion.PromotionPackage.MakesVip)
+            promotion.Listing!.IsVip = false;
+
+        if (promotion.PromotionPackage.MakesFeatured ||
+            promotion.PromotionPackage.HighlightsListing ||
+            promotion.PromotionPackage.MovesToTop)
+        {
+            promotion.Listing!.IsFeatured = false;
+        }
+
+        _unitOfWork.Repository<ListingPromotion>().Update(promotion);
+        _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing!);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<ListingPromotionDto>.Success(
+            promotion.ToDto(),
+            _localizer["ListingPromotions.Cancelled"]);
+    }
+
+
     public async Task<ServiceResult<List<ListingPromotionDto>>> GetListingPromotionsAsync(
+        string? status = null,
+        string? type = null,
+        int? listingId = null,
         int take = 100,
         CancellationToken cancellationToken = default)
     {
         take = NormalizeTake(take);
 
-        var promotions = await _unitOfWork.Repository<ListingPromotion>()
+        var query = _unitOfWork.Repository<ListingPromotion>()
             .Query()
             .AsNoTracking()
             .Include(promotion => promotion.PromotionPackage)
             .Include(promotion => promotion.Listing)
                 .ThenInclude(listing => listing.Currency)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(p => p.PromotionStatus == status.Trim());
+
+        if (listingId.HasValue && listingId.Value > 0)
+            query = query.Where(p => p.ListingId == listingId.Value);
+
+        var promotions = await query
             .OrderByDescending(promotion => promotion.CreatedAt)
             .ThenByDescending(promotion => promotion.Id)
             .Take(take)
             .ToListAsync(cancellationToken);
 
-        var payments = await GetPaymentsByPromotionIdsAsync(promotions, cancellationToken);
+        // Optional type filter (post-query since type is resolved from package flags)
+        var dtos = promotions.Select(p => p.ToDto()).ToList();
 
-        var dtos = promotions
-            .Select(promotion => ToListingPromotionDto(
-                promotion,
-                promotion.PaymentTransactionId.HasValue &&
-                    payments.TryGetValue(promotion.PaymentTransactionId.Value, out var payment)
-                        ? payment
-                        : null))
-            .ToList();
+        if (!string.IsNullOrWhiteSpace(type))
+            dtos = dtos.Where(d => string.Equals(d.Type, type.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
         return ServiceResult<List<ListingPromotionDto>>.Success(
             dtos,
+            _localizer["ListingPromotions.Loaded"]);
+    }
+
+    public async Task<ServiceResult<ListingPromotionDto>> CancelAdminListingPromotionAsync(
+        int promotionId,
+        int adminUserId,
+        CancellationToken cancellationToken = default)
+    {
+        if (promotionId <= 0 || adminUserId <= 0)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        var promotion = await GetListingPromotionForMutationAsync(promotionId, cancellationToken);
+        if (promotion is null)
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
+        if (promotion.PromotionStatus is not ("Pending" or "Active"))
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.CannotCancel"]);
+
+        var now = DateTime.UtcNow;
+        promotion.PromotionStatus = "Cancelled";
+        promotion.IsActive = false;
+        promotion.UpdatedAt = now;
+        promotion.UpdatedByUserId = adminUserId;
+
+        if (promotion.PromotionPackage.MakesVip)
+            promotion.Listing.IsVip = false;
+
+        if (promotion.PromotionPackage.MakesFeatured ||
+            promotion.PromotionPackage.HighlightsListing ||
+            promotion.PromotionPackage.MovesToTop)
+        {
+            promotion.Listing.IsFeatured = false;
+        }
+
+        _unitOfWork.Repository<ListingPromotion>().Update(promotion);
+        _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<ListingPromotionDto>.Success(
+            promotion.ToDto(),
+            _localizer["ListingPromotions.Cancelled"]);
+    }
+
+    public async Task<ServiceResult<int>> MarkExpiredPromotionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var utcNow = DateTime.UtcNow;
+
+        var expiredPromotions = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .Include(p => p.PromotionPackage)
+            .Include(p => p.Listing)
+            .Where(p => p.PromotionStatus == "Active" && p.EndsAt <= utcNow)
+            .ToListAsync(cancellationToken);
+
+        if (expiredPromotions.Count == 0)
+            return ServiceResult<int>.Success(0, _localizer["ListingPromotions.Loaded"]);
+
+        foreach (var promotion in expiredPromotions)
+        {
+            promotion.PromotionStatus = "Expired";
+            promotion.IsActive = false;
+            promotion.UpdatedAt = utcNow;
+
+            // Revert listing flags — only if no other active promotion is present
+            if (promotion.Listing is not null)
+            {
+                if (promotion.PromotionPackage?.MakesVip == true)
+                    promotion.Listing.IsVip = false;
+
+                if (promotion.PromotionPackage?.MakesFeatured == true ||
+                    promotion.PromotionPackage?.HighlightsListing == true ||
+                    promotion.PromotionPackage?.MovesToTop == true)
+                {
+                    promotion.Listing.IsFeatured = false;
+                }
+
+                _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing);
+            }
+
+            _unitOfWork.Repository<ListingPromotion>().Update(promotion);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<int>.Success(
+            expiredPromotions.Count,
             _localizer["ListingPromotions.Loaded"]);
     }
 
@@ -184,13 +338,19 @@ public class MonetizationService : IMonetizationService
         if (promotion is null)
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
 
+        if (promotion.PromotionStatus != "Pending")
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
         if (!IsPublicListing(promotion.Listing))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
 
         var now = DateTime.UtcNow;
+        promotion.PromotionStatus = "Active";
         promotion.StartsAt = now;
         promotion.EndsAt = now.AddDays(Math.Max(1, promotion.PromotionPackage.DurationDays));
         promotion.IsActive = true;
+        promotion.ApprovedAt = now;
+        promotion.ApprovedByAdminId = adminUserId;
         promotion.UpdatedAt = now;
         promotion.UpdatedByUserId = adminUserId;
 
@@ -204,29 +364,12 @@ public class MonetizationService : IMonetizationService
             promotion.Listing.IsFeatured = true;
         }
 
-        PaymentTransaction? payment = null;
-        if (promotion.PaymentTransactionId.HasValue)
-        {
-            payment = await _unitOfWork.Repository<PaymentTransaction>()
-                .Query()
-                .FirstOrDefaultAsync(
-                    item => item.Id == promotion.PaymentTransactionId.Value,
-                    cancellationToken);
-
-            if (payment is not null)
-            {
-                payment.StatusCode = "paid";
-                payment.PaidAt ??= now;
-                _unitOfWork.Repository<PaymentTransaction>().Update(payment);
-            }
-        }
-
         _unitOfWork.Repository<ListingPromotion>().Update(promotion);
         _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ServiceResult<ListingPromotionDto>.Success(
-            ToListingPromotionDto(promotion, payment),
+            promotion.ToDto(),
             _localizer["ListingPromotions.Approved"]);
     }
 
@@ -245,36 +388,21 @@ public class MonetizationService : IMonetizationService
         if (promotion is null)
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
 
+        if (promotion.PromotionStatus != "Pending")
+            return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.NotFound"]);
+
         var now = DateTime.UtcNow;
+        promotion.PromotionStatus = "Rejected";
         promotion.IsActive = false;
-        promotion.StartsAt = now;
-        promotion.EndsAt = now;
+        promotion.RejectionReason = request.Reason.Trim();
         promotion.UpdatedAt = now;
         promotion.UpdatedByUserId = request.AdminUserId;
-
-        PaymentTransaction? payment = null;
-        if (promotion.PaymentTransactionId.HasValue)
-        {
-            payment = await _unitOfWork.Repository<PaymentTransaction>()
-                .Query()
-                .FirstOrDefaultAsync(
-                    item => item.Id == promotion.PaymentTransactionId.Value,
-                    cancellationToken);
-
-            if (payment is not null)
-            {
-                payment.StatusCode = "failed";
-                payment.FailedAt ??= now;
-                payment.FailureReason = request.Reason.Trim();
-                _unitOfWork.Repository<PaymentTransaction>().Update(payment);
-            }
-        }
 
         _unitOfWork.Repository<ListingPromotion>().Update(promotion);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ServiceResult<ListingPromotionDto>.Success(
-            ToListingPromotionDto(promotion, payment),
+            promotion.ToDto(),
             _localizer["ListingPromotions.Rejected"]);
     }
 

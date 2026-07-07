@@ -3,6 +3,8 @@ using AutoParts.Business.Common.Interfaces;
 using AutoParts.Business.Common.Models;
 using AutoParts.Business.Features.Admin.Interfaces;
 using AutoParts.Business.Features.Admin.Services;
+using AutoParts.Business.Features.Catalog.Admin.Interfaces;
+using AutoParts.Business.Features.Catalog.Admin.Services;
 using AutoParts.Business.Features.Catalog.Interfaces;
 using AutoParts.Business.Features.Catalog.Services;
 using AutoParts.Business.Features.Identity.Interfaces;
@@ -32,6 +34,8 @@ public static class BusinessServiceRegistration
         services.AddSingleton<IDateTimeService, DateTimeService>();
         services.AddSingleton<IBusinessLocalizer, BusinessLocalizer>();
         services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IAdminCatalogService, AdminCatalogService>();
+        services.AddScoped<IAdminVehicleCatalogService, AdminVehicleCatalogService>();
         services.AddScoped<ListingSlugService>();
         services.AddScoped<IListingService, ListingService>();
         services.AddScoped<SellerSlugService>();

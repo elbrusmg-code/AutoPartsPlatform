@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookOpen,
   FileSearch,
   Globe2,
   LayoutDashboard,
@@ -21,6 +22,7 @@ export const siteConfig = {
     { title: "Users", href: "/admin/users", icon: Users },
     { title: "Listings", href: "/admin/listings", icon: ListChecks },
     { title: "Sellers", href: "/admin/sellers", icon: Store },
+    { title: "Kataloq", href: "/admin/catalog", icon: BookOpen },
     { title: "Promotions", href: "/admin/promotions", icon: Rocket },
     { title: "Payments", href: "/admin/payments", icon: WalletCards },
     { title: "Reports", href: "/admin/reports", icon: FileSearch },

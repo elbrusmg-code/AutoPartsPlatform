@@ -19,5 +19,14 @@ public class UpdateSellerProfileRequest
     public string? Email { get; set; }
     public string? WebsiteUrl { get; set; }
 
+    // Social links — previously orphan entity fields, now round-tripped.
+    public string? InstagramUrl { get; set; }
+    public string? FacebookUrl { get; set; }
+    public string? TikTokUrl { get; set; }
+
+    // Optional map coordinates. Kept simple; no external map integration.
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+
     public List<int> BrandIds { get; set; } = new();
 }

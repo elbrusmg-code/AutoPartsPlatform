@@ -9,4 +9,5 @@ public class EngineCodeDto
     public string? Name { get; set; }
     public string? FuelTypeName { get; set; }
     public decimal? Displacement { get; set; }
+    public Dictionary<string, string> NameTranslations { get; set; } = new();
 }

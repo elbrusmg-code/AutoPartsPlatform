@@ -313,6 +313,10 @@ public partial class DataSeeder : IDataSeeder
         if (azn is null)
             return;
 
+        // Stage 20C free-promotion foundation: packages are currently free
+        // (Price = 0, IsFreeCurrently = true) while the marketplace is early;
+        // FuturePrice keeps the intended paid price for later billing. Real
+        // payment providers are NOT wired — admin approves free requests.
         var packages = new[]
         {
             new PromotionPackage
@@ -320,7 +324,10 @@ public partial class DataSeeder : IDataSeeder
                 Code = "listing_vip_7_days",
                 Name = "VIP elan 7 gün",
                 TargetType = "listing",
-                Price = 5m,
+                PromotionTypeCode = "Vip",
+                Price = 0m,
+                IsFreeCurrently = true,
+                FuturePrice = 5m,
                 CurrencyId = azn.Id,
                 DurationDays = 7,
                 MakesVip = true,
@@ -329,14 +336,32 @@ public partial class DataSeeder : IDataSeeder
             },
             new PromotionPackage
             {
+                Code = "listing_vip_15_days",
+                Name = "VIP elan 15 gün",
+                TargetType = "listing",
+                PromotionTypeCode = "Vip",
+                Price = 0m,
+                IsFreeCurrently = true,
+                FuturePrice = 9m,
+                CurrencyId = azn.Id,
+                DurationDays = 15,
+                MakesVip = true,
+                DisplayOrder = 2,
+                IsActive = true
+            },
+            new PromotionPackage
+            {
                 Code = "listing_boost_3_days",
                 Name = "Elanı irəli çək 3 gün",
                 TargetType = "listing",
-                Price = 3m,
+                PromotionTypeCode = "Bump",
+                Price = 0m,
+                IsFreeCurrently = true,
+                FuturePrice = 3m,
                 CurrencyId = azn.Id,
                 DurationDays = 3,
                 MovesToTop = true,
-                DisplayOrder = 2,
+                DisplayOrder = 3,
                 IsActive = true
             },
             new PromotionPackage
@@ -344,12 +369,33 @@ public partial class DataSeeder : IDataSeeder
                 Code = "listing_featured_7_days",
                 Name = "Seçilmiş elan 7 gün",
                 TargetType = "listing",
-                Price = 7m,
+                PromotionTypeCode = "Featured",
+                Price = 0m,
+                IsFreeCurrently = true,
+                FuturePrice = 7m,
                 CurrencyId = azn.Id,
                 DurationDays = 7,
                 MakesFeatured = true,
                 HighlightsListing = true,
-                DisplayOrder = 3,
+                DisplayOrder = 4,
+                IsActive = true
+            },
+            new PromotionPackage
+            {
+                Code = "listing_premium_7_days",
+                Name = "Premium elan 7 gün",
+                TargetType = "listing",
+                PromotionTypeCode = "Premium",
+                Price = 0m,
+                IsFreeCurrently = true,
+                FuturePrice = 12m,
+                CurrencyId = azn.Id,
+                DurationDays = 7,
+                MakesVip = true,
+                MakesFeatured = true,
+                HighlightsListing = true,
+                MovesToTop = true,
+                DisplayOrder = 5,
                 IsActive = true
             },
             new PromotionPackage
@@ -357,21 +403,53 @@ public partial class DataSeeder : IDataSeeder
                 Code = "store_premium_monthly",
                 Name = "Premium mağaza aylıq",
                 TargetType = "seller_profile",
-                Price = 25m,
+                PromotionTypeCode = "Premium",
+                Price = 0m,
+                IsFreeCurrently = true,
+                FuturePrice = 25m,
                 CurrencyId = azn.Id,
                 DurationDays = 30,
                 ListingLimit = 100,
                 AllowsStatistics = true,
                 AllowsPartRequestOffers = true,
-                DisplayOrder = 4,
+                DisplayOrder = 6,
                 IsActive = true
             }
         };
 
+        var existingByCode = await _context.PromotionPackages
+            .Where(package => packages.Select(seed => seed.Code).Contains(package.Code))
+            .ToDictionaryAsync(package => package.Code, cancellationToken);
+
         foreach (var package in packages)
         {
-            if (!await _context.PromotionPackages.AnyAsync(existing => existing.Code == package.Code, cancellationToken))
-                await _context.PromotionPackages.AddAsync(package, cancellationToken);
+            if (existingByCode.TryGetValue(package.Code, out var current))
+            {
+                // Idempotent: bring existing DB rows in line with the free-stage
+                // catalog. Price rows previously seeded at non-zero switch to
+                // free without duplicating rows or losing existing promotion
+                // history.
+                current.Name = package.Name;
+                current.TargetType = package.TargetType;
+                current.PromotionTypeCode = package.PromotionTypeCode;
+                current.Price = package.Price;
+                current.IsFreeCurrently = package.IsFreeCurrently;
+                current.FuturePrice = package.FuturePrice;
+                current.CurrencyId = package.CurrencyId;
+                current.DurationDays = package.DurationDays;
+                current.MakesVip = package.MakesVip;
+                current.MakesFeatured = package.MakesFeatured;
+                current.MovesToTop = package.MovesToTop;
+                current.HighlightsListing = package.HighlightsListing;
+                current.ListingLimit = package.ListingLimit;
+                current.AllowsStatistics = package.AllowsStatistics;
+                current.AllowsPartRequestOffers = package.AllowsPartRequestOffers;
+                current.DisplayOrder = package.DisplayOrder;
+                current.IsActive = package.IsActive;
+                continue;
+            }
+
+            await _context.PromotionPackages.AddAsync(package, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);

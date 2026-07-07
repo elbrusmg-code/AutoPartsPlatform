@@ -11,12 +11,30 @@ public class ListingPromotion : SoftDeleteEntity
     public int PromotionPackageId { get; set; }
     public PromotionPackage PromotionPackage { get; set; } = null!;
 
-    public DateTime StartsAt { get; set; } = DateTime.UtcNow;
-    public DateTime EndsAt { get; set; }
+    // Free promotion workflow status. One of: Pending, Active, Rejected, Expired, Cancelled.
+    // Replaces payment-status-derived logic. IsActive is kept for backwards compat with old queries.
+    public string PromotionStatus { get; set; } = "Pending";
 
-    public bool IsActive { get; set; } = true;
+    public DateTime? StartsAt { get; set; }
+    public DateTime? EndsAt { get; set; }
 
-    // Later this can reference a payment transaction.
+    // IsActive kept for backwards-compatible DB queries. Set to true when PromotionStatus = Active.
+    public bool IsActive { get; set; } = false;
+
+    // User who requested the promotion.
+    public int? RequestedByUserId { get; set; }
+
+    // Admin approval tracking.
+    public DateTime? ApprovedAt { get; set; }
+    public int? ApprovedByAdminId { get; set; }
+
+    // Rejection reason stored directly (no payment required).
+    public string? RejectionReason { get; set; }
+
+    // Whether this promotion was free at the time of request.
+    public bool IsFree { get; set; } = true;
+
+    // Future-ready: will reference a payment transaction when paid promotions are added.
     public int? PaymentTransactionId { get; set; }
-
+    public string? PaymentStatus { get; set; }
 }

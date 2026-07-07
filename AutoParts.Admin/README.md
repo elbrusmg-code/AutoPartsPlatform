@@ -243,6 +243,89 @@ Stage 20B-Fix-1 marketplace browsing notes:
 - public API listing ordering ranks active VIP/featured/promoted listings first and then latest approved listings; payment, checkout, order, delivery, and escrow flows were not added
 - the database was not reset and existing manual QA data was preserved
 
+Stage 21B stabilized the seller store profile round-trip and added the working-hours editor without resetting development data:
+
+- backend now exposes the previously orphan `SellerProfile` entity fields
+  (`InstagramUrl`, `FacebookUrl`, `TikTokUrl`, `Latitude`, `Longitude`) through
+  `UpdateSellerProfileRequest` / `SellerProfileDetailDto` / `SellerMappingExtensions`,
+  and the detail DTO also carries the read-only `IsPremium`, `ViewCount`,
+  `PhoneClickCount`, `WhatsAppClickCount` counters so the UI can display them
+  later without another API change.
+- `SellerService.UpdateAsync` now returns the fresh full `SellerProfileDetailDto`
+  (was `SellerProfileMutationResultDto` with only `Id` / `Slug`). The interface
+  and `MySellerProfileController.Update` route are unchanged in path/verb; only
+  the response body type changed.
+- frontend `useUpdateSellerStoreProfile.onSuccess` now calls
+  `queryClient.setQueryData(sellerDashboardKeys.profile, fresh)` — the seller
+  profile page shows the just-saved values synchronously and the previous
+  "city/profile-type boş görünür" race after save/navigation is gone.
+- `/seller/profile` form waits for `cities` and `sellerProfileTypes` queries to
+  settle before running `form.reset()`, so Radix Select can bind `value="1"` to
+  an existing `SelectItem` instead of falling back to the placeholder.
+- new "Sosial linklər" input row (Instagram / Facebook / TikTok) on the same
+  page — round-trips through the extended DTO.
+- new "İş saatları" section (7 rows: `Bazar ertəsi`..`Bazar`, each with a
+  "Bağlıdır" checkbox and `Açılış vaxtı` / `Bağlanış vaxtı` time inputs, and
+  a "İş saatlarını yadda saxla" button). Uses the pre-existing
+  `GET/PUT /api/my/seller-profile/{sellerProfileId}/working-hours` endpoints
+  through new `useSellerWorkingHours` / `useUpdateSellerWorkingHours` hooks.
+- public store page `/sellers/{slug}` already had the working-hours display —
+  it now reflects the newly saved values (verified end-to-end).
+- public listing detail same-seller rail label is now conditional:
+  `Bu mağazanın digər elanları` for store listings vs.
+  `Bu satıcının digər elanları` for individual registered-user listings.
+  Guest listings continue to render no seller-profile link.
+- added AZ/RU/EN dictionary keys under `sellerProfile.*`
+  (`workingHours`, `socialLinks`, `instagram`, `facebook`, `tiktok`, `opensAt`,
+  `closesAt`, `open`, `closed`, `saveWorkingHours`, `workingHoursSaved`,
+  `workingHoursSaveError`, `workingHoursRequiredTimes`,
+  `workingHoursOpensBeforeCloses`, `monday`..`sunday`) and under
+  `listingDetail.storeOtherListings` / `listingDetail.individualOtherListings`.
+- **no migration** was added — the audit confirmed all entity fields already
+  existed in the DB from Stage 19F/19H schema. This stage only exposed the
+  entity fields through DTOs/mapping.
+- the database was not reset; `ResetUserGeneratedDataOnStartup` stayed `false`
+  and existing manual QA data (users, sellers, listings, promotions, working
+  hours) was preserved.
+
+Stage 20C completed the free promotion / doping foundation without resetting development data:
+
+- promotion foundation is **free and admin-controlled** — no real payment,
+  checkout, or provider integration was added. Packages carry a `Price = 0` and
+  `IsFreeCurrently = true`, with `FuturePrice` set for later billing.
+- backend model (`PromotionPackage`, `ListingPromotion`) has all Stage 20C
+  fields: `IsFreeCurrently`, `FuturePrice`, `PromotionTypeCode`, plus
+  `ApprovedAt`, `ApprovedByAdminId`, `RequestedByUserId`, `IsFree`,
+  `PaymentStatus`, `RejectionReason`, `PromotionStatus`. EF migration
+  `Stage20C_PromotionFoundationSchema` and the model snapshot are in sync with
+  the DB; the earlier `column p.FuturePrice does not exist` / `column l.ApprovedAt does not exist`
+  runtime errors are fully resolved.
+- promotion package seed is idempotent: existing rows are updated in place to
+  the free-currently pricing without duplicating or deleting history. Seeded
+  packages are `listing_vip_7_days`, `listing_vip_15_days`, `listing_boost_3_days`
+  (Bump), `listing_featured_7_days`, `listing_premium_7_days`, and
+  `store_premium_monthly`, with the correct `PromotionTypeCode`
+  (`Vip`/`Bump`/`Featured`/`Premium`).
+- owner flow: `POST /api/my/listings/{listingId}/promotions` creates a
+  Pending request; admin must approve. Owners see the promote action on their
+  approved listings at `/account/listings` and `/seller/listings`.
+- admin flow: `/admin/promotions` lists all requests. `POST /api/admin/promotions/{id}/approve`
+  activates a promotion, setting `StartsAt`, `EndsAt`, and flipping the linked
+  listing's `IsVip` / `IsFeatured` flag as appropriate. `POST .../reject`
+  records the rejection reason and notifies the owner.
+- public UI: `activePromotionTypes`, `isVip`, `isFeatured` badges appear on
+  listing cards and detail. Ordering already prioritizes active non-expired
+  promotions ahead of normal listings across the search endpoint (`VipFirst`,
+  `FeaturedFirst`, `Newest`).
+- security: promotion endpoints require auth; owners can only promote their
+  own approved public listings; admin endpoints require the admin policy; no
+  payment/checkout route was added; no JWT is stored in browser storage; unsafe
+  actions use `X-XSRF-TOKEN`.
+- the database was not reset; `ResetUserGeneratedDataOnStartup` stayed `false`
+  and existing manual QA data (listings, promotions, users) was preserved. The
+  seed was re-run to migrate the 4 existing packages to free pricing and add 2
+  new packages (`listing_vip_15_days`, `listing_premium_7_days`).
+
 Stage 20B-Hotfix-2 stabilized guest console noise and duplicate listing keys without resetting development data:
 
 - shared `uniqueById` helper in `src/lib/utils.ts` dedupes listing lists by id so
@@ -993,3 +1076,21 @@ realtime is unavailable.
 - Notification bell integration
 - SignalR admin realtime updates
 - Deployment
+
+## Stage 21C-1: Admin Catalog Foundation
+
+- `/admin/catalog` — tabbed CRUD for Kateqoriyalar, Alt kateqoriyalar, Markalar, Şəhərlər.
+- AZ/RU/EN adları `EntityTranslation` cədvəlinə upsert edilir (`FieldName = "Name"`).
+- Aktiv/deaktiv toggle; heç bir hard-delete yoxdur.
+- Backend: `AdminCatalogController` altında `/api/admin/catalog/{part-categories|part-subcategories|brands|cities}`.
+- Public `BrandDto`/`CityDto` artıq `nameTranslations` qaytarır (əvvəlcə yalnız `PartCategoryDto`/`PartSubCategoryDto`).
+- Migration əlavə edilməyib — mövcud entitylər artıq `IsActive`, `DisplayOrder`, `Slug` sahələrinə malikdir.
+- DB reset yoxdur.
+
+## Stage 21C-2: Vehicle Catalog Management
+
+- `/admin/catalog` extended with 4 tabs: **Modellər**, **Generasiyalar**, **Mühərrik kodları**, **Body kodları**.
+- Parent selects wired: model → brand, generation → model, engine/body → model (+ optional generation).
+- AZ/RU/EN translations upserted into `EntityTranslation` for all vehicle catalog entities.
+- Public `CarModelDto` / `CarGenerationDto` / `EngineCodeDto` / `BodyCodeDto` now expose `nameTranslations`.
+- No migration and no DB reset — existing columns cover all needed fields.

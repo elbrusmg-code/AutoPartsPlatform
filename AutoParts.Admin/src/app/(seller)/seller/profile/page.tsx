@@ -1,18 +1,22 @@
 "use client"
 
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
 import {
+  AtSign,
+  Clock,
   ExternalLink,
   ImageIcon,
   Mail,
   MapPin,
   Phone,
   Save,
+  Share2,
   Store,
   UploadCloud,
+  Video,
   X,
 } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
@@ -56,12 +60,16 @@ import {
   resolveSellerDashboardStatus,
 } from "@/features/seller-dashboard/api"
 import {
-  sellerDashboardKeys,
   useSellerDashboardProfile,
+  useSellerWorkingHours,
   useUpdateSellerStoreProfile,
+  useUpdateSellerWorkingHours,
   useUploadSellerStoreImage,
 } from "@/features/seller-dashboard/hooks"
-import type { SellerDashboardProfile } from "@/features/seller-dashboard/types"
+import type {
+  SellerDashboardProfile,
+  SellerWorkingHourFormRow,
+} from "@/features/seller-dashboard/types"
 import { cn } from "@/lib/utils"
 import { getApiBaseUrl } from "@/lib/runtime-config"
 
@@ -74,9 +82,43 @@ type StoreProfileFormValues = {
   email: string
   address: string
   websiteUrl: string
+  instagramUrl: string
+  facebookUrl: string
+  tikTokUrl: string
   description: string
   logoUrl: string
   coverUrl: string
+}
+
+const DAY_LABEL_KEYS: Record<number, string> = {
+  1: "sellerProfile.monday",
+  2: "sellerProfile.tuesday",
+  3: "sellerProfile.wednesday",
+  4: "sellerProfile.thursday",
+  5: "sellerProfile.friday",
+  6: "sellerProfile.saturday",
+  7: "sellerProfile.sunday",
+}
+
+function buildDefaultWorkingHours(): SellerWorkingHourFormRow[] {
+  return Array.from({ length: 7 }, (_, index) => ({
+    dayOfWeek: index + 1,
+    isClosed: false,
+    opensAt: "09:00",
+    closesAt: "18:00",
+  }))
+}
+
+function normalizeTimeInput(value?: string | null): string {
+  if (!value) {
+    return ""
+  }
+  const trimmed = value.trim()
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})/)
+  if (!match) {
+    return ""
+  }
+  return `${match[1].padStart(2, "0")}:${match[2]}`
 }
 
 export default function SellerStoreProfilePage() {
@@ -108,6 +150,9 @@ export default function SellerStoreProfilePage() {
             .refine((value) => !value || /.+@.+\..+/.test(value), "Email"),
           address: z.string().trim(),
           websiteUrl: z.string().trim(),
+          instagramUrl: z.string().trim(),
+          facebookUrl: z.string().trim(),
+          tikTokUrl: z.string().trim(),
           description: z
             .string()
             .trim()
@@ -144,6 +189,9 @@ export default function SellerStoreProfilePage() {
       email: "",
       address: "",
       websiteUrl: "",
+      instagramUrl: "",
+      facebookUrl: "",
+      tikTokUrl: "",
       description: "",
       logoUrl: "",
       coverUrl: "",
@@ -152,8 +200,15 @@ export default function SellerStoreProfilePage() {
   const logoUrl = useWatch({ control: form.control, name: "logoUrl" })
   const coverUrl = useWatch({ control: form.control, name: "coverUrl" })
 
+  const citiesReady = !citiesQuery.isLoading
+  const typesReady = !typesQuery.isLoading
+
   useEffect(() => {
-    if (!profile) {
+    // Wait until both the profile and the dropdown option lists have loaded.
+    // If we reset the form while the option lists are still empty, the
+    // Radix Select cannot resolve `value="1"` to an item and briefly shows
+    // the placeholder — the Stage 21A "city görünmür" race.
+    if (!profile || !citiesReady || !typesReady) {
       return
     }
 
@@ -168,11 +223,14 @@ export default function SellerStoreProfilePage() {
       email: profile.email ?? "",
       address: profile.address ?? "",
       websiteUrl: profile.websiteUrl ?? "",
+      instagramUrl: profile.instagramUrl ?? "",
+      facebookUrl: profile.facebookUrl ?? "",
+      tikTokUrl: profile.tikTokUrl ?? "",
       description: profile.description ?? "",
       logoUrl: profile.logoUrl ?? "",
       coverUrl: getSellerStoreCoverUrl(profile) ?? "",
     })
-  }, [form, profile])
+  }, [form, profile, citiesReady, typesReady])
 
   async function handleUpload(kind: "logo" | "cover", file?: File) {
     if (!file) {
@@ -202,6 +260,8 @@ export default function SellerStoreProfilePage() {
     }
 
     try {
+      // The hook's onSuccess runs `queryClient.setQueryData(profile, fresh)`
+      // synchronously so the form/preview already show the saved values.
       await updateMutation.mutateAsync({
         id: profile.id,
         payload: {
@@ -213,6 +273,9 @@ export default function SellerStoreProfilePage() {
           email: values.email,
           address: values.address,
           websiteUrl: values.websiteUrl,
+          instagramUrl: values.instagramUrl,
+          facebookUrl: values.facebookUrl,
+          tikTokUrl: values.tikTokUrl,
           description: values.description,
           logoUrl: values.logoUrl,
           coverUrl: values.coverUrl,
@@ -222,8 +285,9 @@ export default function SellerStoreProfilePage() {
         },
       })
 
+      // Belt-and-braces: refresh related public/customer caches so subsequent
+      // navigations use the new store name/city.
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: sellerDashboardKeys.profile }),
         queryClient.invalidateQueries({ queryKey: ["customer-seller-application"] }),
         queryClient.invalidateQueries({ queryKey: ["public-sellers"] }),
       ])
@@ -449,6 +513,85 @@ export default function SellerStoreProfilePage() {
                 />
               </CardContent>
             </Card>
+
+            <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Share2 className="size-5 text-blue-700" />
+                  {t("sellerProfile.socialLinks", language)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-5 p-5 sm:grid-cols-3">
+                <FormField
+                  control={form.control}
+                  name="instagramUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1.5">
+                        <AtSign className="size-4 text-pink-600" />
+                        {t("sellerProfile.instagram", language)}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          className="h-11"
+                          inputMode="url"
+                          placeholder="https://instagram.com/..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="facebookUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1.5">
+                        <Share2 className="size-4 text-blue-700" />
+                        {t("sellerProfile.facebook", language)}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          className="h-11"
+                          inputMode="url"
+                          placeholder="https://facebook.com/..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="tikTokUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1.5">
+                        <Video className="size-4 text-slate-900" />
+                        {t("sellerProfile.tiktok", language)}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          className="h-11"
+                          inputMode="url"
+                          placeholder="https://tiktok.com/@..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            <WorkingHoursEditor
+              sellerProfileId={profile.id}
+              language={language}
+            />
 
             <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
               <CardHeader className="border-b border-slate-100">
@@ -700,4 +843,189 @@ function resolveImageUrl(value?: string | null) {
 
   const baseUrl = getApiBaseUrl()
   return `${baseUrl.replace(/\/$/, "")}/${value.replace(/^\//, "")}`
+}
+
+function WorkingHoursEditor({
+  sellerProfileId,
+  language,
+}: {
+  sellerProfileId?: number
+  language: ReturnType<typeof useCurrentLanguage>
+}) {
+  const hoursQuery = useSellerWorkingHours(sellerProfileId)
+  const updateHours = useUpdateSellerWorkingHours(sellerProfileId)
+  const [overrides, setOverrides] = useState<
+    Partial<Record<number, Partial<SellerWorkingHourFormRow>>>
+  >({})
+  const [error, setError] = useState<string | null>(null)
+
+  // Derive the visible rows at render time from the server + local overrides.
+  // No state-syncing effect — the query result is the source of truth and
+  // in-flight edits sit in an overrides map keyed by dayOfWeek.
+  const rows = useMemo<SellerWorkingHourFormRow[]>(() => {
+    const remote = hoursQuery.data ?? []
+    const byDay = new Map(remote.map((row) => [row.dayOfWeek, row]))
+    const defaults = buildDefaultWorkingHours()
+
+    return defaults.map((defaultRow) => {
+      const match = byDay.get(defaultRow.dayOfWeek)
+      const base: SellerWorkingHourFormRow = match
+        ? {
+            dayOfWeek: defaultRow.dayOfWeek,
+            isClosed: Boolean(match.isClosed),
+            opensAt: normalizeTimeInput(match.opensAt ?? match.openTime),
+            closesAt: normalizeTimeInput(match.closesAt ?? match.closeTime),
+          }
+        : defaultRow
+
+      const override = overrides[defaultRow.dayOfWeek]
+      return override ? { ...base, ...override } : base
+    })
+  }, [hoursQuery.data, overrides])
+
+  function updateRow(
+    dayOfWeek: number,
+    changes: Partial<SellerWorkingHourFormRow>
+  ) {
+    setOverrides((current) => ({
+      ...current,
+      [dayOfWeek]: { ...(current[dayOfWeek] ?? {}), ...changes },
+    }))
+  }
+
+  function validate(): string | null {
+    for (const row of rows) {
+      if (row.isClosed) {
+        continue
+      }
+      if (!row.opensAt || !row.closesAt) {
+        return t("sellerProfile.workingHoursRequiredTimes", language)
+      }
+      if (row.opensAt >= row.closesAt) {
+        return t("sellerProfile.workingHoursOpensBeforeCloses", language)
+      }
+    }
+    return null
+  }
+
+  async function handleSave() {
+    setError(null)
+    const validationError = validate()
+    if (validationError) {
+      setError(validationError)
+      toast.error(validationError)
+      return
+    }
+
+    try {
+      await updateHours.mutateAsync({ workingHours: rows })
+      // Clear local edits so the fresh server data drives the UI.
+      setOverrides({})
+      toast.success(t("sellerProfile.workingHoursSaved", language))
+    } catch {
+      toast.error(t("sellerProfile.workingHoursSaveError", language))
+    }
+  }
+
+  return (
+    <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+      <CardHeader className="border-b border-slate-100">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Clock className="size-5 text-blue-700" />
+          {t("sellerProfile.workingHours", language)}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 p-5">
+        {hoursQuery.isLoading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 7 }).map((_, index) => (
+              <Skeleton key={index} className="h-11 rounded-lg" />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {rows.map((row) => (
+              <div
+                key={row.dayOfWeek}
+                className="grid grid-cols-[minmax(0,7rem)_auto] gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-[minmax(0,7rem)_auto_1fr_1fr]"
+              >
+                <p className="text-sm font-semibold text-slate-900 self-center">
+                  {t(DAY_LABEL_KEYS[row.dayOfWeek], language)}
+                </p>
+                <label className="inline-flex cursor-pointer items-center gap-2 self-center text-xs font-semibold text-slate-600">
+                  <input
+                    type="checkbox"
+                    className="size-4 rounded border-slate-300 text-blue-700 focus-visible:ring-blue-200"
+                    checked={row.isClosed}
+                    onChange={(event) =>
+                      updateRow(row.dayOfWeek, {
+                        isClosed: event.target.checked,
+                      })
+                    }
+                  />
+                  {t("sellerProfile.closed", language)}
+                </label>
+                <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1 sm:col-start-3 sm:grid-cols-1">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {t("sellerProfile.opensAt", language)}
+                    </span>
+                    <Input
+                      type="time"
+                      value={row.opensAt}
+                      disabled={row.isClosed}
+                      onChange={(event) =>
+                        updateRow(row.dayOfWeek, {
+                          opensAt: event.target.value,
+                        })
+                      }
+                      className="h-10"
+                    />
+                  </div>
+                </div>
+                <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1 sm:col-start-4 sm:grid-cols-1">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {t("sellerProfile.closesAt", language)}
+                    </span>
+                    <Input
+                      type="time"
+                      value={row.closesAt}
+                      disabled={row.isClosed}
+                      onChange={(event) =>
+                        updateRow(row.dayOfWeek, {
+                          closesAt: event.target.value,
+                        })
+                      }
+                      className="h-10"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {error ? (
+          <Alert className="border-red-200 bg-red-50 text-red-900">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            onClick={handleSave}
+            disabled={updateHours.isPending || hoursQuery.isLoading}
+            className="h-11 bg-blue-700 text-white hover:bg-blue-800"
+          >
+            <Save className="size-4" />
+            {updateHours.isPending
+              ? t("common.loading", language)
+              : t("sellerProfile.saveWorkingHours", language)}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
 }

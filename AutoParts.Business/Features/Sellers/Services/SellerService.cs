@@ -261,25 +261,25 @@ public class SellerService : ISellerService
         }
     }
 
-    public async Task<ServiceResult<SellerProfileMutationResultDto>> UpdateAsync(
+    public async Task<ServiceResult<SellerProfileDetailDto>> UpdateAsync(
         int id,
         UpdateSellerProfileRequest request,
         CancellationToken cancellationToken = default)
     {
         if (request is null)
-            return ServiceResult<SellerProfileMutationResultDto>.Failure(_localizer["Common.ValidationFailed"]);
+            return ServiceResult<SellerProfileDetailDto>.Failure(_localizer["Common.ValidationFailed"]);
 
         var seller = await LoadTrackedSellerAsync(id, cancellationToken);
 
         if (seller is null)
-            return ServiceResult<SellerProfileMutationResultDto>.Failure(_localizer["Sellers.NotFound"]);
+            return ServiceResult<SellerProfileDetailDto>.Failure(_localizer["Sellers.NotFound"]);
 
         if (!CanMutateSeller(seller, request.UserId))
-            return ServiceResult<SellerProfileMutationResultDto>.Failure(_localizer["Sellers.InvalidOwner"]);
+            return ServiceResult<SellerProfileDetailDto>.Failure(_localizer["Sellers.InvalidOwner"]);
 
         var validationErrors = ValidateUpdateRequest(request);
         if (validationErrors.Count > 0)
-            return ServiceResult<SellerProfileMutationResultDto>.Failure(validationErrors);
+            return ServiceResult<SellerProfileDetailDto>.Failure(validationErrors);
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -297,14 +297,20 @@ public class SellerService : ISellerService
 
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
-            return ServiceResult<SellerProfileMutationResultDto>.Success(
-                seller.ToMutationResultDto(),
+            // Reload fresh detail with all navigation properties so the frontend
+            // can `setQueryData` directly and avoid the stale-refetch race that
+            // previously made city/profile-type look empty after save/navigate.
+            var fresh = await _sellerRepository.GetDetailByIdAsync(seller.Id, cancellationToken);
+            var dto = (fresh ?? seller).ToDetailDto();
+
+            return ServiceResult<SellerProfileDetailDto>.Success(
+                dto,
                 _localizer["Sellers.Updated"]);
         }
         catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            return ServiceResult<SellerProfileMutationResultDto>.Failure(_localizer["Common.UnexpectedError"]);
+            return ServiceResult<SellerProfileDetailDto>.Failure(_localizer["Common.UnexpectedError"]);
         }
     }
 

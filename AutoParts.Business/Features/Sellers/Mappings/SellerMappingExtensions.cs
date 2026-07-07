@@ -86,10 +86,19 @@ public static class SellerMappingExtensions
             WhatsAppNumber = seller.WhatsAppNumber,
             Email = seller.Email,
             WebsiteUrl = seller.WebsiteUrl,
+            InstagramUrl = seller.InstagramUrl,
+            FacebookUrl = seller.FacebookUrl,
+            TikTokUrl = seller.TikTokUrl,
+            Latitude = seller.Latitude,
+            Longitude = seller.Longitude,
             IsVerified = seller.IsVerified,
+            IsPremium = seller.IsPremium,
             IsActive = seller.IsActive,
             Status = seller.Status.ToString(),
             RejectionReason = seller.RejectionReason,
+            ViewCount = seller.ViewCount,
+            PhoneClickCount = seller.PhoneClickCount,
+            WhatsAppClickCount = seller.WhatsAppClickCount,
             CreatedAt = seller.CreatedAt,
             Branches = seller.Branches
                 .OrderByDescending(branch => branch.IsMain)
@@ -156,6 +165,11 @@ public static class SellerMappingExtensions
         seller.WhatsAppNumber = request.WhatsAppNumber?.Trim();
         seller.Email = request.Email?.Trim();
         seller.WebsiteUrl = request.WebsiteUrl?.Trim();
+        seller.InstagramUrl = request.InstagramUrl?.Trim();
+        seller.FacebookUrl = request.FacebookUrl?.Trim();
+        seller.TikTokUrl = request.TikTokUrl?.Trim();
+        seller.Latitude = request.Latitude;
+        seller.Longitude = request.Longitude;
     }
 
     public static void ApplyUpdate(this SellerBranch branch, UpdateSellerBranchRequest request)
