@@ -125,6 +125,7 @@ public class MessagingController : ControllerBase
     public async Task<IActionResult> GetMessages(
         int conversationId,
         [FromQuery] int take = 50,
+        [FromQuery] int? beforeMessageId = null,
         CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
@@ -135,6 +136,7 @@ public class MessagingController : ControllerBase
             conversationId,
             userId.Value,
             take,
+            beforeMessageId,
             cancellationToken);
 
         return result.ToActionResult(this);

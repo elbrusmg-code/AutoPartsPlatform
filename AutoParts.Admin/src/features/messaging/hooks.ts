@@ -33,7 +33,8 @@ export const messagingKeys = {
   conversations: (take = 50, archived = false) =>
     ["messaging", "conversations", take, archived] as const,
   detail: (id?: number) => ["messaging", "detail", id] as const,
-  messages: (id?: number) => ["messaging", "messages", id] as const,
+  messages: (id?: number, take = 30) =>
+    ["messaging", "messages", id, take] as const,
   unread: ["messaging", "unread-count"] as const,
 }
 
@@ -77,10 +78,10 @@ export function useConversationDetail(id?: number, enabled = true) {
   })
 }
 
-export function useConversationMessages(id?: number, enabled = true) {
+export function useConversationMessages(id?: number, enabled = true, take = 30) {
   return useQuery({
-    queryKey: messagingKeys.messages(id),
-    queryFn: () => getConversationMessages(id as number),
+    queryKey: messagingKeys.messages(id, take),
+    queryFn: () => getConversationMessages(id as number, { take }),
     enabled: enabled && typeof id === "number" && id > 0,
     retry: false,
   })

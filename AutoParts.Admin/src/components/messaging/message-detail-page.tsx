@@ -11,6 +11,7 @@ import { MessageComposer } from "@/components/messaging/message-composer"
 import { MessageThread } from "@/components/messaging/message-thread"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { getConversationMessages } from "@/features/messaging/api"
 import {
   messagingKeys,
   useConversationDetail,
@@ -21,7 +22,10 @@ import {
   useSendMessage,
   useUploadMessageAttachments,
 } from "@/features/messaging/hooks"
-import type { MessageAttachmentInput } from "@/features/messaging/types"
+import type {
+  MessageAttachmentInput,
+  MessageItem,
+} from "@/features/messaging/types"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 
 export function MessagingDetailPage({
@@ -42,6 +46,13 @@ export function MessagingDetailPage({
   const readMutation = useMarkConversationRead(conversationId)
   const uploadMutation = useUploadMessageAttachments()
   const [sendError, setSendError] = useState<string | null>(null)
+  const [olderState, setOlderState] = useState<OlderMessagesState>({
+    conversationId,
+    messages: [],
+    hasMore: true,
+    error: null,
+  })
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false)
 
   const realtimeHandlers = useMemo(
     () => ({
@@ -73,7 +84,55 @@ export function MessagingDetailPage({
   }, [conversationId, detailQuery.isSuccess])
 
   const conversation = detailQuery.data
-  const messages = messagesQuery.data ?? conversation?.messages ?? []
+  const currentOlderState =
+    olderState.conversationId === conversationId
+      ? olderState
+      : { conversationId, messages: [], hasMore: true, error: null }
+  const messages = useMemo(() => {
+    const latestMessages = messagesQuery.data ?? conversation?.messages ?? []
+    return mergeMessages([...currentOlderState.messages, ...latestMessages])
+  }, [conversation?.messages, currentOlderState.messages, messagesQuery.data])
+
+  async function handleLoadOlder() {
+    const firstMessage = messages[0]
+    if (!firstMessage?.id || isLoadingOlder || !currentOlderState.hasMore) {
+      return
+    }
+
+    setIsLoadingOlder(true)
+    setOlderState((current) => ({
+      conversationId,
+      messages: current.conversationId === conversationId ? current.messages : [],
+      hasMore: current.conversationId === conversationId ? current.hasMore : true,
+      error: null,
+    }))
+
+    try {
+      const older = await getConversationMessages(conversationId, {
+        take: 30,
+        beforeMessageId: firstMessage.id,
+      })
+
+      setOlderState((current) => ({
+        conversationId,
+        messages: mergeMessages([
+          ...older,
+          ...(current.conversationId === conversationId ? current.messages : []),
+        ]),
+        hasMore: older.length >= 30,
+        error: null,
+      }))
+    } catch {
+      setOlderState((current) => ({
+        conversationId,
+        messages: current.conversationId === conversationId ? current.messages : [],
+        hasMore: current.conversationId === conversationId ? current.hasMore : true,
+        error: "Kohne mesajlar yuklenmedi. Yeniden cehd edin.",
+      }))
+    } finally {
+      setIsLoadingOlder(false)
+    }
+  }
 
   async function handleSend(
     body: string,
@@ -151,6 +210,26 @@ export function MessagingDetailPage({
         ) : null}
 
         <div className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-slate-50 p-3">
+          {messages.length > 0 ? (
+            <div className="mb-3 flex flex-col items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-white"
+                disabled={!currentOlderState.hasMore || isLoadingOlder}
+                onClick={handleLoadOlder}
+              >
+                {isLoadingOlder
+                  ? "Yuklenir..."
+                  : currentOlderState.hasMore
+                    ? "Kohne mesajlari yukle"
+                    : "Daha kohne mesaj yoxdur"}
+              </Button>
+              {currentOlderState.error ? (
+                <p className="text-xs text-red-600">{currentOlderState.error}</p>
+              ) : null}
+            </div>
+          ) : null}
           <MessageThread
             messages={messages}
             currentUserId={currentUserQuery.data?.id}
@@ -168,6 +247,33 @@ export function MessagingDetailPage({
       </section>
     </div>
   )
+}
+
+type OlderMessagesState = {
+  conversationId: number
+  messages: MessageItem[]
+  hasMore: boolean
+  error: string | null
+}
+
+function mergeMessages(messages: MessageItem[]) {
+  const byId = new Map<number, MessageItem>()
+  for (const message of messages) {
+    if (typeof message.id === "number") {
+      byId.set(message.id, message)
+    }
+  }
+
+  return Array.from(byId.values()).sort((left, right) => {
+    const leftTime = Date.parse(left.createdAt ?? "")
+    const rightTime = Date.parse(right.createdAt ?? "")
+
+    if (Number.isFinite(leftTime) && Number.isFinite(rightTime) && leftTime !== rightTime) {
+      return leftTime - rightTime
+    }
+
+    return (left.id ?? 0) - (right.id ?? 0)
+  })
 }
 
 function ConversationError({ backHref }: { backHref: string }) {

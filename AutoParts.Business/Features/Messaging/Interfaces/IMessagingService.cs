@@ -20,6 +20,7 @@ public interface IMessagingService
         int conversationId,
         int userId,
         int take = 50,
+        int? beforeMessageId = null,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<ConversationDetailDto>> StartListingConversationAsync(

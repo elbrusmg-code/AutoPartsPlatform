@@ -1297,6 +1297,10 @@ function formatGenerationLabel(item: {
 function getFriendlyCreateError(error: unknown) {
   const message = getApiErrorMessage(error)
 
+  if (/blocked keyword|qadağan|запрещ/i.test(message)) {
+    return message
+  }
+
   if (/network|server|əlaq/i.test(message)) {
     return "Serverlə əlaqə alınmadı."
   }
@@ -1310,6 +1314,10 @@ function getFriendlyCreateError(error: unknown) {
 
 function getFriendlyUpdateError(error: unknown) {
   const message = getApiErrorMessage(error)
+
+  if (/blocked keyword|qadağan|запрещ/i.test(message)) {
+    return message
+  }
 
   if (/network|server|əlaq/i.test(message)) {
     return "Serverlə əlaqə alınmadı."

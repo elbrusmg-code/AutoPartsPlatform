@@ -68,18 +68,47 @@ public class MessagingRepository : IMessagingRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<Message>> GetMessagesAsync(int conversationId, int take, CancellationToken cancellationToken = default)
+    public async Task<List<Message>> GetMessagesAsync(
+        int conversationId,
+        int take,
+        int? beforeMessageId = null,
+        CancellationToken cancellationToken = default)
     {
-        return await _context.Messages
+        var query = _context.Messages
             .AsNoTracking()
             .Include(message => message.MessageType)
             .Include(message => message.Attachments)
             .AsSplitQuery()
-            .Where(message => message.ConversationId == conversationId)
+            .Where(message => message.ConversationId == conversationId);
+
+        if (beforeMessageId.HasValue)
+        {
+            var beforeMessage = await _context.Messages
+                .AsNoTracking()
+                .Where(message =>
+                    message.ConversationId == conversationId &&
+                    message.Id == beforeMessageId.Value)
+                .Select(message => new { message.Id, message.SentAt })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (beforeMessage is null)
+                return [];
+
+            query = query.Where(message =>
+                message.SentAt < beforeMessage.SentAt ||
+                (message.SentAt == beforeMessage.SentAt && message.Id < beforeMessage.Id));
+        }
+
+        var page = await query
             .OrderByDescending(message => message.SentAt)
+            .ThenByDescending(message => message.Id)
             .Take(take)
-            .OrderBy(message => message.SentAt)
             .ToListAsync(cancellationToken);
+
+        return page
+            .OrderBy(message => message.SentAt)
+            .ThenBy(message => message.Id)
+            .ToList();
     }
 
     public async Task<int> GetUnreadCountAsync(int userId, CancellationToken cancellationToken = default)
@@ -89,7 +118,9 @@ public class MessagingRepository : IMessagingRepository
             .CountAsync(
                 message => message.SenderUserId != userId &&
                     message.ReadAt == null &&
-                    message.Conversation.Participants.Any(participant => participant.UserId == userId),
+                    message.Conversation.Participants.Any(participant =>
+                        participant.UserId == userId &&
+                        !participant.IsArchived),
                 cancellationToken);
     }
 }

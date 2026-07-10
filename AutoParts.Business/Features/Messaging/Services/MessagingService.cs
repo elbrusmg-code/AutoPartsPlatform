@@ -87,6 +87,7 @@ public class MessagingService : IMessagingService
         int conversationId,
         int userId,
         int take = 50,
+        int? beforeMessageId = null,
         CancellationToken cancellationToken = default)
     {
         var conversation = await _messagingRepository.GetConversationDetailAsync(
@@ -102,6 +103,7 @@ public class MessagingService : IMessagingService
         var messages = await _messagingRepository.GetMessagesAsync(
             conversationId,
             NormalizeMessageTake(take),
+            beforeMessageId,
             cancellationToken);
 
         return ServiceResult<List<MessageDto>>.Success(

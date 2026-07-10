@@ -153,6 +153,9 @@
   <data name="Listings.ContactRequired" xml:space="preserve">
     <value>Контактная информация обязательна.</value>
   </data>
+  <data name="Listings.BlockedKeywordFound" xml:space="preserve">
+    <value>Объявление содержит запрещенное слово: {0}.</value>
+  </data>
   <data name="Listings.SlugAlreadyExists" xml:space="preserve">
     <value>Такой slug уже существует.</value>
   </data>

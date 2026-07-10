@@ -20,6 +20,7 @@ public class ListingService : IListingService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IListingRepository _listingRepository;
     private readonly ISellerRepository _sellerRepository;
+    private readonly IAdminRepository _adminRepository;
     private readonly ListingSlugService _slugService;
     private readonly IBusinessLocalizer _localizer;
 
@@ -27,12 +28,14 @@ public class ListingService : IListingService
         IUnitOfWork unitOfWork,
         IListingRepository listingRepository,
         ISellerRepository sellerRepository,
+        IAdminRepository adminRepository,
         ListingSlugService slugService,
         IBusinessLocalizer localizer)
     {
         _unitOfWork = unitOfWork;
         _listingRepository = listingRepository;
         _sellerRepository = sellerRepository;
+        _adminRepository = adminRepository;
         _slugService = slugService;
         _localizer = localizer;
     }
@@ -419,7 +422,7 @@ public class ListingService : IListingService
             request.SellerProfileId = null;
         }
 
-        var validationErrors = ValidateCreateRequest(request, isGuestListing);
+        var validationErrors = await ValidateCreateRequestAsync(request, isGuestListing, cancellationToken);
         if (validationErrors.Count > 0)
             return ServiceResult<ListingMutationResultDto>.Failure(validationErrors);
 
@@ -482,7 +485,7 @@ public class ListingService : IListingService
         if (!IsOwner(listing, request.UserId))
             return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.InvalidOwner"]);
 
-        var validationErrors = ValidateUpdateRequest(request);
+        var validationErrors = await ValidateUpdateRequestAsync(request, cancellationToken);
         if (validationErrors.Count > 0)
             return ServiceResult<ListingMutationResultDto>.Failure(validationErrors);
 
@@ -948,7 +951,10 @@ public class ListingService : IListingService
         };
     }
 
-    private List<string> ValidateCreateRequest(CreateListingRequest? request, bool isGuestListing = false)
+    private async Task<List<string>> ValidateCreateRequestAsync(
+        CreateListingRequest? request,
+        bool isGuestListing = false,
+        CancellationToken cancellationToken = default)
     {
         if (request is null)
             return new List<string> { _localizer["Listings.CreateFailed"] };
@@ -972,10 +978,14 @@ public class ListingService : IListingService
             errors.Add(_localizer["Listings.ContactRequired"]);
         }
 
+        await AddBlockedKeywordErrorsAsync(errors, request.Title, request.Description, cancellationToken);
+
         return errors;
     }
 
-    private List<string> ValidateUpdateRequest(UpdateListingRequest? request)
+    private async Task<List<string>> ValidateUpdateRequestAsync(
+        UpdateListingRequest? request,
+        CancellationToken cancellationToken = default)
     {
         if (request is null)
             return new List<string> { _localizer["Listings.UpdateFailed"] };
@@ -991,6 +1001,8 @@ public class ListingService : IListingService
 
         if (request.UserId <= 0)
             errors.Add(_localizer["Listings.InvalidOwner"]);
+
+        await AddBlockedKeywordErrorsAsync(errors, request.Title, request.Description, cancellationToken);
 
         return errors;
     }
@@ -1033,6 +1045,37 @@ public class ListingService : IListingService
             (!string.IsNullOrWhiteSpace(contact.PhoneNumber) ||
                 !string.IsNullOrWhiteSpace(contact.WhatsAppNumber) ||
                 !string.IsNullOrWhiteSpace(contact.Email));
+    }
+
+    private async Task AddBlockedKeywordErrorsAsync(
+        List<string> errors,
+        string? title,
+        string? description,
+        CancellationToken cancellationToken)
+    {
+        var text = string.Join(
+            ' ',
+            new[] { title, description }
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value!.Trim()));
+
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        var normalizedText = text.ToUpperInvariant();
+        var keywords = await _adminRepository.GetActiveBlockedKeywordsAsync("listing", cancellationToken);
+        var matchedKeyword = keywords.FirstOrDefault(keyword =>
+        {
+            var normalizedKeyword = !string.IsNullOrWhiteSpace(keyword.NormalizedKeyword)
+                ? keyword.NormalizedKeyword
+                : keyword.Keyword;
+
+            return !string.IsNullOrWhiteSpace(normalizedKeyword) &&
+                normalizedText.Contains(normalizedKeyword.Trim().ToUpperInvariant(), StringComparison.Ordinal);
+        });
+
+        if (matchedKeyword is not null)
+            errors.Add(string.Format(_localizer["Listings.BlockedKeywordFound"], matchedKeyword.Keyword));
     }
 
     private async Task<bool> SellerExistsAsync(int sellerProfileId, CancellationToken cancellationToken)

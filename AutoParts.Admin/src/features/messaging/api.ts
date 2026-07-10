@@ -31,10 +31,23 @@ export async function getConversationDetail(id: number) {
   return unwrapApiResponse<ConversationDetail>(response.data)
 }
 
-export async function getConversationMessages(id: number, take = 100) {
+export type ConversationMessagesParams = {
+  take?: number
+  beforeMessageId?: number
+}
+
+export async function getConversationMessages(
+  id: number,
+  params: ConversationMessagesParams = {}
+) {
   const response = await apiClient.get<MessageItem[] | { data: MessageItem[] }>(
     `/api/messaging/conversations/${id}/messages`,
-    { params: { take } }
+    {
+      params: {
+        take: params.take ?? 30,
+        beforeMessageId: params.beforeMessageId,
+      },
+    }
   )
 
   return unwrapApiResponse<MessageItem[]>(response.data) ?? []

@@ -14,7 +14,11 @@ public interface IMessagingRepository
         bool archived = false,
         CancellationToken cancellationToken = default);
 
-    Task<List<Message>> GetMessagesAsync(int conversationId, int take, CancellationToken cancellationToken = default);
+    Task<List<Message>> GetMessagesAsync(
+        int conversationId,
+        int take,
+        int? beforeMessageId = null,
+        CancellationToken cancellationToken = default);
 
     Task<int> GetUnreadCountAsync(int userId, CancellationToken cancellationToken = default);
 }

@@ -153,6 +153,9 @@
   <data name="Listings.ContactRequired" xml:space="preserve">
     <value>Contact information is required.</value>
   </data>
+  <data name="Listings.BlockedKeywordFound" xml:space="preserve">
+    <value>Listing contains a blocked keyword: {0}.</value>
+  </data>
   <data name="Listings.SlugAlreadyExists" xml:space="preserve">
     <value>This slug already exists.</value>
   </data>
