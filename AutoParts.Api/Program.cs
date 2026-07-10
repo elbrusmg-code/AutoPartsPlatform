@@ -46,6 +46,12 @@ await using (var scope = app.Services.CreateAsyncScope())
     await demoSeed.SeedAsync();
 }
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var qaSellerSeed = scope.ServiceProvider.GetRequiredService<IQaSellerSeedService>();
+    await qaSellerSeed.SeedAsync();
+}
+
 app.UseApiFoundation();
 
 app.MapHub<MessagingHub>("/hubs/messaging");

@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { RefreshCcw, ShieldAlert } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -11,14 +11,27 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { resolveSellerDashboardStatus } from "@/features/seller-dashboard/api"
 import { useSellerDashboardProfile } from "@/features/seller-dashboard/hooks"
+import { useCurrentUser } from "@/features/public-auth/hooks"
 
 export function SellerStatusGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
-  const profileQuery = useSellerDashboardProfile(true)
+  const pathname = usePathname()
+  const currentUserQuery = useCurrentUser(true)
+  const isAuthenticated = Boolean(currentUserQuery.data)
+  const profileQuery = useSellerDashboardProfile(isAuthenticated)
   const profile = profileQuery.data
   const status = resolveSellerDashboardStatus(profile)
 
   useEffect(() => {
+    if (currentUserQuery.isLoading) {
+      return
+    }
+
+    if (!isAuthenticated) {
+      router.replace(`/login?returnUrl=${encodeURIComponent(pathname || "/seller")}`)
+      return
+    }
+
     if (profileQuery.isError) {
       return
     }
@@ -31,9 +44,22 @@ export function SellerStatusGuard({ children }: { children: React.ReactNode }) {
     if (status === "pending" || status === "rejected" || status === "blocked") {
       router.replace("/account/seller/status")
     }
-  }, [profile, profileQuery.isError, profileQuery.isSuccess, router, status])
+  }, [
+    currentUserQuery.isLoading,
+    isAuthenticated,
+    profile,
+    profileQuery.isError,
+    profileQuery.isSuccess,
+    pathname,
+    router,
+    status,
+  ])
 
-  if (profileQuery.isLoading) {
+  if (currentUserQuery.isLoading || profileQuery.isLoading) {
+    return <SellerGuardSkeleton />
+  }
+
+  if (!isAuthenticated) {
     return <SellerGuardSkeleton />
   }
 

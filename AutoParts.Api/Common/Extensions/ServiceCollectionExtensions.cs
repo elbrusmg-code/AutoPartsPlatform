@@ -61,6 +61,7 @@ public static class ServiceCollectionExtensions
         services.Configure<FileStorageOptions>(configuration.GetSection("FileStorage"));
         services.Configure<AdminBootstrapOptions>(configuration.GetSection("AdminBootstrap"));
         services.Configure<DemoSeedOptions>(configuration.GetSection("DemoSeed"));
+        services.Configure<QaSellerSeedOptions>(configuration.GetSection("QaSellerSeed"));
         services.Configure<SeedOptions>(configuration.GetSection("SeedOptions"));
 
         services.AddHttpContextAccessor();
@@ -69,6 +70,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IImageOptimizationService, ImageOptimizationService>();
         services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
         services.AddScoped<IDemoSeedService, DemoSeedService>();
+        services.AddScoped<IQaSellerSeedService, QaSellerSeedService>();
         services.AddScoped<IDevelopmentDataResetService, DevelopmentDataResetService>();
         services.AddScoped<IRealtimeMessagingNotifier, SignalRRealtimeMessagingNotifier>();
         services.AddScoped<IRealtimeNotificationNotifier, SignalRRealtimeNotificationNotifier>();

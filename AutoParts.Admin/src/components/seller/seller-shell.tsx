@@ -7,10 +7,13 @@ import { SellerSidebar } from "@/components/seller/seller-sidebar"
 import { SellerStatusGuard } from "@/components/seller/seller-status-guard"
 import { MobileAppNav } from "@/components/mobile/mobile-app-nav"
 import { useNotificationsRealtime } from "@/features/notifications/hooks"
+import { useCurrentUser } from "@/features/public-auth/hooks"
 
 export function SellerShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  useNotificationsRealtime(true)
+  const currentUserQuery = useCurrentUser(true)
+
+  useNotificationsRealtime(Boolean(currentUserQuery.data))
 
   return (
     <SellerStatusGuard>

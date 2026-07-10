@@ -72,10 +72,8 @@ export function MobileAppNav({ mode = "public" }: { mode?: MobileNavMode }) {
   const userRole = getUserRole(currentUser)
   const isAdmin = mode === "admin" || isAdminRole(userRole)
   const isApprovedSeller = mode === "seller" || sellerStatus === "approved"
-  const unreadQuery = useUnreadCount(isAuthenticated || mode === "seller")
-  const notificationQuery = useNotificationUnreadCount(
-    isAuthenticated || mode === "seller"
-  )
+  const unreadQuery = useUnreadCount(isAuthenticated)
+  const notificationQuery = useNotificationUnreadCount(isAuthenticated)
   const unreadMessages =
     unreadQuery.data?.unreadCount ?? unreadQuery.data?.count ?? 0
   const unreadNotifications = getNotificationCountValue(notificationQuery.data)
