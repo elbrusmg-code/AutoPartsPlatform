@@ -26,27 +26,36 @@ export function AdminSidebar() {
         </span>
       </Link>
 
-      <nav className="mt-8 space-y-1">
-        {siteConfig.navItems.map((item) => {
-          const Icon = item.icon
-          const isActive =
-            pathname === item.href ||
-            (item.href !== "/admin" && pathname.startsWith(item.href))
+      <nav className="mt-8 space-y-5">
+        {siteConfig.navGroups.map((group) => (
+          <div key={group.title} className="space-y-1">
+            <div className="px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              {group.title}
+            </div>
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950",
-                isActive && "bg-blue-50 text-blue-700 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.10)]"
-              )}
-            >
-              <Icon className="size-4" />
-              <span>{item.title}</span>
-            </Link>
-          )
-        })}
+            {group.items.map((item) => {
+              const Icon = item.icon
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/admin" && pathname.startsWith(item.href))
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950",
+                    isActive &&
+                      "bg-blue-50 text-blue-700 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.10)]"
+                  )}
+                >
+                  <Icon className="size-4" />
+                  <span>{item.title}</span>
+                </Link>
+              )
+            })}
+          </div>
+        ))}
       </nav>
     </aside>
   )

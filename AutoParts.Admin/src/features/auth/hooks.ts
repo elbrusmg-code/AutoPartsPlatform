@@ -5,6 +5,7 @@ import { getCurrentAdmin, loginAdmin, logoutAdmin } from "./api"
 export function useLoginAdmin() {
   return useMutation({
     mutationFn: loginAdmin,
+    retry: false,
   })
 }
 

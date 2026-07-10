@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
-import { Bell, ExternalLink, Gauge, LogOut, PlusCircle, Store } from "lucide-react"
+import { Bell, ExternalLink, Gauge, Home, LogOut, PlusCircle, Store } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { LanguageSwitcher } from "@/components/language/language-switcher"
@@ -48,6 +48,26 @@ export function SellerHeader() {
         </Link>
 
         <div className="ml-auto flex min-w-0 items-center gap-2">
+          <Button
+            asChild
+            variant="outline"
+            size="icon"
+            className="size-10 border-slate-300 sm:hidden"
+          >
+            <Link href="/" aria-label={t("nav.publicSite", language)}>
+              <Home className="size-4" />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="icon"
+            className="size-10 border-slate-300 sm:hidden"
+          >
+            <Link href={publicStoreHref} aria-label={t("sellerDashboard.publicStore", language)}>
+              <ExternalLink className="size-4" />
+            </Link>
+          </Button>
           <div className="hidden sm:block">
             <LanguageSwitcher />
           </div>

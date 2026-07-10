@@ -12,6 +12,7 @@ import {
 export function useLoginCustomer() {
   return useMutation({
     mutationFn: loginCustomer,
+    retry: false,
   })
 }
 

@@ -74,6 +74,10 @@ function PublicLoginContent() {
   })
 
   async function onSubmit(values: LoginFormValues) {
+    if (loginMutation.isPending) {
+      return
+    }
+
     setErrorMessage(null)
     setAdminSignedIn(false)
 

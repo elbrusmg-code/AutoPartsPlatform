@@ -1,6 +1,6 @@
 import axios from "axios"
 
-import { apiClient, unwrapApiResponse } from "@/lib/api-client"
+import { apiClient, getApiErrorMessage, unwrapApiResponse } from "@/lib/api-client"
 import { clearAccessToken } from "@/lib/token-storage"
 
 import type {
@@ -84,6 +84,10 @@ export function getUserRole(user?: PublicAuthUser | null) {
 export function getFriendlyAuthError(error: unknown, fallback: string) {
   if (axios.isAxiosError(error) && !error.response) {
     return "Serverlə əlaqə alınmadı. Bir az sonra yenidən cəhd edin."
+  }
+
+  if (axios.isAxiosError(error) && error.response?.status === 429) {
+    return getApiErrorMessage(error)
   }
 
   return fallback

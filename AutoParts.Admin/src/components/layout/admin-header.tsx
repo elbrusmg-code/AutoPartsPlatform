@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Bell, LogOut, Menu, Search } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -30,6 +30,7 @@ import { clearAccessToken } from "@/lib/token-storage"
 import { cn } from "@/lib/utils"
 
 export function AdminHeader({ admin }: { admin?: AdminUserDto | null }) {
+  const pathname = usePathname()
   const router = useRouter()
   const logoutMutation = useLogoutAdmin()
 
@@ -54,23 +55,36 @@ export function AdminHeader({ admin }: { admin?: AdminUserDto | null }) {
             <SheetHeader className="border-b px-5 py-4 text-left">
               <SheetTitle>AutoParts Admin</SheetTitle>
             </SheetHeader>
-            <nav className="space-y-1 px-3 py-4">
-              {siteConfig.navItems.map((item) => {
-                const Icon = item.icon
+            <nav className="space-y-5 px-3 py-4">
+              {siteConfig.navGroups.map((group) => (
+                <div key={group.title} className="space-y-1">
+                  <div className="px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    {group.title}
+                  </div>
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                    )}
-                  >
-                    <Icon className="size-4" />
-                    {item.title}
-                  </Link>
-                )
-              })}
+                  {group.items.map((item) => {
+                    const Icon = item.icon
+                    const isActive =
+                      pathname === item.href ||
+                      (item.href !== "/admin" && pathname.startsWith(item.href))
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+                          isActive &&
+                            "bg-blue-50 text-blue-700 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.10)]"
+                        )}
+                      >
+                        <Icon className="size-4" />
+                        {item.title}
+                      </Link>
+                    )
+                  })}
+                </div>
+              ))}
             </nav>
           </SheetContent>
         </Sheet>

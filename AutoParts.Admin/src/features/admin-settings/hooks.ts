@@ -1,8 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import {
   getAdminPublicSettings,
   getAdminSettingByKey,
+  getOptionalAdminSettingByKey,
   updateAdminSetting,
 } from "./api"
 import type { UpdateSettingRequest } from "./types"
@@ -26,6 +32,16 @@ export function useAdminSettingDetail(key?: string | null) {
     queryKey: adminSettingsQueryKeys.detail(key),
     queryFn: () => getAdminSettingByKey(key as string),
     enabled: Boolean(key),
+  })
+}
+
+export function useAdminSettingsByKeys(keys: string[]) {
+  return useQueries({
+    queries: keys.map((key) => ({
+      queryKey: adminSettingsQueryKeys.detail(key),
+      queryFn: () => getOptionalAdminSettingByKey(key),
+      staleTime: 30_000,
+    })),
   })
 }
 

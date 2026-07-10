@@ -47,6 +47,10 @@ export default function AdminLoginPage() {
   })
 
   async function onSubmit(values: LoginFormValues) {
+    if (loginMutation.isPending) {
+      return
+    }
+
     try {
       const result = await loginMutation.mutateAsync(values)
       const role = result.user?.role ?? ""

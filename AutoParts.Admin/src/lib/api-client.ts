@@ -17,6 +17,8 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
 
 const xsrfCookieName = "XSRF-TOKEN"
 const xsrfHeaderName = "X-XSRF-TOKEN"
+const tooManyAttemptsMessage = "Çox cəhd edildi, bir az sonra yenidən yoxlayın."
+let refreshPromise: Promise<unknown> | null = null
 
 export const apiClient = axios.create({
   baseURL: getApiBaseUrl(),
@@ -72,7 +74,12 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        await apiClient.post("/api/auth/refresh", {})
+        refreshPromise ??= apiClient
+          .post("/api/auth/refresh", {})
+          .finally(() => {
+            refreshPromise = null
+          })
+        await refreshPromise
         return apiClient(originalRequest)
       } catch {
         handleUnauthorizedRedirect()
@@ -104,6 +111,10 @@ export function unwrapApiResponse<T>(payload: T | ApiEnvelope<T>): T {
 
 export function getApiErrorMessage(error: unknown) {
   if (axios.isAxiosError<ApiEnvelope<unknown>>(error)) {
+    if (error.response?.status === 429) {
+      return tooManyAttemptsMessage
+    }
+
     return (
       error.response?.data?.message ??
       error.message ??

@@ -202,13 +202,57 @@ export default function SellerStoreProfilePage() {
 
   const citiesReady = !citiesQuery.isLoading
   const typesReady = !typesQuery.isLoading
+  const profileTypeOptions = useMemo(() => {
+    const options = [...(typesQuery.data ?? [])]
+    const currentId = profile?.sellerProfileTypeId
+    const hasCurrent = currentId
+      ? options.some((type) => type.id === currentId)
+      : true
+
+    if (currentId && !hasCurrent) {
+      options.push({
+        id: currentId,
+        code: "current",
+        name: profile.sellerTypeName || t("sellerProfile.profileType", language),
+      })
+    }
+
+    return options
+  }, [language, profile, typesQuery.data])
+  const cityOptions = useMemo(() => {
+    const options = [...(citiesQuery.data ?? [])]
+    const currentId = profile?.cityId
+    const hasCurrent = currentId
+      ? options.some((city) => city.id === currentId)
+      : true
+
+    if (currentId && !hasCurrent) {
+      options.push({
+        id: currentId,
+        name: profile.cityName || t("sellerProfile.city", language),
+      })
+    }
+
+    return options
+  }, [citiesQuery.data, language, profile])
+  const selectedTypeReady =
+    !profile?.sellerProfileTypeId ||
+    profileTypeOptions.some((type) => type.id === profile.sellerProfileTypeId)
+  const selectedCityReady =
+    !profile?.cityId || cityOptions.some((city) => city.id === profile.cityId)
 
   useEffect(() => {
     // Wait until both the profile and the dropdown option lists have loaded.
     // If we reset the form while the option lists are still empty, the
     // Radix Select cannot resolve `value="1"` to an item and briefly shows
     // the placeholder — the Stage 21A "city görünmür" race.
-    if (!profile || !citiesReady || !typesReady) {
+    if (
+      !profile ||
+      !citiesReady ||
+      !typesReady ||
+      !selectedCityReady ||
+      !selectedTypeReady
+    ) {
       return
     }
 
@@ -230,7 +274,14 @@ export default function SellerStoreProfilePage() {
       logoUrl: profile.logoUrl ?? "",
       coverUrl: getSellerStoreCoverUrl(profile) ?? "",
     })
-  }, [form, profile, citiesReady, typesReady])
+  }, [
+    form,
+    profile,
+    citiesReady,
+    typesReady,
+    selectedCityReady,
+    selectedTypeReady,
+  ])
 
   async function handleUpload(kind: "logo" | "cover", file?: File) {
     if (!file) {
@@ -373,14 +424,18 @@ export default function SellerStoreProfilePage() {
                         <FormLabel>
                           {t("sellerProfile.profileType", language)}
                         </FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={!typesReady}
+                        >
                           <FormControl>
                             <SelectTrigger className="h-11 w-full">
-                              <SelectValue />
+                              <SelectValue placeholder={t("sellerProfile.profileType", language)} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {(typesQuery.data ?? []).map((type) => (
+                            {profileTypeOptions.map((type) => (
                               <SelectItem key={type.id} value={String(type.id)}>
                                 {type.name}
                               </SelectItem>
@@ -398,14 +453,18 @@ export default function SellerStoreProfilePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>{t("sellerProfile.city", language)}</FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={!citiesReady}
+                        >
                           <FormControl>
                             <SelectTrigger className="h-11 w-full">
-                              <SelectValue />
+                              <SelectValue placeholder={t("sellerProfile.city", language)} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {(citiesQuery.data ?? []).map((city) => (
+                            {cityOptions.map((city) => (
                               <SelectItem key={city.id} value={String(city.id)}>
                                 {city.name}
                               </SelectItem>
