@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { HubConnection } from "@microsoft/signalr"
 
 import {
+  archiveConversation,
   getConversationDetail,
   getConversationMessages,
   getConversations,
@@ -12,6 +13,7 @@ import {
   markConversationRead,
   sendMessage,
   startListingConversation,
+  unarchiveConversation,
   uploadMessageAttachments,
 } from "./api"
 import {
@@ -28,18 +30,41 @@ import type {
 
 export const messagingKeys = {
   all: ["messaging"] as const,
-  conversations: (take = 50) => ["messaging", "conversations", take] as const,
+  conversations: (take = 50, archived = false) =>
+    ["messaging", "conversations", take, archived] as const,
   detail: (id?: number) => ["messaging", "detail", id] as const,
   messages: (id?: number) => ["messaging", "messages", id] as const,
   unread: ["messaging", "unread-count"] as const,
 }
 
-export function useConversations(take = 50, enabled = true) {
+export function useConversations(take = 50, enabled = true, archived = false) {
   return useQuery({
-    queryKey: messagingKeys.conversations(take),
-    queryFn: () => getConversations({ take }),
+    queryKey: messagingKeys.conversations(take, archived),
+    queryFn: () => getConversations({ take, archived }),
     enabled,
     staleTime: 15_000,
+  })
+}
+
+export function useArchiveConversation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: archiveConversation,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.all })
+    },
+  })
+}
+
+export function useUnarchiveConversation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: unarchiveConversation,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.all })
+    },
   })
 }
 

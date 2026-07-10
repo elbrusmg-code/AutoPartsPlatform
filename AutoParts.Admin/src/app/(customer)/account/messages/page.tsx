@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { MessageCircle, RefreshCcw } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -8,14 +8,29 @@ import { ConversationList } from "@/components/messaging/conversation-list"
 import { Button } from "@/components/ui/button"
 import { t } from "@/features/language/dictionary"
 import { useCurrentLanguage } from "@/features/language/hooks"
-import { useConversations, useMessagingRealtime, messagingKeys } from "@/features/messaging/hooks"
+import {
+  messagingKeys,
+  useArchiveConversation,
+  useConversations,
+  useMessagingRealtime,
+  useUnarchiveConversation,
+} from "@/features/messaging/hooks"
+import type { ConversationSummary } from "@/features/messaging/types"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 
 export default function AccountMessagesPage() {
   const queryClient = useQueryClient()
   const language = useCurrentLanguage()
+  const [archiveMode, setArchiveMode] = useState(false)
+  const [mutatingId, setMutatingId] = useState<number>()
   const currentUserQuery = useCurrentUser(true)
-  const conversationsQuery = useConversations(50, Boolean(currentUserQuery.data))
+  const conversationsQuery = useConversations(
+    50,
+    Boolean(currentUserQuery.data),
+    archiveMode
+  )
+  const archiveMutation = useArchiveConversation()
+  const unarchiveMutation = useUnarchiveConversation()
   const realtimeHandlers = useMemo(
     () => ({
       onMessageSent: () => {
@@ -31,6 +46,19 @@ export default function AccountMessagesPage() {
     [queryClient]
   )
   const realtime = useMessagingRealtime(Boolean(currentUserQuery.data), realtimeHandlers)
+
+  async function handleArchiveToggle(conversation: ConversationSummary) {
+    setMutatingId(conversation.id)
+    try {
+      if (archiveMode) {
+        await unarchiveMutation.mutateAsync(conversation.id)
+      } else {
+        await archiveMutation.mutateAsync(conversation.id)
+      }
+    } finally {
+      setMutatingId(undefined)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -54,12 +82,32 @@ export default function AccountMessagesPage() {
         </div>
       ) : null}
 
+      <div className="inline-flex w-fit rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+        <Button
+          variant={archiveMode ? "ghost" : "default"}
+          size="sm"
+          onClick={() => setArchiveMode(false)}
+        >
+          Aktiv
+        </Button>
+        <Button
+          variant={archiveMode ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setArchiveMode(true)}
+        >
+          Arxiv
+        </Button>
+      </div>
+
       <ConversationList
         conversations={conversationsQuery.data}
         basePath="/account/messages"
         isLoading={conversationsQuery.isLoading}
         isError={conversationsQuery.isError}
         onRetry={() => conversationsQuery.refetch()}
+        archiveMode={archiveMode}
+        isMutatingId={mutatingId}
+        onArchiveToggle={handleArchiveToggle}
       />
 
       <Button

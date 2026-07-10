@@ -32,6 +32,7 @@ export type ConversationSummary = {
   statusCode?: string | null
   lastMessage?: MessageItem | null
   unreadCount?: number | null
+  isArchived?: boolean
   createdAt?: string | null
   updatedAt?: string | null
   participants?: ConversationParticipant[]

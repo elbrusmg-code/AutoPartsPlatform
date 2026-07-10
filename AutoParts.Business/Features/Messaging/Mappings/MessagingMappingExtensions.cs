@@ -67,6 +67,8 @@ public static class MessagingMappingExtensions
             LastMessage = lastMessage?.ToMessageDto(),
             UnreadCount = conversation.Messages.Count(message =>
                 message.SenderUserId != currentUserId && !message.ReadAt.HasValue),
+            IsArchived = conversation.Participants.Any(participant =>
+                participant.UserId == currentUserId && participant.IsArchived),
             CreatedAt = conversation.CreatedAt,
             UpdatedAt = conversation.LastMessageAt ?? conversation.UpdatedAt,
             Participants = conversation.Participants

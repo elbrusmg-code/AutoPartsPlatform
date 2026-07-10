@@ -13,6 +13,7 @@ public class ConversationCardDto
 
     public MessageDto? LastMessage { get; set; }
     public int UnreadCount { get; set; }
+    public bool IsArchived { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

@@ -46,7 +46,11 @@ public class MessagingRepository : IMessagingRepository
                 cancellationToken);
     }
 
-    public async Task<List<Conversation>> GetUserConversationsAsync(int userId, int take, CancellationToken cancellationToken = default)
+    public async Task<List<Conversation>> GetUserConversationsAsync(
+        int userId,
+        int take,
+        bool archived = false,
+        CancellationToken cancellationToken = default)
     {
         return await _context.Conversations
             .AsNoTracking()
@@ -56,9 +60,9 @@ public class MessagingRepository : IMessagingRepository
             .Include(conversation => conversation.Participants)
             .AsSplitQuery()
             .Where(conversation =>
-                conversation.Participants.Any(participant => participant.UserId == userId && !participant.IsArchived) ||
-                conversation.BuyerUserId == userId ||
-                conversation.SellerUserId == userId)
+                conversation.Participants.Any(participant =>
+                    participant.UserId == userId &&
+                    participant.IsArchived == archived))
             .OrderByDescending(conversation => conversation.LastMessageAt ?? conversation.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);

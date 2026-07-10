@@ -8,6 +8,7 @@ public interface IMessagingService
     Task<ServiceResult<List<ConversationCardDto>>> GetUserConversationsAsync(
         int userId,
         int take = 20,
+        bool archived = false,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<ConversationDetailDto>> GetConversationDetailAsync(
@@ -31,6 +32,12 @@ public interface IMessagingService
 
     Task<ServiceResult<bool>> MarkAsReadAsync(
         MarkConversationReadRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<bool>> SetArchivedAsync(
+        int conversationId,
+        int userId,
+        bool isArchived,
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult<UnreadCountDto>> GetUnreadCountAsync(

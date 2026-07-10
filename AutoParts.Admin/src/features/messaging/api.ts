@@ -11,11 +11,13 @@ import type {
   UnreadCount,
 } from "./types"
 
-export async function getConversations(params: { take?: number } = {}) {
+export async function getConversations(
+  params: { take?: number; archived?: boolean } = {}
+) {
   const response = await apiClient.get<
     ConversationSummary[] | { data: ConversationSummary[] }
   >("/api/messaging/conversations", {
-    params: { take: params.take ?? 50 },
+    params: { take: params.take ?? 50, archived: params.archived ?? false },
   })
 
   return unwrapApiResponse<ConversationSummary[]>(response.data) ?? []
@@ -57,6 +59,24 @@ export async function sendMessage(
 export async function markConversationRead(id: number) {
   const response = await apiClient.post<boolean | { data: boolean }>(
     `/api/messaging/conversations/${id}/read`,
+    {}
+  )
+
+  return unwrapApiResponse<boolean>(response.data)
+}
+
+export async function archiveConversation(id: number) {
+  const response = await apiClient.post<boolean | { data: boolean }>(
+    `/api/messaging/conversations/${id}/archive`,
+    {}
+  )
+
+  return unwrapApiResponse<boolean>(response.data)
+}
+
+export async function unarchiveConversation(id: number) {
+  const response = await apiClient.post<boolean | { data: boolean }>(
+    `/api/messaging/conversations/${id}/unarchive`,
     {}
   )
 

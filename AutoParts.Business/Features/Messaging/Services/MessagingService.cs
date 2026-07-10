@@ -40,6 +40,7 @@ public class MessagingService : IMessagingService
     public async Task<ServiceResult<List<ConversationCardDto>>> GetUserConversationsAsync(
         int userId,
         int take = 20,
+        bool archived = false,
         CancellationToken cancellationToken = default)
     {
         if (userId <= 0)
@@ -48,6 +49,7 @@ public class MessagingService : IMessagingService
         var conversations = await _messagingRepository.GetUserConversationsAsync(
             userId,
             NormalizeTake(take),
+            archived,
             cancellationToken);
 
         var cards = conversations
@@ -314,6 +316,43 @@ public class MessagingService : IMessagingService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ServiceResult<bool>.Success(true, _localizer["Messaging.MarkedAsRead"]);
+    }
+
+    public async Task<ServiceResult<bool>> SetArchivedAsync(
+        int conversationId,
+        int userId,
+        bool isArchived,
+        CancellationToken cancellationToken = default)
+    {
+        if (conversationId <= 0 || userId <= 0)
+            return ServiceResult<bool>.Failure(_localizer["Messaging.InvalidParticipant"]);
+
+        var conversation = await LoadTrackedConversationAsync(conversationId, cancellationToken);
+
+        if (conversation is null)
+            return ServiceResult<bool>.Failure(_localizer["Messaging.ConversationNotFound"]);
+
+        var participant = conversation.Participants
+            .FirstOrDefault(item => item.UserId == userId);
+
+        if (participant is null)
+            return ServiceResult<bool>.Failure(_localizer["Messaging.InvalidParticipant"]);
+
+        participant.IsArchived = isArchived;
+
+        if (conversation.BuyerUserId == userId)
+            conversation.IsBuyerArchived = isArchived;
+
+        if (conversation.SellerUserId == userId)
+            conversation.IsSellerArchived = isArchived;
+
+        conversation.UpdatedAt = DateTime.UtcNow;
+
+        _unitOfWork.Repository<ConversationParticipant>().Update(participant);
+        _unitOfWork.Repository<Conversation>().Update(conversation);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return ServiceResult<bool>.Success(true, _localizer["Messaging.ConversationsLoaded"]);
     }
 
     public async Task<ServiceResult<UnreadCountDto>> GetUnreadCountAsync(

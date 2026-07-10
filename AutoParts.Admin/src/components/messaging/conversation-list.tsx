@@ -15,6 +15,9 @@ export function ConversationList({
   isLoading,
   isError,
   onRetry,
+  archiveMode = false,
+  isMutatingId,
+  onArchiveToggle,
 }: {
   conversations?: ConversationSummary[]
   basePath: string
@@ -22,6 +25,9 @@ export function ConversationList({
   isLoading?: boolean
   isError?: boolean
   onRetry?: () => void
+  archiveMode?: boolean
+  isMutatingId?: number
+  onArchiveToggle?: (conversation: ConversationSummary) => void
 }) {
   if (isLoading) {
     return (
@@ -69,6 +75,9 @@ export function ConversationList({
           conversation={conversation}
           href={`${basePath}/${conversation.id}`}
           active={conversation.id === activeId}
+          archiveMode={archiveMode}
+          isMutating={isMutatingId === conversation.id}
+          onArchiveToggle={onArchiveToggle}
         />
       ))}
     </div>
