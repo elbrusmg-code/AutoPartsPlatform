@@ -15,6 +15,9 @@ namespace AutoParts.Business.Features.Monetization.Services;
 
 public class MonetizationService : IMonetizationService
 {
+    private const string PaidPromotionsUnavailableMessage =
+        "Bu promosiya paketi hələ ödəniş sistemi aktiv olmadığı üçün əlçatan deyil.";
+
     private static readonly HashSet<string> AllowedPaymentStatuses = new(StringComparer.OrdinalIgnoreCase)
     {
         "pending",
@@ -96,6 +99,9 @@ public class MonetizationService : IMonetizationService
 
         if (!string.Equals(package.TargetType, "listing", StringComparison.OrdinalIgnoreCase))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["PromotionPackages.NotFound"]);
+
+        if (!CanRequestWithoutPayment(package))
+            return ServiceResult<ListingPromotionDto>.Failure(PaidPromotionsUnavailableMessage);
 
         try
         {
@@ -344,6 +350,9 @@ public class MonetizationService : IMonetizationService
 
         if (!IsPublicListing(promotion.Listing))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
+
+        if (!CanApproveWithoutPayment(promotion))
+            return ServiceResult<ListingPromotionDto>.Failure(PaidPromotionsUnavailableMessage);
 
         var now = DateTime.UtcNow;
         promotion.PromotionStatus = "Active";
@@ -795,6 +804,19 @@ public class MonetizationService : IMonetizationService
     {
         return listing.Status == ListingStatus.Approved &&
             (!listing.ExpiresAt.HasValue || listing.ExpiresAt > DateTime.UtcNow);
+    }
+
+    private static bool CanRequestWithoutPayment(PromotionPackage package)
+    {
+        return package.IsFreeCurrently && package.Price <= 0m;
+    }
+
+    private static bool CanApproveWithoutPayment(ListingPromotion promotion)
+    {
+        return promotion.IsFree &&
+            promotion.PaymentTransactionId is null &&
+            promotion.PromotionPackage.IsFreeCurrently &&
+            promotion.PromotionPackage.Price <= 0m;
     }
 
     private async Task<PaymentTransaction> CreatePaymentTransactionEntityAsync(

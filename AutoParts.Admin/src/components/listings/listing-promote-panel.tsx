@@ -30,6 +30,9 @@ import { sellerDashboardKeys } from "@/features/seller-dashboard/hooks"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { formatDate, formatMoney } from "@/lib/format"
 
+const PAID_PROMOTION_UNAVAILABLE =
+  "Bu promosiya paketi hələ ödəniş sistemi aktiv olmadığı üçün əlçatan deyil."
+
 export function ListingPromotePanel({
   listingId,
   backHref,
@@ -53,6 +56,9 @@ export function ListingPromotePanel({
     [packagesQuery.data]
   )
   const selectedPackage = packages.find((item) => item.id === selectedPackageId)
+  const selectedPackageUnavailable = selectedPackage
+    ? isPackageUnavailable(selectedPackage)
+    : false
   const blockingPromotion = listing?.activePromotions?.find((promotion) =>
     isBlockingPromotionStatus(promotion.status)
   )
@@ -66,6 +72,11 @@ export function ListingPromotePanel({
 
     if (!canCreatePromotion) {
       toast.error("Bu elanda artıq gözləyən və ya aktiv promosiya var.")
+      return
+    }
+
+    if (selectedPackageUnavailable) {
+      toast.error(PAID_PROMOTION_UNAVAILABLE)
       return
     }
 
@@ -90,7 +101,7 @@ export function ListingPromotePanel({
   }
 
   if (!Number.isFinite(listingId) || listingId <= 0) {
-    return <PromoteError backHref={backHref} message="Elan tap?lmad?." />
+    return <PromoteError backHref={backHref} message="Elan tapılmadı." />
   }
 
   if (listingQuery.isLoading || packagesQuery.isLoading) {
@@ -101,7 +112,7 @@ export function ListingPromotePanel({
     return (
       <PromoteError
         backHref={backHref}
-        message={getApiErrorMessage(listingQuery.error) || "Elan tap?lmad?."}
+        message={getApiErrorMessage(listingQuery.error) || "Elan tapılmadı."}
       />
     )
   }
@@ -194,7 +205,11 @@ export function ListingPromotePanel({
               key={item.id}
               item={item}
               selected={item.id === selectedPackageId}
-              onSelect={() => setSelectedPackageId(item.id)}
+              onSelect={() => {
+                if (!isPackageUnavailable(item)) {
+                  setSelectedPackageId(item.id)
+                }
+              }}
             />
           ))
         )}
@@ -210,12 +225,18 @@ export function ListingPromotePanel({
               ? `${selectedPackage.durationDays ?? 0} ${t("promotions.days", language)} · ${formatPriceState(selectedPackage)}`
               : t("promotions.pendingApproval", language)}
           </p>
+          {selectedPackageUnavailable ? (
+            <p className="mt-1 text-xs font-medium text-amber-700">
+              {PAID_PROMOTION_UNAVAILABLE}
+            </p>
+          ) : null}
         </div>
         <Button
           className="h-11 bg-red-600 text-white hover:bg-red-700"
           disabled={
             !canPromote ||
             !canCreatePromotion ||
+            selectedPackageUnavailable ||
             !selectedPackageId ||
             createPromotion.isPending
           }
@@ -239,11 +260,15 @@ function PackageCard({
   onSelect: () => void
 }) {
   const language = useCurrentLanguage()
+  const unavailable = isPackageUnavailable(item)
 
   return (
     <button
       type="button"
-      className={`rounded-lg border bg-white p-4 text-left shadow-sm transition hover:border-blue-300 ${
+      disabled={unavailable}
+      className={`rounded-lg border bg-white p-4 text-left shadow-sm transition ${
+        unavailable ? "cursor-not-allowed opacity-70" : "hover:border-blue-300"
+      } ${
         selected ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200"
       }`}
       onClick={onSelect}
@@ -268,10 +293,20 @@ function PackageCard({
         <Badge className="bg-emerald-50 text-emerald-700">
           {formatPriceState(item)}
         </Badge>
+        {unavailable ? (
+          <Badge className="bg-amber-50 text-amber-800">
+            Hələ əlçatan deyil
+          </Badge>
+        ) : null}
       </div>
       {item.futurePrice && item.futurePrice > 0 ? (
         <p className="mt-3 text-xs font-medium text-slate-500">
           Gələcək qiymət: {formatMoney(item.futurePrice, item.currencyCode)}
+        </p>
+      ) : null}
+      {unavailable ? (
+        <p className="mt-3 text-xs font-medium text-amber-700">
+          Ödəniş sistemi aktiv ediləndə bu paket müraciət üçün açılacaq.
         </p>
       ) : null}
       <ul className="mt-3 space-y-1 text-xs leading-5 text-slate-600">
@@ -351,11 +386,15 @@ function isBlockingPromotionStatus(value?: string | null) {
 }
 
 function formatPriceState(item: PromotionPackage) {
-  if (item.isFreeCurrently) {
+  if (item.isFreeCurrently && (item.price ?? 0) <= 0) {
     return "Hazırda pulsuz"
   }
 
   return formatMoney(item.price, item.currencyCode)
+}
+
+function isPackageUnavailable(item: PromotionPackage) {
+  return item.isFreeCurrently !== true || (item.price ?? 0) > 0
 }
 
 function formatPromotionEffect(item: PromotionPackage) {

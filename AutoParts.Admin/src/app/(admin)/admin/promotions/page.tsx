@@ -23,6 +23,9 @@ import type { ListingPromotion } from "@/features/promotions/types"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { formatDate, formatMoney } from "@/lib/format"
 
+const PAID_PROMOTION_UNAVAILABLE =
+  "Ödəniş sistemi aktiv olmadığı üçün paid paket təsdiqlənə bilməz."
+
 export default function AdminPromotionsPage() {
   const queryClient = useQueryClient()
   const promotionsQuery = useAdminPromotions()
@@ -37,9 +40,7 @@ export default function AdminPromotionsPage() {
     const normalized = query.trim().toLowerCase()
     const items = promotionsQuery.data ?? []
 
-    if (!normalized) {
-      return items
-    }
+    if (!normalized) return items
 
     return items.filter((item) =>
       [
@@ -208,6 +209,7 @@ function PromotionRow({
   const pending = status === "pending"
   const active = status === "active"
   const cancellable = pending || active
+  const unsafePaidPromotion = isPaidPromotionUnavailable(promotion)
   const publicHref = promotion.listingSlug
     ? `/listings/${promotion.listingSlug}`
     : promotion.listingId
@@ -273,6 +275,10 @@ function PromotionRow({
             <p className="text-xs text-slate-500">
               Aktiv promosiya yalnız ləğv edilə bilər.
             </p>
+          ) : unsafePaidPromotion ? (
+            <p className="text-xs text-amber-700">
+              Bu paket ödəniş sistemi aktiv olmadığı üçün təsdiqlənə bilməz.
+            </p>
           ) : (
             <p className="text-xs text-slate-500">
               Gözləyən müraciət təsdiqlənə, rədd edilə və ya ləğv edilə bilər.
@@ -310,8 +316,8 @@ function PromotionRow({
           </Button>
           <Button
             className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
-            disabled={!pending || busy}
-            title={pending ? "Gözləyən müraciəti təsdiqlə" : "Yalnız Pending statusu təsdiqlənə bilər"}
+            disabled={!pending || unsafePaidPromotion || busy}
+            title={getApproveDisabledReason(pending, unsafePaidPromotion)}
             onClick={onApprove}
           >
             <CheckCircle2 className="size-4" />
@@ -372,13 +378,8 @@ function normalizePromotionStatus(value?: string | null) {
     return "pending"
   }
 
-  if (normalized === "cancelled" || normalized === "canceled") {
-    return "cancelled"
-  }
-
-  if (normalized === "failed") {
-    return "rejected"
-  }
+  if (normalized === "cancelled" || normalized === "canceled") return "cancelled"
+  if (normalized === "failed") return "rejected"
 
   return normalized
 }
@@ -391,12 +392,26 @@ function formatStatusLabel(status: string) {
   return "Təsdiq gözləyir"
 }
 
+function getApproveDisabledReason(pending: boolean, unsafePaidPromotion: boolean) {
+  if (unsafePaidPromotion) return PAID_PROMOTION_UNAVAILABLE
+
+  return pending
+    ? "Gözləyən müraciəti təsdiqlə"
+    : "Yalnız Pending statusu təsdiqlənə bilər"
+}
+
 function formatCurrentPrice(promotion: ListingPromotion) {
-  if (promotion.isFreeCurrently || promotion.isFree) {
+  if (promotion.isFreeCurrently && (promotion.amount ?? 0) <= 0 && promotion.isFree) {
     return "Hazırda pulsuz"
   }
 
   return formatMoney(promotion.amount, promotion.currencyCode)
+}
+
+function isPaidPromotionUnavailable(promotion: ListingPromotion) {
+  return promotion.isFree !== true ||
+    promotion.isFreeCurrently !== true ||
+    (promotion.amount ?? 0) > 0
 }
 
 function formatFuturePrice(promotion: ListingPromotion) {
