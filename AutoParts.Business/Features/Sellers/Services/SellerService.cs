@@ -1,12 +1,14 @@
 using AutoParts.Business.Common;
 using AutoParts.Business.Common.Localization;
 using AutoParts.Business.Common.Models;
+using AutoParts.Business.Features.Listings.Dtos;
 using AutoParts.Business.Features.Listings.Mappings;
 using AutoParts.Business.Features.Sellers.Dtos;
 using AutoParts.Business.Features.Sellers.Interfaces;
 using AutoParts.Business.Features.Sellers.Mappings;
 using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
+using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Enums;
 using AutoParts.Data.Repositories.Interfaces;
@@ -171,6 +173,8 @@ public class SellerService : ISellerService
         if (matched is null || matched.User is null)
             return ServiceResult<IndividualSellerPublicDto>.Failure(_localizer["Sellers.NotFound"]);
 
+        var activePromotions = _unitOfWork.Repository<ListingPromotion>().Query();
+
         var listings = await _unitOfWork.Repository<Listing>()
             .Query()
             .AsNoTracking()
@@ -191,8 +195,16 @@ public class SellerService : ISellerService
                 !listing.IsGuestListing &&
                 listing.Status == ListingStatus.Approved &&
                 (!listing.ExpiresAt.HasValue || listing.ExpiresAt > utcNow))
-            .OrderByDescending(listing => listing.IsVip)
-            .ThenByDescending(listing => listing.IsFeatured)
+            .OrderByDescending(listing => activePromotions.Any(promotion =>
+                    promotion.ListingId == listing.Id &&
+                    promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
+                    promotion.StartsAt <= utcNow &&
+                    promotion.EndsAt > utcNow &&
+                    (promotion.PromotionPackage.MakesVip ||
+                        promotion.PromotionPackage.MakesFeatured ||
+                        promotion.PromotionPackage.HighlightsListing ||
+                        promotion.PromotionPackage.MovesToTop)))
             .ThenByDescending(listing => listing.CreatedAt)
             .Take(24)
             .ToListAsync(cancellationToken);
@@ -205,6 +217,7 @@ public class SellerService : ISellerService
             card.IndividualSellerSlug = matched.Slug;
             return card;
         }).ToList();
+        await EnrichActivePromotionTypesAsync(cards, cancellationToken);
 
         return ServiceResult<IndividualSellerPublicDto>.Success(
             new IndividualSellerPublicDto
@@ -217,6 +230,58 @@ public class SellerService : ISellerService
                 Listings = cards
             },
             _localizer["Sellers.DetailLoaded"]);
+    }
+
+    private async Task EnrichActivePromotionTypesAsync(
+        IReadOnlyList<ListingCardDto> cards,
+        CancellationToken cancellationToken)
+    {
+        if (cards.Count == 0)
+            return;
+
+        var utcNow = DateTime.UtcNow;
+        var listingIds = cards.Select(card => card.Id).Distinct().ToArray();
+
+        var promotionRows = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .Include(promotion => promotion.PromotionPackage)
+            .Where(promotion =>
+                listingIds.Contains(promotion.ListingId) &&
+                promotion.IsActive &&
+                promotion.PromotionStatus == "Active" &&
+                promotion.StartsAt <= utcNow &&
+                promotion.EndsAt > utcNow)
+            .Select(promotion => new
+            {
+                promotion.ListingId,
+                PromotionType = promotion.PromotionPackage.MakesVip
+                    ? "VIP"
+                    : promotion.PromotionPackage.MovesToTop
+                        ? "SearchBoost"
+                        : promotion.PromotionPackage.MakesFeatured || promotion.PromotionPackage.HighlightsListing
+                            ? "Featured"
+                            : null
+            })
+            .ToListAsync(cancellationToken);
+
+        var promotionTypes = promotionRows
+            .Where(row => row.PromotionType != null)
+            .GroupBy(row => row.ListingId)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .Select(row => row.PromotionType!)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList());
+
+        foreach (var card in cards)
+        {
+            card.ActivePromotionTypes = promotionTypes.GetValueOrDefault(card.Id) ?? new List<string>();
+            card.IsVip = card.ActivePromotionTypes.Contains("VIP");
+            card.IsFeatured = card.ActivePromotionTypes.Any(type =>
+                type is "Featured" or "SearchBoost");
+        }
     }
 
     public async Task<ServiceResult<SellerProfileMutationResultDto>> CreateAsync(

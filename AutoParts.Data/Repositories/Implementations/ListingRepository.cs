@@ -190,18 +190,18 @@ public class ListingRepository : IListingRepository
             var utcNow = DateTime.UtcNow;
             listings = query.IsVip.Value
                 ? listings.Where(listing =>
-                    listing.IsVip ||
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= utcNow &&
                         promotion.EndsAt > utcNow &&
                         promotion.PromotionPackage.MakesVip))
                 : listings.Where(listing =>
-                    !listing.IsVip &&
                     !_context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= utcNow &&
                         promotion.EndsAt > utcNow &&
                         promotion.PromotionPackage.MakesVip));
@@ -212,20 +212,20 @@ public class ListingRepository : IListingRepository
             var utcNow = DateTime.UtcNow;
             listings = query.IsFeatured.Value
                 ? listings.Where(listing =>
-                    listing.IsFeatured ||
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= utcNow &&
                         promotion.EndsAt > utcNow &&
                         (promotion.PromotionPackage.MakesFeatured ||
                             promotion.PromotionPackage.HighlightsListing ||
                             promotion.PromotionPackage.MovesToTop)))
                 : listings.Where(listing =>
-                    !listing.IsFeatured &&
                     !_context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= utcNow &&
                         promotion.EndsAt > utcNow &&
                         (promotion.PromotionPackage.MakesFeatured ||
@@ -325,10 +325,11 @@ public class ListingRepository : IListingRepository
         return query.SortBy switch
         {
             ListingSearchSortOption.Oldest => listings
-                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesVip ||
@@ -338,10 +339,11 @@ public class ListingRepository : IListingRepository
                 .ThenBy(listing => listing.CreatedAt)
                 .ThenBy(listing => listing.Id),
             ListingSearchSortOption.PriceLowToHigh => listings
-                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesVip ||
@@ -352,10 +354,11 @@ public class ListingRepository : IListingRepository
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.PriceHighToLow => listings
-                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesVip ||
@@ -366,17 +369,19 @@ public class ListingRepository : IListingRepository
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.VipFirst => listings
-                .OrderByDescending(listing => listing.IsVip ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         promotion.PromotionPackage.MakesVip))
-                .ThenByDescending(listing => listing.IsFeatured ||
+                .ThenByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesFeatured ||
@@ -385,29 +390,32 @@ public class ListingRepository : IListingRepository
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.FeaturedFirst => listings
-                .OrderByDescending(listing => listing.IsFeatured ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesFeatured ||
                             promotion.PromotionPackage.HighlightsListing ||
                             promotion.PromotionPackage.MovesToTop)))
-                .ThenByDescending(listing => listing.IsVip ||
+                .ThenByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         promotion.PromotionPackage.MakesVip))
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.MostViewed => listings
-                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesVip ||
@@ -418,10 +426,11 @@ public class ListingRepository : IListingRepository
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             _ => listings
-                .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+                .OrderByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
+                        promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
                         (promotion.PromotionPackage.MakesVip ||
@@ -450,10 +459,11 @@ public class ListingRepository : IListingRepository
         var utcNow = DateTime.UtcNow;
 
         return await ActiveListingsQuery()
-            .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+            .OrderByDescending(listing =>
                 _context.ListingPromotions.Any(promotion =>
                     promotion.ListingId == listing.Id &&
                     promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
                     (promotion.PromotionPackage.MakesVip ||
@@ -472,10 +482,10 @@ public class ListingRepository : IListingRepository
 
         return await ActiveListingsQuery()
             .Where(listing =>
-                listing.IsFeatured ||
                 _context.ListingPromotions.Any(promotion =>
                     promotion.ListingId == listing.Id &&
                     promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
                     (promotion.PromotionPackage.MakesFeatured ||
@@ -492,10 +502,10 @@ public class ListingRepository : IListingRepository
 
         return await ActiveListingsQuery()
             .Where(listing =>
-                listing.IsVip ||
                 _context.ListingPromotions.Any(promotion =>
                     promotion.ListingId == listing.Id &&
                     promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
                     promotion.PromotionPackage.MakesVip))
@@ -510,10 +520,11 @@ public class ListingRepository : IListingRepository
 
         return await ActiveListingsQuery()
             .Where(listing => listing.SellerProfileId == sellerProfileId)
-            .OrderByDescending(listing => listing.IsVip || listing.IsFeatured ||
+            .OrderByDescending(listing =>
                 _context.ListingPromotions.Any(promotion =>
                     promotion.ListingId == listing.Id &&
                     promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
                     (promotion.PromotionPackage.MakesVip ||

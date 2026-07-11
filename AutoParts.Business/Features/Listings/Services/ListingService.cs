@@ -696,10 +696,11 @@ public class ListingService : IListingService
             .ThenByDescending(item => listing.PartCategoryId.HasValue && item.PartCategoryId == listing.PartCategoryId)
             .ThenByDescending(item => listing.BrandId.HasValue && item.BrandId == listing.BrandId)
             .ThenByDescending(item => listing.CarModelId.HasValue && item.CarModelId == listing.CarModelId)
-            .ThenByDescending(item => item.IsVip || item.IsFeatured ||
+            .ThenByDescending(item =>
                 activePromotions.Any(promotion =>
                     promotion.ListingId == item.Id &&
                     promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
                     (promotion.PromotionPackage.MakesVip ||
@@ -758,10 +759,11 @@ public class ListingService : IListingService
         }
 
         var sameSeller = await query
-            .OrderByDescending(item => item.IsVip || item.IsFeatured ||
+            .OrderByDescending(item =>
                 activePromotions.Any(promotion =>
                     promotion.ListingId == item.Id &&
                     promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
                     (promotion.PromotionPackage.MakesVip ||
@@ -1417,9 +1419,10 @@ public class ListingService : IListingService
             .Where(promotion => ids.Contains(promotion.ListingId))
             .Where(promotion =>
                 (promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow) ||
-                includePending)
+                (includePending && promotion.PromotionStatus == "Pending"))
             .OrderByDescending(promotion => promotion.IsActive)
             .ThenByDescending(promotion => promotion.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -1474,13 +1477,13 @@ public class ListingService : IListingService
     {
         card.ActivePromotions = promotions.ToList();
         card.ActivePromotionTypes = card.ActivePromotions
-            .Where(promotion => promotion.Status == "active")
+            .Where(promotion => promotion.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
             .Select(promotion => promotion.Type)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        card.IsVip = card.IsVip || card.ActivePromotionTypes.Contains("VIP");
-        card.IsFeatured = card.IsFeatured ||
-            card.ActivePromotionTypes.Any(type => type is "Featured" or "Homepage" or "SearchBoost");
+        card.IsVip = card.ActivePromotionTypes.Contains("VIP");
+        card.IsFeatured = card.ActivePromotionTypes.Any(type =>
+            type is "Featured" or "Homepage" or "SearchBoost");
     }
 
     private static void ApplyPromotionSummary(
@@ -1489,13 +1492,13 @@ public class ListingService : IListingService
     {
         detail.ActivePromotions = promotions.ToList();
         detail.ActivePromotionTypes = detail.ActivePromotions
-            .Where(promotion => promotion.Status == "active")
+            .Where(promotion => promotion.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
             .Select(promotion => promotion.Type)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        detail.IsVip = detail.IsVip || detail.ActivePromotionTypes.Contains("VIP");
-        detail.IsFeatured = detail.IsFeatured ||
-            detail.ActivePromotionTypes.Any(type => type is "Featured" or "Homepage" or "SearchBoost");
+        detail.IsVip = detail.ActivePromotionTypes.Contains("VIP");
+        detail.IsFeatured = detail.ActivePromotionTypes.Any(type =>
+            type is "Featured" or "Homepage" or "SearchBoost");
     }
 
     private static void ApplySellerSummary(ListingSellerSummaryDto summary, SellerProfile seller)
@@ -1533,18 +1536,23 @@ public class ListingService : IListingService
         string? paymentStatus,
         DateTime utcNow)
     {
-        if (promotion.IsActive && promotion.StartsAt <= utcNow && promotion.EndsAt > utcNow)
-            return "active";
+        if (promotion.IsActive &&
+            promotion.PromotionStatus == "Active" &&
+            promotion.StartsAt <= utcNow &&
+            promotion.EndsAt > utcNow)
+            return "Active";
 
-        if (promotion.IsActive && promotion.EndsAt <= utcNow)
-            return "expired";
+        if (promotion.IsActive &&
+            promotion.PromotionStatus == "Active" &&
+            promotion.EndsAt <= utcNow)
+            return "Expired";
 
         return paymentStatus?.Trim().ToLowerInvariant() switch
         {
-            "failed" => "rejected",
-            "cancelled" => "cancelled",
-            "refunded" => "cancelled",
-            _ => "pendingapproval"
+            "failed" => "Rejected",
+            "cancelled" => "Cancelled",
+            "refunded" => "Cancelled",
+            _ => promotion.PromotionStatus
         };
     }
 }

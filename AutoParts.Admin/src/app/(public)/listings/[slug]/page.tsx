@@ -88,6 +88,7 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
   const sameSellerQuery = useSameSellerListings(listing.id, 4)
   const [messageError, setMessageError] = useState<string | null>(null)
   const title = listing.title || listing.partName || t("listings.noName", language)
+  const promotionBadges = getActivePromotionBadges(listing)
 
   async function handleStartConversation() {
     setMessageError(null)
@@ -150,16 +151,9 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
             <Card className="border-slate-200 bg-white">
               <CardContent className="space-y-5 p-5">
                 <div className="flex flex-wrap gap-2">
-                  {listing.isVip ? (
-                    <Badge className="bg-amber-100 text-amber-800">
-                      {t("promotions.vip", language)}
-                    </Badge>
-                  ) : null}
-                  {listing.isFeatured ? (
-                    <Badge className="bg-blue-100 text-blue-800">
-                      {t("listings.selected", language)}
-                    </Badge>
-                  ) : null}
+                  {promotionBadges.map((badge) => (
+                    <PromotionBadge key={badge} value={badge} />
+                  ))}
                   <Badge className="bg-slate-100 text-slate-700">
                     {listing.partCategoryName || t("common.category", language)}
                   </Badge>
@@ -214,16 +208,9 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
             <Card className="border-slate-200 bg-white">
               <CardContent className="space-y-5 p-5">
                 <div className="flex flex-wrap gap-2">
-                  {listing.isVip ? (
-                    <Badge className="bg-amber-100 text-amber-800">
-                      {t("promotions.vip", language)}
-                    </Badge>
-                  ) : null}
-                  {listing.isFeatured ? (
-                    <Badge className="bg-blue-100 text-blue-800">
-                      {t("listings.selected", language)}
-                    </Badge>
-                  ) : null}
+                  {promotionBadges.map((badge) => (
+                    <PromotionBadge key={badge} value={badge} />
+                  ))}
                 </div>
                 <div>
                   <h1 className="hidden break-words text-2xl font-semibold tracking-normal text-slate-950 lg:block">
@@ -812,4 +799,43 @@ function formatCodes(listing: PublicListingDetail) {
     .filter(Boolean)
     .slice(0, 4)
     .join(" / ")
+}
+
+function getActivePromotionBadges(listing: PublicListingDetail) {
+  const badges = new Set<string>()
+
+  ;(listing.activePromotionTypes ?? []).forEach((type) => {
+    const normalized = type.trim().toLowerCase()
+    if (normalized === "vip") badges.add("VIP")
+    else if (normalized === "featured") badges.add("Featured")
+    else if (normalized === "searchboost" || normalized === "bump") badges.add("SearchBoost")
+  })
+
+  return Array.from(badges).slice(0, 3)
+}
+
+function PromotionBadge({ value }: { value: string }) {
+  const language = useCurrentLanguage()
+
+  if (value === "VIP") {
+    return (
+      <Badge className="bg-amber-100 text-amber-800">
+        {t("promotions.vip", language)}
+      </Badge>
+    )
+  }
+
+  if (value === "SearchBoost") {
+    return (
+      <Badge className="bg-emerald-100 text-emerald-800">
+        {t("promotions.searchBoost", language)}
+      </Badge>
+    )
+  }
+
+  return (
+    <Badge className="bg-blue-100 text-blue-800">
+      {t("listings.selected", language)}
+    </Badge>
+  )
 }

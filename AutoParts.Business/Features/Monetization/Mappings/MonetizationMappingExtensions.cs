@@ -42,6 +42,9 @@ public static class MonetizationMappingExtensions
             ListingId = entity.ListingId,
             PromotionPackageId = entity.PromotionPackageId,
             PackageName = entity.PromotionPackage?.Name,
+            PackageCode = entity.PromotionPackage?.Code,
+            PromotionTypeCode = entity.PromotionPackage?.PromotionTypeCode,
+            DurationDays = entity.PromotionPackage?.DurationDays,
             Type = ResolvePromotionType(entity.PromotionPackage),
             // Use PromotionStatus directly (no payment dependency for free promotions)
             StatusCode = entity.PromotionStatus,
@@ -49,7 +52,13 @@ public static class MonetizationMappingExtensions
             StartsAt = entity.StartsAt,
             EndsAt = entity.EndsAt,
             Amount = entity.PromotionPackage?.Price ?? 0m,
+            FuturePrice = entity.PromotionPackage?.FuturePrice,
             IsFree = entity.IsFree,
+            IsFreeCurrently = entity.PromotionPackage?.IsFreeCurrently ?? entity.IsFree,
+            MakesVip = entity.PromotionPackage?.MakesVip ?? false,
+            MakesFeatured = entity.PromotionPackage?.MakesFeatured ?? false,
+            MovesToTop = entity.PromotionPackage?.MovesToTop ?? false,
+            HighlightsListing = entity.PromotionPackage?.HighlightsListing ?? false,
             PaymentTransactionId = entity.PaymentTransactionId,
             ApprovedAt = entity.ApprovedAt,
             ApprovedByAdminId = entity.ApprovedByAdminId,
@@ -192,17 +201,17 @@ public static class MonetizationMappingExtensions
         var utcNow = DateTime.UtcNow;
 
         if (entity.IsActive && entity.StartsAt <= utcNow && entity.EndsAt > utcNow)
-            return "active";
+            return "Active";
 
         if (entity.IsActive && entity.EndsAt <= utcNow)
-            return "expired";
+            return "Expired";
 
         return paymentStatus?.Trim().ToLowerInvariant() switch
         {
-            "failed" => "rejected",
-            "cancelled" => "cancelled",
-            "refunded" => "cancelled",
-            _ => "pendingapproval"
+            "failed" => "Rejected",
+            "cancelled" => "Cancelled",
+            "refunded" => "Cancelled",
+            _ => "Pending"
         };
     }
 }

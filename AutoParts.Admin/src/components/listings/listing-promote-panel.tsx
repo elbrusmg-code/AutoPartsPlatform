@@ -15,7 +15,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { t } from "@/features/language/dictionary"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import type { UiLanguage } from "@/features/language/types"
-import { listingManagementKeys, useMyListingDetail } from "@/features/listing-management/hooks"
+import {
+  listingManagementKeys,
+  useMyListingDetail,
+} from "@/features/listing-management/hooks"
+import type { ListingPromotionSummary } from "@/features/listing-management/types"
 import {
   promotionKeys,
   useCreateListingPromotion,
@@ -49,10 +53,19 @@ export function ListingPromotePanel({
     [packagesQuery.data]
   )
   const selectedPackage = packages.find((item) => item.id === selectedPackageId)
+  const blockingPromotion = listing?.activePromotions?.find((promotion) =>
+    isBlockingPromotionStatus(promotion.status)
+  )
+  const canCreatePromotion = !blockingPromotion
 
   async function submitRequest() {
     if (!selectedPackageId) {
       toast.error(t("promotions.selectPackage", language))
+      return
+    }
+
+    if (!canCreatePromotion) {
+      toast.error("Bu elanda artıq gözləyən və ya aktiv promosiya var.")
       return
     }
 
@@ -77,7 +90,7 @@ export function ListingPromotePanel({
   }
 
   if (!Number.isFinite(listingId) || listingId <= 0) {
-    return <PromoteError backHref={backHref} message="Elan tapılmadı." />
+    return <PromoteError backHref={backHref} message="Elan tap?lmad?." />
   }
 
   if (listingQuery.isLoading || packagesQuery.isLoading) {
@@ -88,7 +101,7 @@ export function ListingPromotePanel({
     return (
       <PromoteError
         backHref={backHref}
-        message={getApiErrorMessage(listingQuery.error) || "Elan tapılmadı."}
+        message={getApiErrorMessage(listingQuery.error) || "Elan tap?lmad?."}
       />
     )
   }
@@ -132,7 +145,7 @@ export function ListingPromotePanel({
       {listing.activePromotions?.length ? (
         <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg">{t("promotions.active", language)}</CardTitle>
+            <CardTitle className="text-lg">Cari promosiya statusu</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2">
             {listing.activePromotions.map((promotion) => (
@@ -145,14 +158,27 @@ export function ListingPromotePanel({
                     {promotion.packageName || promotion.type || "-"}
                   </p>
                   <p className="text-slate-500">
-                    {formatPromotionStatus(promotion.status, language)}
+                    {formatPromotionStatus(promotion.status)}
                   </p>
                 </div>
                 <p className="text-slate-500">
-                  {promotion.endsAt ? formatDate(promotion.endsAt) : "-"}
+                  {formatPromotionTiming(promotion)}
                 </p>
               </div>
             ))}
+            {blockingPromotion ? (
+              <Alert className="border-amber-200 bg-amber-50 text-amber-950">
+                <Rocket className="size-4" />
+                <AlertTitle>Yeni müraciət hələ göndərilə bilməz</AlertTitle>
+                <AlertDescription>
+                  Bu elanda artıq{" "}
+                  {formatPromotionStatus(blockingPromotion.status).toLowerCase()}{" "}
+                  statusunda promosiya var. Yeni paket üçün əvvəlcə mövcud
+                  müraciətin tamamlanmasını və ya aktiv promosiya müddətinin
+                  bitməsini gözləyin.
+                </AlertDescription>
+              </Alert>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
@@ -181,13 +207,18 @@ export function ListingPromotePanel({
           </p>
           <p className="text-sm text-slate-500">
             {selectedPackage
-              ? `${selectedPackage.durationDays ?? 0} ${t("promotions.days", language)}`
+              ? `${selectedPackage.durationDays ?? 0} ${t("promotions.days", language)} · ${formatPriceState(selectedPackage)}`
               : t("promotions.pendingApproval", language)}
           </p>
         </div>
         <Button
           className="h-11 bg-red-600 text-white hover:bg-red-700"
-          disabled={!canPromote || !selectedPackageId || createPromotion.isPending}
+          disabled={
+            !canPromote ||
+            !canCreatePromotion ||
+            !selectedPackageId ||
+            createPromotion.isPending
+          }
           onClick={submitRequest}
         >
           {createPromotion.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -221,23 +252,33 @@ function PackageCard({
         <div className="min-w-0">
           <p className="font-bold text-slate-950">{item.name}</p>
           <p className="mt-1 text-sm leading-6 text-slate-600">
-            {item.description || formatPromotionType(item.type, language)}
+            {item.description || formatPromotionEffect(item)}
           </p>
         </div>
         {selected ? <BadgeCheck className="size-5 shrink-0 text-blue-600" /> : null}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Badge className="bg-blue-50 text-blue-700">
-          {formatPromotionType(item.type, language)}
+          {formatPromotionType(item)}
         </Badge>
         <Badge className="bg-slate-100 text-slate-700">
           <Star className="size-3" />
           {item.durationDays ?? 0} {t("promotions.days", language)}
         </Badge>
         <Badge className="bg-emerald-50 text-emerald-700">
-          {formatMoney(item.price, item.currencyCode)}
+          {formatPriceState(item)}
         </Badge>
       </div>
+      {item.futurePrice && item.futurePrice > 0 ? (
+        <p className="mt-3 text-xs font-medium text-slate-500">
+          Gələcək qiymət: {formatMoney(item.futurePrice, item.currencyCode)}
+        </p>
+      ) : null}
+      <ul className="mt-3 space-y-1 text-xs leading-5 text-slate-600">
+        {formatPromotionEffects(item).map((effect) => (
+          <li key={effect}>{effect}</li>
+        ))}
+      </ul>
     </button>
   )
 }
@@ -271,18 +312,74 @@ function PromoteSkeleton() {
   )
 }
 
-function formatPromotionType(value?: string | null, language: UiLanguage = "az") {
-  const normalized = (value ?? "").trim().toLowerCase()
+function formatPromotionType(item: PromotionPackage, language: UiLanguage = "az") {
+  const normalized = (item.promotionTypeCode || item.type || "").trim().toLowerCase()
+  if (normalized === "premium") return "Premium"
+  if (normalized === "bump") return t("promotions.searchBoost", language)
   if (normalized === "vip") return t("promotions.vip", language)
   if (normalized === "homepage") return t("promotions.homepage", language)
   if (normalized === "searchboost") return t("promotions.searchBoost", language)
   return t("promotions.featured", language)
 }
 
-function formatPromotionStatus(value?: string | null, language: UiLanguage = "az") {
+function formatPromotionStatus(value?: string | null) {
   const normalized = (value ?? "").trim().toLowerCase()
-  if (normalized === "active") return t("promotions.active", language)
-  if (normalized === "rejected") return t("promotions.rejected", language)
-  if (normalized === "expired") return t("promotions.expired", language)
-  return t("promotions.pendingApproval", language)
+  if (normalized === "active") return "Aktivdir"
+  if (normalized === "rejected") return "Rədd edilib"
+  if (normalized === "cancelled" || normalized === "canceled") return "Ləğv edilib"
+  if (normalized === "expired") return "Müddəti bitib"
+  return "Admin təsdiqi gözləyir"
+}
+
+function formatPromotionTiming(promotion: ListingPromotionSummary) {
+  const normalized = (promotion.status ?? "").trim().toLowerCase()
+
+  if (normalized === "active" && promotion.endsAt) {
+    return `Bitir: ${formatDate(promotion.endsAt)}`
+  }
+
+  if (promotion.endsAt) {
+    return formatDate(promotion.endsAt)
+  }
+
+  return "-"
+}
+
+function isBlockingPromotionStatus(value?: string | null) {
+  const normalized = (value ?? "").trim().toLowerCase()
+  return normalized === "pending" || normalized === "pendingapproval" || normalized === "active"
+}
+
+function formatPriceState(item: PromotionPackage) {
+  if (item.isFreeCurrently) {
+    return "Hazırda pulsuz"
+  }
+
+  return formatMoney(item.price, item.currencyCode)
+}
+
+function formatPromotionEffect(item: PromotionPackage) {
+  return formatPromotionEffects(item)[0] ?? "Elanın görünməsini artırır."
+}
+
+function formatPromotionEffects(item: PromotionPackage) {
+  const effects: string[] = []
+
+  if (item.makesVip) {
+    effects.push("VIP badge göstərir və elan sıralamada daha yuxarı görünə bilər.")
+  }
+
+  if (item.makesFeatured) {
+    effects.push("Elanı seçilmiş elan kimi göstərir.")
+  }
+
+  if (item.movesToTop) {
+    effects.push("Axtarış və siyahı sıralamasında elanı yuxarı çəkir.")
+  }
+
+  if (item.highlightsListing) {
+    effects.push("Elanı vizual olaraq daha seçilən edir.")
+  }
+
+  return effects.length > 0 ? effects : ["Elanın görünməsini artırır."]
 }

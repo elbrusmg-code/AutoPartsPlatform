@@ -43,11 +43,16 @@ export default function AdminPromotionsPage() {
 
     return items.filter((item) =>
       [
+        item.id,
+        item.listingId,
         item.listingTitle,
         item.packageName,
+        item.packageCode,
         item.type,
         item.statusCode,
         item.paymentTransactionNumber,
+        item.ownerUserId,
+        item.sellerProfileId,
       ]
         .filter(Boolean)
         .join(" ")
@@ -56,10 +61,14 @@ export default function AdminPromotionsPage() {
     )
   }, [promotionsQuery.data, query])
 
+  async function refreshPromotions() {
+    await queryClient.invalidateQueries({ queryKey: promotionKeys.admin })
+  }
+
   async function approve(id: number) {
     try {
       await approvePromotion.mutateAsync(id)
-      await queryClient.invalidateQueries({ queryKey: promotionKeys.admin })
+      await refreshPromotions()
       toast.success("Önə çıxarma təsdiqləndi.")
     } catch (error) {
       toast.error(getApiErrorMessage(error))
@@ -74,7 +83,7 @@ export default function AdminPromotionsPage() {
 
     try {
       await rejectPromotion.mutateAsync({ id, payload: { reason } })
-      await queryClient.invalidateQueries({ queryKey: promotionKeys.admin })
+      await refreshPromotions()
       setRejectingId(null)
       setReason("")
       toast.success("Önə çıxarma rədd edildi.")
@@ -86,7 +95,7 @@ export default function AdminPromotionsPage() {
   async function cancel(id: number) {
     try {
       await cancelPromotion.mutateAsync(id)
-      await queryClient.invalidateQueries({ queryKey: promotionKeys.admin })
+      await refreshPromotions()
       toast.success("Promosiya ləğv edildi.")
     } catch (error) {
       toast.error(getApiErrorMessage(error))
@@ -98,12 +107,13 @@ export default function AdminPromotionsPage() {
       <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase text-blue-700">Admin</p>
+            <p className="text-xs font-bold uppercase text-blue-700">Moderasiya</p>
             <h1 className="mt-1 text-2xl font-bold text-slate-950">
               Promosiyalar
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              VIP və seçilmiş elan müraciətlərini təsdiqləyin və ya rədd edin.
+              Gözləyən önə çıxarma müraciətlərini yoxlayın, aktivləri izləyin və
+              yalnız icazəli statuslarda əməliyyat edin.
             </p>
           </div>
           <Button
@@ -122,7 +132,7 @@ export default function AdminPromotionsPage() {
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Elan, paket, status və ya ödəniş nömrəsi üzrə axtar"
+            placeholder="Elan, paket, status, istifadəçi və ya ödəniş nömrəsi üzrə axtar"
             className="h-11"
           />
 
@@ -196,7 +206,8 @@ function PromotionRow({
 }) {
   const status = normalizePromotionStatus(promotion.statusCode)
   const pending = status === "pending"
-  const cancellable = status === "pending" || status === "active"
+  const active = status === "active"
+  const cancellable = pending || active
   const publicHref = promotion.listingSlug
     ? `/listings/${promotion.listingSlug}`
     : promotion.listingId
@@ -205,33 +216,69 @@ function PromotionRow({
 
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-start">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+      <div className="grid gap-4 xl:grid-cols-[1fr_auto] xl:items-start">
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
               <Rocket className="size-5" />
             </span>
-            <div className="min-w-0">
-              <h2 className="truncate font-bold text-slate-950">
-                {promotion.listingTitle || `Elan #${promotion.listingId ?? promotion.id}`}
-              </h2>
-              <p className="text-sm text-slate-500">
-                {promotion.packageName || "-"} · {promotion.type || "-"}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="min-w-0 break-words font-bold text-slate-950">
+                  {promotion.listingTitle || `Elan #${promotion.listingId ?? promotion.id}`}
+                </h2>
+                <StatusBadge value={promotion.statusCode} />
+              </div>
+              <p className="mt-1 text-sm text-slate-500">
+                Elan #{promotion.listingId ?? "-"} · Promosiya #{promotion.id}
               </p>
             </div>
-            <StatusBadge value={promotion.statusCode} />
           </div>
-          <div className="grid gap-2 text-sm sm:grid-cols-4">
-            <Info label="Məbləğ" value={formatMoney(promotion.amount, promotion.currencyCode)} />
+
+          <div className="grid gap-2 text-sm md:grid-cols-2 xl:grid-cols-4">
+            <Info label="Paket" value={promotion.packageName || "-"} />
+            <Info label="Tip" value={formatPromotionType(promotion)} />
+            <Info
+              label="Müddət"
+              value={promotion.durationDays ? `${promotion.durationDays} gün` : "-"}
+            />
+            <Info label="Cari qiymət" value={formatCurrentPrice(promotion)} />
+            <Info label="Gələcək qiymət" value={formatFuturePrice(promotion)} />
             <Info label="Yaradıldı" value={formatDate(promotion.createdAt)} />
             <Info label="Başlayır" value={formatDate(promotion.startsAt)} />
             <Info label="Bitir" value={formatDate(promotion.endsAt)} />
           </div>
+
+          <div className="grid gap-2 text-sm md:grid-cols-3">
+            <Info label="Owner user" value={formatId(promotion.ownerUserId)} />
+            <Info label="Seller profile" value={formatId(promotion.sellerProfileId)} />
+            <Info label="Requested by" value={formatId(promotion.requestedByUserId)} />
+          </div>
+
+          <p className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            {formatPromotionEffect(promotion)}
+          </p>
+
           {promotion.rejectionReason ? (
             <p className="rounded-md border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-800">
               Səbəb: {promotion.rejectionReason}
             </p>
           ) : null}
+
+          {!pending && !active ? (
+            <p className="text-xs text-slate-500">
+              Bu statusda təsdiq, rədd və ləğv əməliyyatı bağlıdır.
+            </p>
+          ) : active ? (
+            <p className="text-xs text-slate-500">
+              Aktiv promosiya yalnız ləğv edilə bilər.
+            </p>
+          ) : (
+            <p className="text-xs text-slate-500">
+              Gözləyən müraciət təsdiqlənə, rədd edilə və ya ləğv edilə bilər.
+            </p>
+          )}
+
           {rejecting ? (
             <div className="space-y-2">
               <Textarea
@@ -250,20 +297,21 @@ function PromotionRow({
                   Rədd et
                 </Button>
                 <Button variant="outline" disabled={busy} onClick={onRejectCancel}>
-                  Ləğv et
+                  İmtina et
                 </Button>
               </div>
             </div>
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+        <div className="flex flex-col gap-2 sm:flex-row xl:flex-col">
           <Button asChild variant="outline" className="h-10">
             <Link href={publicHref}>Elana bax</Link>
           </Button>
           <Button
             className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
             disabled={!pending || busy}
+            title={pending ? "Gözləyən müraciəti təsdiqlə" : "Yalnız Pending statusu təsdiqlənə bilər"}
             onClick={onApprove}
           >
             <CheckCircle2 className="size-4" />
@@ -273,6 +321,7 @@ function PromotionRow({
             variant="outline"
             className="h-10"
             disabled={!pending || busy}
+            title={pending ? "Rədd səbəbi daxil et" : "Yalnız Pending statusu rədd edilə bilər"}
             onClick={onRejectStart}
           >
             <XCircle className="size-4" />
@@ -282,6 +331,7 @@ function PromotionRow({
             variant="outline"
             className="h-10"
             disabled={!cancellable || busy}
+            title={cancellable ? "Promosiyanı ləğv et" : "Yalnız Pending və Active statusu ləğv edilə bilər"}
             onClick={onCancel}
           >
             <XCircle className="size-4" />
@@ -298,28 +348,15 @@ function StatusBadge({ value }: { value?: string | null }) {
   const className =
     normalized === "active"
       ? "bg-emerald-100 text-emerald-800"
-      : normalized === "rejected" || normalized === "failed"
+      : normalized === "rejected"
         ? "bg-rose-100 text-rose-800"
         : normalized === "expired"
           ? "bg-orange-100 text-orange-800"
           : normalized === "cancelled"
             ? "bg-slate-100 text-slate-700"
-          : "bg-amber-100 text-amber-800"
+            : "bg-amber-100 text-amber-800"
 
-  if (normalized === "cancelled") {
-    return <Badge className={className}>Ləğv edilib</Badge>
-  }
-
-  const label =
-    normalized === "active"
-      ? "Aktiv"
-      : normalized === "rejected" || normalized === "failed"
-        ? "Rədd edilib"
-        : normalized === "expired"
-          ? "Vaxtı bitib"
-          : "Gözləyir"
-
-  return <Badge className={className}>{label}</Badge>
+  return <Badge className={className}>{formatStatusLabel(normalized)}</Badge>
 }
 
 function normalizePromotionStatus(value?: string | null) {
@@ -339,14 +376,63 @@ function normalizePromotionStatus(value?: string | null) {
     return "cancelled"
   }
 
+  if (normalized === "failed") {
+    return "rejected"
+  }
+
   return normalized
+}
+
+function formatStatusLabel(status: string) {
+  if (status === "active") return "Aktiv"
+  if (status === "rejected") return "Rədd edilib"
+  if (status === "cancelled") return "Ləğv edilib"
+  if (status === "expired") return "Müddəti bitib"
+  return "Təsdiq gözləyir"
+}
+
+function formatCurrentPrice(promotion: ListingPromotion) {
+  if (promotion.isFreeCurrently || promotion.isFree) {
+    return "Hazırda pulsuz"
+  }
+
+  return formatMoney(promotion.amount, promotion.currencyCode)
+}
+
+function formatFuturePrice(promotion: ListingPromotion) {
+  if (promotion.futurePrice && promotion.futurePrice > 0) {
+    return formatMoney(promotion.futurePrice, promotion.currencyCode)
+  }
+
+  return "-"
+}
+
+function formatPromotionType(promotion: ListingPromotion) {
+  return promotion.promotionTypeCode || promotion.type || promotion.packageCode || "-"
+}
+
+function formatPromotionEffect(promotion: ListingPromotion) {
+  const effects: string[] = []
+
+  if (promotion.makesVip) effects.push("VIP badge və daha yuxarı görünmə")
+  if (promotion.makesFeatured) effects.push("Seçilmiş elan görünüşü")
+  if (promotion.movesToTop) effects.push("Axtarış/siyahıda yuxarı çəkmə")
+  if (promotion.highlightsListing) effects.push("Vizual vurğulama")
+
+  return effects.length > 0
+    ? effects.join(" · ")
+    : "Paket effekti backend məlumatına görə ayrıca göstərilmir."
+}
+
+function formatId(value?: number | null) {
+  return value ? `#${value}` : "-"
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md bg-slate-50 px-3 py-2">
+    <div className="min-w-0 rounded-md bg-slate-50 px-3 py-2">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-0.5 truncate font-semibold text-slate-900">{value}</p>
+      <p className="mt-0.5 break-words font-semibold text-slate-900">{value}</p>
     </div>
   )
 }
@@ -354,9 +440,9 @@ function Info({ label, value }: { label: string; value: string }) {
 function PromotionsSkeleton() {
   return (
     <div className="space-y-3">
-      <Skeleton className="h-36 rounded-lg" />
-      <Skeleton className="h-36 rounded-lg" />
-      <Skeleton className="h-36 rounded-lg" />
+      <Skeleton className="h-48 rounded-lg" />
+      <Skeleton className="h-48 rounded-lg" />
+      <Skeleton className="h-48 rounded-lg" />
     </div>
   )
 }
