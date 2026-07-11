@@ -34,7 +34,12 @@ export function MessageComposer({
       return
     }
 
-    await onSend(trimmed, attachments)
+    try {
+      await onSend(trimmed, attachments)
+    } catch {
+      return
+    }
+
     setBody("")
     setAttachments([])
   }

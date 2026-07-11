@@ -26,6 +26,7 @@ import type {
   MessageAttachmentInput,
   MessageItem,
 } from "@/features/messaging/types"
+import { getApiErrorMessage } from "@/lib/api-client"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 
 export function MessagingDetailPage({
@@ -141,8 +142,9 @@ export function MessagingDetailPage({
     setSendError(null)
     try {
       await sendMutation.mutateAsync({ body, attachments })
-    } catch {
-      setSendError("Mesaj gonderilmedi. Yeniden cehd edin.")
+    } catch (error) {
+      setSendError(getApiErrorMessage(error) || "Mesaj göndərilmədi. Yenidən cəhd edin.")
+      throw error
     }
   }
 

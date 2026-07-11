@@ -20,6 +20,7 @@ public class MessagingService : IMessagingService
     private readonly IMessagingRepository _messagingRepository;
     private readonly IListingRepository _listingRepository;
     private readonly ISellerRepository _sellerRepository;
+    private readonly IAdminRepository _adminRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBusinessLocalizer _localizer;
 
@@ -27,12 +28,14 @@ public class MessagingService : IMessagingService
         IMessagingRepository messagingRepository,
         IListingRepository listingRepository,
         ISellerRepository sellerRepository,
+        IAdminRepository adminRepository,
         IUnitOfWork unitOfWork,
         IBusinessLocalizer localizer)
     {
         _messagingRepository = messagingRepository;
         _listingRepository = listingRepository;
         _sellerRepository = sellerRepository;
+        _adminRepository = adminRepository;
         _unitOfWork = unitOfWork;
         _localizer = localizer;
     }
@@ -140,6 +143,12 @@ public class MessagingService : IMessagingService
 
         if (listing.SellerProfileId.HasValue && !sellerProfileId.HasValue)
             return ServiceResult<ConversationDetailDto>.Failure(_localizer["Messaging.SellerNotFound"]);
+
+        var blockedKeywordError = await GetBlockedKeywordErrorAsync(
+            request.InitialMessage,
+            cancellationToken);
+        if (blockedKeywordError is not null)
+            return ServiceResult<ConversationDetailDto>.Failure(blockedKeywordError);
 
         var existingConversation = await _messagingRepository.GetListingConversationAsync(
             request.ListingId,
@@ -259,6 +268,12 @@ public class MessagingService : IMessagingService
 
         if (!IsParticipant(conversation, request.SenderUserId))
             return ServiceResult<MessageDto>.Failure(_localizer["Messaging.InvalidParticipant"]);
+
+        var blockedKeywordError = await GetBlockedKeywordErrorAsync(
+            request.Body,
+            cancellationToken);
+        if (blockedKeywordError is not null)
+            return ServiceResult<MessageDto>.Failure(blockedKeywordError);
 
         try
         {
@@ -635,6 +650,30 @@ public class MessagingService : IMessagingService
         }
 
         return attachmentCount > 0 ? "Attachment" : string.Empty;
+    }
+
+    private async Task<string?> GetBlockedKeywordErrorAsync(
+        string? body,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            return null;
+
+        var normalizedBody = body.Trim().ToUpperInvariant();
+        var keywords = await _adminRepository.GetActiveBlockedKeywordsAsync("message", cancellationToken);
+        var matchedKeyword = keywords.FirstOrDefault(keyword =>
+        {
+            var normalizedKeyword = !string.IsNullOrWhiteSpace(keyword.NormalizedKeyword)
+                ? keyword.NormalizedKeyword
+                : keyword.Keyword;
+
+            return !string.IsNullOrWhiteSpace(normalizedKeyword) &&
+                normalizedBody.Contains(normalizedKeyword.Trim().ToUpperInvariant(), StringComparison.Ordinal);
+        });
+
+        return matchedKeyword is null
+            ? null
+            : $"Mesaj qadağan edilmiş söz ehtiva edir: {matchedKeyword.Keyword}.";
     }
 
     private static int NormalizeTake(int take)

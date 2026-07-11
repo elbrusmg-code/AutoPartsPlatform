@@ -14,6 +14,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -29,10 +36,16 @@ import {
 import type { BlockedKeyword } from "@/features/admin-blocked-keywords/types"
 import { getApiErrorMessage } from "@/lib/api-client"
 
+const scopeOptions = [
+  { value: "listing", label: "Elan" },
+  { value: "message", label: "Mesaj" },
+  { value: "all", label: "Hamısı" },
+]
+
 export default function AdminBlockedKeywordsPage() {
   const [editing, setEditing] = useState<BlockedKeyword | null>(null)
   const [keyword, setKeyword] = useState("")
-  const [scopeCode, setScopeCode] = useState("")
+  const [scopeCode, setScopeCode] = useState("listing")
   const blockedKeywordsQuery = useBlockedKeywords()
   const saveKeyword = useSaveBlockedKeyword()
   const deleteKeyword = useDeleteBlockedKeyword()
@@ -45,20 +58,19 @@ export default function AdminBlockedKeywordsPage() {
   function startEdit(row: BlockedKeyword) {
     setEditing(row)
     setKeyword(row.keyword)
-    setScopeCode(row.scopeCode ?? "")
+    setScopeCode(normalizeScope(row.scopeCode))
   }
 
   function resetForm() {
     setEditing(null)
     setKeyword("")
-    setScopeCode("")
+    setScopeCode("listing")
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const trimmedKeyword = keyword.trim()
-    const trimmedScopeCode = scopeCode.trim()
     if (!trimmedKeyword) {
       toast.error("Açar söz boş ola bilməz.")
       return
@@ -69,7 +81,7 @@ export default function AdminBlockedKeywordsPage() {
         id: editing?.id,
         payload: {
           keyword: trimmedKeyword,
-          scopeCode: trimmedScopeCode || null,
+          scopeCode,
           isActive: editing?.isActive ?? true,
         },
       })
@@ -86,14 +98,12 @@ export default function AdminBlockedKeywordsPage() {
         id: row.id,
         payload: {
           keyword: row.keyword,
-          scopeCode: row.scopeCode ?? null,
+          scopeCode: normalizeScope(row.scopeCode),
           isActive: !row.isActive,
         },
       })
       toast.success(row.isActive ? "Deaktiv edildi" : "Aktiv edildi")
-      if (editing?.id === row.id) {
-        resetForm()
-      }
+      if (editing?.id === row.id) resetForm()
     } catch (error) {
       toast.error(getApiErrorMessage(error))
     }
@@ -103,9 +113,7 @@ export default function AdminBlockedKeywordsPage() {
     try {
       await deleteKeyword.mutateAsync(row.id)
       toast.success("Qadağan söz silindi")
-      if (editing?.id === row.id) {
-        resetForm()
-      }
+      if (editing?.id === row.id) resetForm()
     } catch (error) {
       toast.error(getApiErrorMessage(error))
     }
@@ -115,7 +123,7 @@ export default function AdminBlockedKeywordsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Qadağan sözlər"
-        description="Elan mətnlərində istifadə olunmamalı sözləri idarə edin."
+        description="Elan və mesaj mətnlərində istifadəsi bloklanacaq sözləri idarə edin."
         actions={
           <Button
             type="button"
@@ -149,13 +157,22 @@ export default function AdminBlockedKeywordsPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="blocked-keyword-scope">Scope</Label>
-              <Input
-                id="blocked-keyword-scope"
+              <Select
                 value={scopeCode}
-                onChange={(event) => setScopeCode(event.target.value)}
-                placeholder="Boş burax"
+                onValueChange={setScopeCode}
                 disabled={saveKeyword.isPending}
-              />
+              >
+                <SelectTrigger id="blocked-keyword-scope">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {scopeOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex items-end gap-2">
               <Button type="submit" disabled={saveKeyword.isPending}>
@@ -197,7 +214,9 @@ export default function AdminBlockedKeywordsPage() {
               {rows.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell className="font-medium">{row.keyword}</TableCell>
-                  <TableCell className="text-slate-500">{row.scopeCode || "Ümumi"}</TableCell>
+                  <TableCell className="text-slate-500">
+                    {formatScope(row.scopeCode)}
+                  </TableCell>
                   <TableCell>
                     <StatusBadge value={row.isActive} />
                   </TableCell>
@@ -236,4 +255,16 @@ export default function AdminBlockedKeywordsPage() {
       )}
     </div>
   )
+}
+
+function normalizeScope(value?: string | null) {
+  const normalized = (value ?? "").trim().toLowerCase()
+  return scopeOptions.some((option) => option.value === normalized)
+    ? normalized
+    : "listing"
+}
+
+function formatScope(value?: string | null) {
+  const normalized = normalizeScope(value)
+  return scopeOptions.find((option) => option.value === normalized)?.label ?? normalized
 }
