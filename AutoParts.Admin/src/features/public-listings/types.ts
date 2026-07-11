@@ -124,6 +124,8 @@ export type PublicListingDetail = PublicListingCard & {
   sellerCityName?: string | null
   sellerSlug?: string | null
   sellerLogoUrl?: string | null
+  sellerLatitude?: number | null
+  sellerLongitude?: number | null
   individualSellerSlug?: string | null
   isVerifiedSeller?: boolean | null
   sellerId?: number | null

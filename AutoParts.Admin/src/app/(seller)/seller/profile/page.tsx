@@ -81,6 +81,8 @@ type StoreProfileFormValues = {
   whatsappNumber: string
   email: string
   address: string
+  latitude: string
+  longitude: string
   websiteUrl: string
   instagramUrl: string
   facebookUrl: string
@@ -121,6 +123,45 @@ function normalizeTimeInput(value?: string | null): string {
   return `${match[1].padStart(2, "0")}:${match[2]}`
 }
 
+function isCoordinateInRange(value: string, min: number, max: number) {
+  const parsed = Number(value.replace(",", "."))
+  return Number.isFinite(parsed) && parsed >= min && parsed <= max
+}
+
+function parseOptionalCoordinate(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return null
+  }
+
+  return Number(trimmed.replace(",", "."))
+}
+
+function formatCoordinate(value?: number | null) {
+  return typeof value === "number" ? String(value) : ""
+}
+
+function buildGoogleMapsHref(latitude?: string | null, longitude?: string | null) {
+  const lat = latitude?.trim()
+  const lng = longitude?.trim()
+
+  if (!lat || !lng) {
+    return null
+  }
+
+  const normalizedLat = lat.replace(",", ".")
+  const normalizedLng = lng.replace(",", ".")
+
+  if (
+    !isCoordinateInRange(normalizedLat, -90, 90) ||
+    !isCoordinateInRange(normalizedLng, -180, 180)
+  ) {
+    return null
+  }
+
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${normalizedLat},${normalizedLng}`)}`
+}
+
 export default function SellerStoreProfilePage() {
   const language = useCurrentLanguage()
   const queryClient = useQueryClient()
@@ -149,6 +190,20 @@ export default function SellerStoreProfilePage() {
             .trim()
             .refine((value) => !value || /.+@.+\..+/.test(value), "Email"),
           address: z.string().trim(),
+          latitude: z
+            .string()
+            .trim()
+            .refine(
+              (value) => !value || isCoordinateInRange(value, -90, 90),
+              "En dairəsi -90 və 90 arasında olmalıdır."
+            ),
+          longitude: z
+            .string()
+            .trim()
+            .refine(
+              (value) => !value || isCoordinateInRange(value, -180, 180),
+              "Uzunluq dairəsi -180 və 180 arasında olmalıdır."
+            ),
           websiteUrl: z.string().trim(),
           instagramUrl: z.string().trim(),
           facebookUrl: z.string().trim(),
@@ -188,6 +243,8 @@ export default function SellerStoreProfilePage() {
       whatsappNumber: "",
       email: "",
       address: "",
+      latitude: "",
+      longitude: "",
       websiteUrl: "",
       instagramUrl: "",
       facebookUrl: "",
@@ -199,6 +256,9 @@ export default function SellerStoreProfilePage() {
   })
   const logoUrl = useWatch({ control: form.control, name: "logoUrl" })
   const coverUrl = useWatch({ control: form.control, name: "coverUrl" })
+  const latitude = useWatch({ control: form.control, name: "latitude" })
+  const longitude = useWatch({ control: form.control, name: "longitude" })
+  const mapsHref = buildGoogleMapsHref(latitude, longitude)
 
   const citiesReady = !citiesQuery.isLoading
   const typesReady = !typesQuery.isLoading
@@ -266,6 +326,8 @@ export default function SellerStoreProfilePage() {
       whatsappNumber: getSellerDashboardWhatsapp(profile) ?? "",
       email: profile.email ?? "",
       address: profile.address ?? "",
+      latitude: formatCoordinate(profile.latitude),
+      longitude: formatCoordinate(profile.longitude),
       websiteUrl: profile.websiteUrl ?? "",
       instagramUrl: profile.instagramUrl ?? "",
       facebookUrl: profile.facebookUrl ?? "",
@@ -323,6 +385,8 @@ export default function SellerStoreProfilePage() {
           whatsappNumber: values.whatsappNumber,
           email: values.email,
           address: values.address,
+          latitude: parseOptionalCoordinate(values.latitude),
+          longitude: parseOptionalCoordinate(values.longitude),
           websiteUrl: values.websiteUrl,
           instagramUrl: values.instagramUrl,
           facebookUrl: values.facebookUrl,
@@ -490,6 +554,66 @@ export default function SellerStoreProfilePage() {
                     </FormItem>
                   )}
                 />
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
+              <CardHeader className="border-b border-slate-100">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <MapPin className="size-5 text-blue-700" />
+                  Dəqiq məkan
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-5 p-5">
+                <p className="text-sm leading-6 text-slate-600">
+                  Google Maps-dən mağazanın koordinatlarını kopyalayıb bura daxil edin.
+                </p>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="latitude"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Latitude</FormLabel>
+                        <FormControl>
+                          <Input
+                            className="h-11"
+                            inputMode="decimal"
+                            placeholder="40.409264"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="longitude"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Longitude</FormLabel>
+                        <FormControl>
+                          <Input
+                            className="h-11"
+                            inputMode="decimal"
+                            placeholder="49.867092"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                {mapsHref ? (
+                  <Button asChild variant="outline" className="h-11 justify-center sm:w-fit">
+                    <a href={mapsHref} target="_blank" rel="noreferrer">
+                      <ExternalLink className="size-4" />
+                      Google Maps-də aç
+                    </a>
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
 

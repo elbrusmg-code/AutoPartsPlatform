@@ -6,6 +6,7 @@ import { useParams, usePathname, useRouter } from "next/navigation"
 import {
   CalendarDays,
   ChevronLeft,
+  ExternalLink,
   Eye,
   Flag,
   ImageIcon,
@@ -383,6 +384,14 @@ function ListingContactCard({
               </Link>
             </Button>
           ) : null}
+          {contact.mapsHref ? (
+            <Button asChild variant="outline" className="h-11">
+              <a href={contact.mapsHref} target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" />
+                Google Maps-də aç
+              </a>
+            </Button>
+          ) : null}
           {contact.profileHref ? (
             <Button asChild variant="outline" className="h-11">
               <Link href={contact.profileHref}>
@@ -679,6 +688,9 @@ function resolveContact(
     kind === "Individual" && listing.individualSellerSlug
       ? `/individual-sellers/${listing.individualSellerSlug}`
       : null
+  const mapsHref = isStore
+    ? buildGoogleMapsHref(listing.sellerLatitude, listing.sellerLongitude)
+    : null
   const phone =
     listing.contactPhone ||
     (listing.contact?.showPhone ? listing.contact.phoneNumber : null)
@@ -710,7 +722,23 @@ function resolveContact(
     whatsapp,
     profileHref: publicStoreHref || individualSellerHref,
     publicStoreHref,
+    mapsHref,
   }
+}
+
+function buildGoogleMapsHref(latitude?: number | null, longitude?: number | null) {
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null
+  }
+
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${latitude},${longitude}`)}`
 }
 
 function normalizeSellerKind(value?: string | null) {

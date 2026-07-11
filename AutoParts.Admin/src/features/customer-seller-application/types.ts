@@ -27,6 +27,8 @@ export type MySellerProfile = {
   email?: string | null
   address?: string | null
   description?: string | null
+  latitude?: number | null
+  longitude?: number | null
   logoUrl?: string | null
   coverUrl?: string | null
   bannerUrl?: string | null

@@ -1313,6 +1313,8 @@ public class ListingService : IListingService
         detail.SellerCityName = seller.City?.Name ?? detail.CityName;
         detail.SellerSlug = seller.Slug;
         detail.SellerLogoUrl = seller.LogoUrl;
+        detail.SellerLatitude = seller.Latitude;
+        detail.SellerLongitude = seller.Longitude;
         detail.IsVerifiedSeller = seller.IsVerified;
 
         detail.ContactPhone ??= NormalizePublicPhone(seller.PhoneNumber);

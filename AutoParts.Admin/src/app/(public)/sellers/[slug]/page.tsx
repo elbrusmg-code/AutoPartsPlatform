@@ -7,6 +7,7 @@ import {
   Building2,
   ChevronLeft,
   Clock3,
+  ExternalLink,
   Globe,
   Mail,
   MapPin,
@@ -66,6 +67,7 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
   const name = getSellerName(seller, language)
   const type = seller.profileType || seller.sellerTypeName || t("sellers.seller", language)
   const address = seller.address || seller.addressLine
+  const mapsHref = buildGoogleMapsHref(seller.latitude, seller.longitude)
   const coverUrl = resolveImageUrl(seller.coverUrl || seller.bannerUrl)
   const logoUrl = resolveImageUrl(seller.logoUrl)
   const phone = seller.phoneNumber
@@ -228,6 +230,14 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
                       <a href={`https://wa.me/${normalizePhone(whatsApp)}`}>
                         <MessageCircle className="size-4" />
                         WhatsApp
+                      </a>
+                    </Button>
+                  ) : null}
+                  {mapsHref ? (
+                    <Button asChild variant="outline" className="h-11">
+                      <a href={mapsHref} target="_blank" rel="noreferrer">
+                        <ExternalLink className="size-4" />
+                        Xəritədə bax
                       </a>
                     </Button>
                   ) : null}
@@ -613,6 +623,21 @@ function resolveImageUrl(value?: string | null) {
 
 function normalizePhone(value: string) {
   return value.replace(/[^\d]/g, "")
+}
+
+function buildGoogleMapsHref(latitude?: number | null, longitude?: number | null) {
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null
+  }
+
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${latitude},${longitude}`)}`
 }
 
 function formatTime(value?: string | null) {

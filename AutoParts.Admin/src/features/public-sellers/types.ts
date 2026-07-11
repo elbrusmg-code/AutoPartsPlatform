@@ -14,6 +14,8 @@ export type PublicSellerCard = {
   cityName?: string | null
   phoneNumber?: string | null
   whatsappNumber?: string | null
+  latitude?: number | null
+  longitude?: number | null
   logoUrl?: string | null
   ratingAverage?: number | null
   listingsCount?: number | null
@@ -59,6 +61,8 @@ export type PublicSellerDetail = PublicSellerCard & {
   email?: string | null
   address?: string | null
   addressLine?: string | null
+  latitude?: number | null
+  longitude?: number | null
   websiteUrl?: string | null
   coverUrl?: string | null
   bannerUrl?: string | null

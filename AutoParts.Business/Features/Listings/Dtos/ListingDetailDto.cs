@@ -69,6 +69,8 @@ public class ListingDetailDto
     public string? SellerCityName { get; set; }
     public string? SellerSlug { get; set; }
     public string? SellerLogoUrl { get; set; }
+    public decimal? SellerLatitude { get; set; }
+    public decimal? SellerLongitude { get; set; }
     public string? IndividualSellerSlug { get; set; }
     public bool IsVerifiedSeller { get; set; }
     public string? ContactName { get; set; }

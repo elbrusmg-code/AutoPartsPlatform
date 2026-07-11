@@ -830,7 +830,7 @@ public class SellerService : ISellerService
         if (request is null)
             return new List<string> { _localizer["Common.ValidationFailed"] };
 
-        return ValidateCommonRequest(
+        var errors = ValidateCommonRequest(
             request.UserId,
             request.Name,
             request.SellerProfileTypeId,
@@ -838,6 +838,14 @@ public class SellerService : ISellerService
             request.PhoneNumber,
             request.WhatsAppNumber,
             request.Email);
+
+        if (request.Latitude is < -90 or > 90)
+            errors.Add("En dairəsi -90 və 90 arasında olmalıdır.");
+
+        if (request.Longitude is < -180 or > 180)
+            errors.Add("Uzunluq dairəsi -180 və 180 arasında olmalıdır.");
+
+        return errors;
     }
 
     private List<string> ValidateCommonRequest(
