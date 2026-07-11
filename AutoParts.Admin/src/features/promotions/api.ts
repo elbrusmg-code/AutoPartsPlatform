@@ -58,3 +58,11 @@ export async function rejectAdminPromotion(
 
   return unwrapApiResponse<ListingPromotion>(response.data)
 }
+
+export async function cancelAdminPromotion(id: number) {
+  const response = await apiClient.post<
+    ListingPromotion | { data: ListingPromotion }
+  >(`/api/admin/promotions/${id}/cancel`)
+
+  return unwrapApiResponse<ListingPromotion>(response.data)
+}

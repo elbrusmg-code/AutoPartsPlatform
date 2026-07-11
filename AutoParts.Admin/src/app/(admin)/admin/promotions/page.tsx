@@ -16,6 +16,7 @@ import {
   promotionKeys,
   useAdminPromotions,
   useApproveAdminPromotion,
+  useCancelAdminPromotion,
   useRejectAdminPromotion,
 } from "@/features/promotions/hooks"
 import type { ListingPromotion } from "@/features/promotions/types"
@@ -27,6 +28,7 @@ export default function AdminPromotionsPage() {
   const promotionsQuery = useAdminPromotions()
   const approvePromotion = useApproveAdminPromotion()
   const rejectPromotion = useRejectAdminPromotion()
+  const cancelPromotion = useCancelAdminPromotion()
   const [query, setQuery] = useState("")
   const [rejectingId, setRejectingId] = useState<number | null>(null)
   const [reason, setReason] = useState("")
@@ -76,6 +78,16 @@ export default function AdminPromotionsPage() {
       setRejectingId(null)
       setReason("")
       toast.success("Önə çıxarma rədd edildi.")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
+    }
+  }
+
+  async function cancel(id: number) {
+    try {
+      await cancelPromotion.mutateAsync(id)
+      await queryClient.invalidateQueries({ queryKey: promotionKeys.admin })
+      toast.success("Promosiya ləğv edildi.")
     } catch (error) {
       toast.error(getApiErrorMessage(error))
     }
@@ -143,7 +155,12 @@ export default function AdminPromotionsPage() {
                   }}
                   onReject={() => reject(promotion.id)}
                   onApprove={() => approve(promotion.id)}
-                  busy={approvePromotion.isPending || rejectPromotion.isPending}
+                  onCancel={() => cancel(promotion.id)}
+                  busy={
+                    approvePromotion.isPending ||
+                    rejectPromotion.isPending ||
+                    cancelPromotion.isPending
+                  }
                 />
               ))}
             </div>
@@ -164,6 +181,7 @@ function PromotionRow({
   onRejectCancel,
   onReject,
   onApprove,
+  onCancel,
 }: {
   promotion: ListingPromotion
   rejecting: boolean
@@ -174,9 +192,11 @@ function PromotionRow({
   onRejectCancel: () => void
   onReject: () => void
   onApprove: () => void
+  onCancel: () => void
 }) {
-  const status = (promotion.statusCode ?? "").trim().toLowerCase()
-  const pending = status === "pendingapproval" || status === "pending_payment"
+  const status = normalizePromotionStatus(promotion.statusCode)
+  const pending = status === "pending"
+  const cancellable = status === "pending" || status === "active"
   const publicHref = promotion.listingSlug
     ? `/listings/${promotion.listingSlug}`
     : promotion.listingId
@@ -258,6 +278,15 @@ function PromotionRow({
             <XCircle className="size-4" />
             Rədd et
           </Button>
+          <Button
+            variant="outline"
+            className="h-10"
+            disabled={!cancellable || busy}
+            onClick={onCancel}
+          >
+            <XCircle className="size-4" />
+            Ləğv et
+          </Button>
         </div>
       </div>
     </article>
@@ -265,7 +294,7 @@ function PromotionRow({
 }
 
 function StatusBadge({ value }: { value?: string | null }) {
-  const normalized = (value ?? "").trim().toLowerCase()
+  const normalized = normalizePromotionStatus(value)
   const className =
     normalized === "active"
       ? "bg-emerald-100 text-emerald-800"
@@ -273,7 +302,13 @@ function StatusBadge({ value }: { value?: string | null }) {
         ? "bg-rose-100 text-rose-800"
         : normalized === "expired"
           ? "bg-orange-100 text-orange-800"
+          : normalized === "cancelled"
+            ? "bg-slate-100 text-slate-700"
           : "bg-amber-100 text-amber-800"
+
+  if (normalized === "cancelled") {
+    return <Badge className={className}>Ləğv edilib</Badge>
+  }
 
   const label =
     normalized === "active"
@@ -285,6 +320,26 @@ function StatusBadge({ value }: { value?: string | null }) {
           : "Gözləyir"
 
   return <Badge className={className}>{label}</Badge>
+}
+
+function normalizePromotionStatus(value?: string | null) {
+  const normalized = (value ?? "").trim().toLowerCase()
+
+  if (
+    normalized === "pending" ||
+    normalized === "pendingapproval" ||
+    normalized === "pending_approval" ||
+    normalized === "pending-payment" ||
+    normalized === "pending_payment"
+  ) {
+    return "pending"
+  }
+
+  if (normalized === "cancelled" || normalized === "canceled") {
+    return "cancelled"
+  }
+
+  return normalized
 }
 
 function Info({ label, value }: { label: string; value: string }) {

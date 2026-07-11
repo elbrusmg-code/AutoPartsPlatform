@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 
 import {
   approveAdminPromotion,
+  cancelAdminPromotion,
   createListingPromotion,
   getAdminPromotions,
   getPromotionPackages,
@@ -62,5 +63,11 @@ export function useRejectAdminPromotion() {
       id: number
       payload: RejectListingPromotionPayload
     }) => rejectAdminPromotion(id, payload),
+  })
+}
+
+export function useCancelAdminPromotion() {
+  return useMutation({
+    mutationFn: (id: number) => cancelAdminPromotion(id),
   })
 }

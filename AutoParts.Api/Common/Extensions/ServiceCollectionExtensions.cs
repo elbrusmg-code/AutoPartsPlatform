@@ -9,6 +9,7 @@ using AutoParts.Api.Common.Options;
 using AutoParts.Api.Common.Services;
 using AutoParts.Api.Common.Storage;
 using AutoParts.Api.Services.Bootstrap;
+using AutoParts.Api.Services.Promotions;
 using AutoParts.Api.Services.Realtime;
 using AutoParts.Api.Services.Storage;
 using AutoParts.Business.Common.Interfaces;
@@ -74,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IDevelopmentDataResetService, DevelopmentDataResetService>();
         services.AddScoped<IRealtimeMessagingNotifier, SignalRRealtimeMessagingNotifier>();
         services.AddScoped<IRealtimeNotificationNotifier, SignalRRealtimeNotificationNotifier>();
+        services.AddHostedService<PromotionExpiryHostedService>();
 
         var storageProvider = configuration["FileStorage:Provider"];
         if (string.Equals(storageProvider, "S3", StringComparison.OrdinalIgnoreCase) ||

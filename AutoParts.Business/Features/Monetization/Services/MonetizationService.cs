@@ -75,13 +75,16 @@ public class MonetizationService : IMonetizationService
         if (!IsPublicListing(listing))
             return ServiceResult<ListingPromotionDto>.Failure(_localizer["ListingPromotions.ListingNotFound"]);
 
-        // Block if there is already an active or pending promotion for this listing.
+        var now = DateTime.UtcNow;
+
+        // Block if there is already a pending or still-active promotion for this listing.
         var existingActive = await _unitOfWork.Repository<ListingPromotion>()
             .Query()
             .AsNoTracking()
             .AnyAsync(
                 p => p.ListingId == request.ListingId &&
-                     (p.PromotionStatus == "Pending" || p.PromotionStatus == "Active"),
+                     (p.PromotionStatus == "Pending" ||
+                         (p.PromotionStatus == "Active" && p.IsActive && p.EndsAt > now)),
                 cancellationToken);
 
         if (existingActive)
@@ -178,16 +181,11 @@ public class MonetizationService : IMonetizationService
         promotion.UpdatedAt = now;
         promotion.UpdatedByUserId = userId;
 
-        // Revert VIP/Featured flags if this was the last active promotion
-        if (promotion.PromotionPackage.MakesVip)
-            promotion.Listing!.IsVip = false;
-
-        if (promotion.PromotionPackage.MakesFeatured ||
-            promotion.PromotionPackage.HighlightsListing ||
-            promotion.PromotionPackage.MovesToTop)
-        {
-            promotion.Listing!.IsFeatured = false;
-        }
+        await RecalculateListingPromotionFlagsAsync(
+            promotion.Listing!,
+            now,
+            new[] { promotion.Id },
+            cancellationToken);
 
         _unitOfWork.Repository<ListingPromotion>().Update(promotion);
         _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing!);
@@ -217,7 +215,10 @@ public class MonetizationService : IMonetizationService
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(p => p.PromotionStatus == status.Trim());
+        {
+            var normalizedStatus = NormalizePromotionStatus(status);
+            query = query.Where(p => p.PromotionStatus == normalizedStatus);
+        }
 
         if (listingId.HasValue && listingId.Value > 0)
             query = query.Where(p => p.ListingId == listingId.Value);
@@ -260,15 +261,11 @@ public class MonetizationService : IMonetizationService
         promotion.UpdatedAt = now;
         promotion.UpdatedByUserId = adminUserId;
 
-        if (promotion.PromotionPackage.MakesVip)
-            promotion.Listing.IsVip = false;
-
-        if (promotion.PromotionPackage.MakesFeatured ||
-            promotion.PromotionPackage.HighlightsListing ||
-            promotion.PromotionPackage.MovesToTop)
-        {
-            promotion.Listing.IsFeatured = false;
-        }
+        await RecalculateListingPromotionFlagsAsync(
+            promotion.Listing,
+            now,
+            new[] { promotion.Id },
+            cancellationToken);
 
         _unitOfWork.Repository<ListingPromotion>().Update(promotion);
         _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing);
@@ -294,6 +291,14 @@ public class MonetizationService : IMonetizationService
         if (expiredPromotions.Count == 0)
             return ServiceResult<int>.Success(0, _localizer["ListingPromotions.Loaded"]);
 
+        var expiredPromotionIds = expiredPromotions.Select(promotion => promotion.Id).ToArray();
+        var affectedListings = expiredPromotions
+            .Where(promotion => promotion.Listing is not null)
+            .Select(promotion => promotion.Listing!)
+            .GroupBy(listing => listing.Id)
+            .Select(group => group.First())
+            .ToList();
+
         foreach (var promotion in expiredPromotions)
         {
             promotion.PromotionStatus = "Expired";
@@ -301,22 +306,18 @@ public class MonetizationService : IMonetizationService
             promotion.UpdatedAt = utcNow;
 
             // Revert listing flags — only if no other active promotion is present
-            if (promotion.Listing is not null)
-            {
-                if (promotion.PromotionPackage?.MakesVip == true)
-                    promotion.Listing.IsVip = false;
-
-                if (promotion.PromotionPackage?.MakesFeatured == true ||
-                    promotion.PromotionPackage?.HighlightsListing == true ||
-                    promotion.PromotionPackage?.MovesToTop == true)
-                {
-                    promotion.Listing.IsFeatured = false;
-                }
-
-                _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(promotion.Listing);
-            }
-
             _unitOfWork.Repository<ListingPromotion>().Update(promotion);
+        }
+
+        foreach (var listing in affectedListings)
+        {
+            await RecalculateListingPromotionFlagsAsync(
+                listing,
+                utcNow,
+                expiredPromotionIds,
+                cancellationToken);
+
+            _unitOfWork.Repository<AutoParts.Core.Entities.Listings.Listing>().Update(listing);
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -968,6 +969,49 @@ public class MonetizationService : IMonetizationService
             errors.Add(_localizer["Common.ValidationFailed"]);
 
         return errors;
+    }
+
+    private async Task RecalculateListingPromotionFlagsAsync(
+        AutoParts.Core.Entities.Listings.Listing listing,
+        DateTime utcNow,
+        IReadOnlyCollection<int> excludedPromotionIds,
+        CancellationToken cancellationToken)
+    {
+        var activePromotions = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .Include(promotion => promotion.PromotionPackage)
+            .Where(promotion =>
+                promotion.ListingId == listing.Id &&
+                !excludedPromotionIds.Contains(promotion.Id) &&
+                promotion.PromotionStatus == "Active" &&
+                promotion.IsActive &&
+                promotion.StartsAt <= utcNow &&
+                promotion.EndsAt > utcNow)
+            .ToListAsync(cancellationToken);
+
+        listing.IsVip = activePromotions.Any(promotion =>
+            promotion.PromotionPackage.MakesVip);
+
+        listing.IsFeatured = activePromotions.Any(promotion =>
+            promotion.PromotionPackage.MakesFeatured ||
+            promotion.PromotionPackage.HighlightsListing ||
+            promotion.PromotionPackage.MovesToTop);
+    }
+
+    private static string NormalizePromotionStatus(string status)
+    {
+        var normalized = status.Trim().ToLowerInvariant();
+
+        return normalized switch
+        {
+            "pending" or "pendingapproval" or "pending_approval" or "pending-payment" or "pending_payment" => "Pending",
+            "active" => "Active",
+            "rejected" or "failed" => "Rejected",
+            "expired" => "Expired",
+            "cancelled" or "canceled" => "Cancelled",
+            _ => status.Trim()
+        };
     }
 
     private static int NormalizeTake(int take)
