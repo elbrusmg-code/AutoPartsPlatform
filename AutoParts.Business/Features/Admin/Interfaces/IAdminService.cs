@@ -62,6 +62,9 @@ public interface IAdminService
         AdminUploadInventoryQuery query,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<AdminUploadReferenceSetDto>> GetUploadReferenceSetAsync(
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<bool>> LogAdminActionAsync(
         LogAdminActionRequest request,
         CancellationToken cancellationToken = default);

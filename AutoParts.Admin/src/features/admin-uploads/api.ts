@@ -4,6 +4,8 @@ import type { AdminUploadItem } from "./types"
 import type {
   AdminUploadInventoryParams,
   AdminUploadInventoryResponse,
+  AdminUploadOrphanParams,
+  AdminUploadOrphanResponse,
 } from "./types"
 
 export async function getAdminUploadInventory(
@@ -26,6 +28,31 @@ export async function getAdminUploadInventory(
     pageSize: params.pageSize ?? 25,
     totalCount: 0,
     totalPages: 0,
+  }
+}
+
+export async function getAdminUploadOrphans(
+  params: AdminUploadOrphanParams = {}
+) {
+  const response = await apiClient.get<
+    AdminUploadOrphanResponse | { data: AdminUploadOrphanResponse }
+  >("/api/admin/uploads/orphans", {
+    params: {
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? 25,
+      scope: params.scope || undefined,
+    },
+  })
+
+  return unwrapApiResponse<AdminUploadOrphanResponse>(response.data) ?? {
+    items: [],
+    page: params.page ?? 1,
+    pageSize: params.pageSize ?? 25,
+    totalCount: 0,
+    totalPages: 0,
+    isAvailable: false,
+    provider: "",
+    message: null,
   }
 }
 

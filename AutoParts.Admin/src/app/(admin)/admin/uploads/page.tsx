@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { Copy, ExternalLink, FileLock2, FileUp, ImageIcon, RefreshCcw } from "lucide-react"
+import { Copy, ExternalLink, FileLock2, FileQuestion, FileUp, ImageIcon, RefreshCcw } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState } from "@/components/admin/empty-state"
@@ -26,8 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useAdminUploadInventory } from "@/features/admin-uploads/hooks"
-import type { AdminUploadInventoryItem } from "@/features/admin-uploads/types"
+import { useAdminUploadInventory, useAdminUploadOrphans } from "@/features/admin-uploads/hooks"
+import type { AdminUploadInventoryItem, AdminUploadOrphanItem } from "@/features/admin-uploads/types"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { resolveApiAssetUrl } from "@/lib/runtime-config"
 
@@ -48,6 +48,8 @@ export default function AdminUploadsPage() {
   const [sourceType, setSourceType] = useState("all")
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
+  const [orphanPage, setOrphanPage] = useState(1)
+  const [orphanScope, setOrphanScope] = useState("all")
 
   const params = useMemo(
     () => ({
@@ -62,6 +64,18 @@ export default function AdminUploadsPage() {
   const items = inventoryQuery.data?.items ?? []
   const totalCount = inventoryQuery.data?.totalCount ?? 0
   const totalPages = inventoryQuery.data?.totalPages ?? 0
+  const orphanParams = useMemo(
+    () => ({
+      page: orphanPage,
+      pageSize,
+      scope: orphanScope === "all" ? undefined : orphanScope,
+    }),
+    [orphanPage, orphanScope]
+  )
+  const orphansQuery = useAdminUploadOrphans(orphanParams)
+  const orphanItems = orphansQuery.data?.items ?? []
+  const orphanTotalCount = orphansQuery.data?.totalCount ?? 0
+  const orphanTotalPages = orphansQuery.data?.totalPages ?? 0
 
   function applySearch() {
     setPage(1)
@@ -71,6 +85,11 @@ export default function AdminUploadsPage() {
   function handleSourceChange(value: string) {
     setPage(1)
     setSourceType(value)
+  }
+
+  function handleOrphanScopeChange(value: string) {
+    setOrphanPage(1)
+    setOrphanScope(value)
   }
 
   async function copyUrl(url: string) {
@@ -192,6 +211,123 @@ export default function AdminUploadsPage() {
           </div>
         </>
       )}
+
+      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-base font-semibold text-slate-950">
+              <FileQuestion className="size-5 text-amber-600" />
+              Orphan candidates
+            </div>
+            <p className="mt-1 text-sm text-slate-600">
+              Read-only scan. No files are deleted. Candidates only.
+            </p>
+            {orphansQuery.data?.message ? (
+              <p className="mt-1 text-xs text-slate-500">{orphansQuery.data.message}</p>
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Select value={orphanScope} onValueChange={handleOrphanScopeChange}>
+              <SelectTrigger className="h-10 w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Bütün scope-lar</SelectItem>
+                <SelectItem value="listing-images">listing-images</SelectItem>
+                <SelectItem value="seller-logos">seller-logos</SelectItem>
+                <SelectItem value="seller-covers">seller-covers</SelectItem>
+                <SelectItem value="part-request-images">part-request-images</SelectItem>
+                <SelectItem value="seller-offer-images">seller-offer-images</SelectItem>
+                <SelectItem value="message-attachments">message-attachments</SelectItem>
+                <SelectItem value="admin-content">admin-content</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => orphansQuery.refetch()}
+              disabled={orphansQuery.isFetching}
+            >
+              <RefreshCcw className="size-4" />
+              Scan
+            </Button>
+          </div>
+        </div>
+
+        {orphansQuery.isLoading ? (
+          <LoadingCard rows={4} />
+        ) : orphansQuery.isError ? (
+          <Alert variant="destructive">
+            <AlertTitle>Orphan scan yüklənmədi</AlertTitle>
+            <AlertDescription>{getApiErrorMessage(orphansQuery.error)}</AlertDescription>
+          </Alert>
+        ) : orphansQuery.data?.isAvailable === false ? (
+          <Alert>
+            <AlertTitle>Scan mövcud deyil</AlertTitle>
+            <AlertDescription>
+              {orphansQuery.data.message || "Current storage provider üçün orphan scan aktiv deyil."}
+            </AlertDescription>
+          </Alert>
+        ) : orphanItems.length === 0 ? (
+          <EmptyState
+            icon={FileQuestion}
+            title="Orphan candidate tapılmadı"
+            description="Seçilmiş scope üçün storage-da DB referansı olmayan fayl görünmür."
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Scope</TableHead>
+                    <TableHead>Fayl</TableHead>
+                    <TableHead>Relative path</TableHead>
+                    <TableHead>Ölçü</TableHead>
+                    <TableHead>Son dəyişiklik</TableHead>
+                    <TableHead>Səbəb</TableHead>
+                    <TableHead className="text-right">Əməliyyat</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {orphanItems.map((item) => (
+                    <OrphanRow
+                      key={item.relativePath}
+                      item={item}
+                      onCopy={copyUrl}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="flex flex-col gap-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+              <span>
+                Cəmi {orphanTotalCount} candidate, səhifə {orphanPage}
+                {orphanTotalPages > 0 ? ` / ${orphanTotalPages}` : ""}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={orphanPage <= 1 || orphansQuery.isFetching}
+                  onClick={() => setOrphanPage((current) => Math.max(1, current - 1))}
+                >
+                  Əvvəlki
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={orphanPage >= orphanTotalPages || orphansQuery.isFetching}
+                  onClick={() => setOrphanPage((current) => current + 1)}
+                >
+                  Növbəti
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   )
 }
@@ -278,6 +414,58 @@ function UploadRow({
             </>
           ) : (
             <span className="text-xs text-slate-500">Read-only metadata</span>
+          )}
+        </div>
+      </TableCell>
+    </TableRow>
+  )
+}
+
+function OrphanRow({
+  item,
+  onCopy,
+}: {
+  item: AdminUploadOrphanItem
+  onCopy: (url: string) => Promise<void>
+}) {
+  const canExposeUrl = Boolean(item.publicUrl && item.privacyLevel !== "private-metadata-only")
+  const resolvedUrl = canExposeUrl && item.publicUrl ? resolveApiAssetUrl(item.publicUrl) ?? item.publicUrl : null
+
+  return (
+    <TableRow>
+      <TableCell>
+        <div className="font-medium text-slate-950">{item.scope}</div>
+        {item.scope === "admin-content" ? (
+          <div className="mt-1 text-xs text-amber-700">Untracked admin content</div>
+        ) : null}
+        {item.privacyLevel === "private-metadata-only" ? (
+          <div className="mt-1 text-xs text-slate-500">Metadata only</div>
+        ) : null}
+      </TableCell>
+      <TableCell className="min-w-48 font-medium text-slate-950">{item.fileName}</TableCell>
+      <TableCell className="min-w-72 break-all text-xs text-slate-500">
+        {item.relativePath}
+      </TableCell>
+      <TableCell>{formatSize(item.sizeInBytes)}</TableCell>
+      <TableCell>{formatDate(item.lastModified)}</TableCell>
+      <TableCell className="min-w-44 text-sm text-slate-600">{item.reason}</TableCell>
+      <TableCell>
+        <div className="flex justify-end gap-2">
+          {canExposeUrl && item.publicUrl && resolvedUrl ? (
+            <>
+              <Button size="sm" variant="outline" onClick={() => void onCopy(item.publicUrl!)}>
+                <Copy className="size-4" />
+                Kopyala
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <a href={resolvedUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink className="size-4" />
+                  Aç
+                </a>
+              </Button>
+            </>
+          ) : (
+            <span className="text-xs text-slate-500">URL gizlidir</span>
           )}
         </div>
       </TableCell>

@@ -553,6 +553,61 @@ public class AdminService : IAdminService
             "Upload inventory loaded.");
     }
 
+    public async Task<ServiceResult<AdminUploadReferenceSetDto>> GetUploadReferenceSetAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var references = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        AddReferences(
+            references,
+            await _unitOfWork.Repository<ListingImage>()
+                .Query()
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Select(image => new[] { image.Url, image.PublicId })
+                .ToListAsync(cancellationToken));
+
+        AddReferences(
+            references,
+            await _unitOfWork.Repository<PartRequestImage>()
+                .Query()
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Select(image => new[] { image.Url, image.PublicId })
+                .ToListAsync(cancellationToken));
+
+        AddReferences(
+            references,
+            await _unitOfWork.Repository<SellerOfferImage>()
+                .Query()
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Select(image => new[] { image.Url, image.PublicId })
+                .ToListAsync(cancellationToken));
+
+        AddReferences(
+            references,
+            await _unitOfWork.Repository<SellerProfile>()
+                .Query()
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Select(seller => new[] { seller.LogoUrl, seller.CoverImageUrl })
+                .ToListAsync(cancellationToken));
+
+        AddReferences(
+            references,
+            await _unitOfWork.Repository<MessageAttachment>()
+                .Query()
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Select(attachment => new[] { attachment.Url, attachment.PublicId })
+                .ToListAsync(cancellationToken));
+
+        return ServiceResult<AdminUploadReferenceSetDto>.Success(
+            new AdminUploadReferenceSetDto { References = references },
+            "Upload references loaded.");
+    }
+
     public async Task<ServiceResult<bool>> LogAdminActionAsync(
         LogAdminActionRequest request,
         CancellationToken cancellationToken = default)
@@ -1447,6 +1502,38 @@ public class AdminService : IAdminService
     {
         return value.HasValue &&
             value.Value.ToString().Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AddReferences(
+        HashSet<string> references,
+        IEnumerable<string?[]> referenceGroups)
+    {
+        foreach (var referenceGroup in referenceGroups)
+        {
+            foreach (var reference in referenceGroup)
+            {
+                AddReference(references, reference);
+            }
+        }
+    }
+
+    private static void AddReference(HashSet<string> references, string? reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+        {
+            return;
+        }
+
+        var normalized = reference.Trim().Replace('\\', '/');
+        references.Add(normalized);
+        references.Add(normalized.TrimStart('/'));
+
+        const string uploadsPrefix = "uploads/";
+        var withoutLeadingSlash = normalized.TrimStart('/');
+        if (withoutLeadingSlash.StartsWith(uploadsPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            references.Add(withoutLeadingSlash[uploadsPrefix.Length..]);
+        }
     }
 
     private static bool TryParseReportStatus(string statusCode, out ModerationStatus status)

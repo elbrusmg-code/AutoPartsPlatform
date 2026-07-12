@@ -47,3 +47,32 @@ export type AdminUploadInventoryParams = {
   sourceType?: string
   search?: string
 }
+
+export type AdminUploadOrphanItem = {
+  scope: string
+  relativePath: string
+  publicUrl?: string | null
+  fileName: string
+  extension: string
+  sizeInBytes?: number | null
+  lastModified?: string | null
+  reason: string
+  privacyLevel: "public-safe" | "private-metadata-only" | string
+}
+
+export type AdminUploadOrphanResponse = {
+  items?: AdminUploadOrphanItem[]
+  page?: number
+  pageSize?: number
+  totalCount?: number
+  totalPages?: number
+  isAvailable?: boolean
+  provider?: string
+  message?: string | null
+}
+
+export type AdminUploadOrphanParams = {
+  page?: number
+  pageSize?: number
+  scope?: string
+}
