@@ -12,6 +12,7 @@ import {
   getUnreadCount,
   markConversationRead,
   sendMessage,
+  shareSellerLocation,
   startListingConversation,
   unarchiveConversation,
   uploadMessageAttachments,
@@ -93,6 +94,23 @@ export function useSendMessage(conversationId?: number) {
   return useMutation({
     mutationFn: (payload: SendMessagePayload) =>
       sendMessage(conversationId as number, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: messagingKeys.messages(conversationId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: messagingKeys.detail(conversationId),
+      })
+      void queryClient.invalidateQueries({ queryKey: messagingKeys.all })
+    },
+  })
+}
+
+export function useShareSellerLocation(conversationId?: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => shareSellerLocation(conversationId as number),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: messagingKeys.messages(conversationId),

@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { Paperclip } from "lucide-react"
 
 import type { MessageItem } from "@/features/messaging/types"
@@ -28,7 +29,7 @@ export function MessageBubble({
       >
         {message.body ? (
           <p className="whitespace-pre-wrap break-words text-sm leading-6">
-            {message.body}
+            {renderMessageBody(message.body, isMine)}
           </p>
         ) : null}
         {attachments.length > 0 ? (
@@ -63,6 +64,31 @@ export function MessageBubble({
       </div>
     </div>
   )
+}
+
+function renderMessageBody(body: string, isMine?: boolean): ReactNode[] {
+  const parts = body.split(/(https?:\/\/[^\s]+)/gi)
+
+  return parts.map((part, index) => {
+    if (!/^https?:\/\//i.test(part)) {
+      return part
+    }
+
+    return (
+      <a
+        key={`${part}-${index}`}
+        href={part}
+        target="_blank"
+        rel="noreferrer"
+        className={cn(
+          "underline underline-offset-2",
+          isMine ? "text-white" : "text-blue-700"
+        )}
+      >
+        {part}
+      </a>
+    )
+  })
 }
 
 function resolveFileUrl(value?: string | null) {

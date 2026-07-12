@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Paperclip, Send, X } from "lucide-react"
+import { MapPin, Paperclip, Send, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -11,22 +11,26 @@ export function MessageComposer({
   disabled,
   isSending,
   isUploading,
+  isSharingLocation,
   error,
   onSend,
   onUpload,
+  onShareLocation,
 }: {
   disabled?: boolean
   isSending?: boolean
   isUploading?: boolean
+  isSharingLocation?: boolean
   error?: string | null
   onSend: (body: string, attachments: MessageAttachmentInput[]) => Promise<void>
   onUpload?: (files: File[]) => Promise<MessageAttachmentInput[]>
+  onShareLocation?: () => Promise<void>
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [body, setBody] = useState("")
   const [attachments, setAttachments] = useState<MessageAttachmentInput[]>([])
 
-  const busy = disabled || isSending || isUploading
+  const busy = disabled || isSending || isUploading || isSharingLocation
 
   async function handleSubmit() {
     const trimmed = body.trim()
@@ -121,6 +125,19 @@ export function MessageComposer({
             </Button>
           </>
         ) : null}
+        {onShareLocation ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="hidden h-12 shrink-0 px-3 sm:inline-flex"
+            onClick={() => void onShareLocation()}
+            disabled={busy}
+            title="Məkan paylaş"
+          >
+            <MapPin className="size-4" />
+            Məkan paylaş
+          </Button>
+        ) : null}
         <Button
           type="button"
           className="h-12 w-12 bg-blue-700 text-white hover:bg-blue-800"
@@ -132,6 +149,18 @@ export function MessageComposer({
           <Send className="size-4" />
         </Button>
       </div>
+      {onShareLocation ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-2 h-11 w-full sm:hidden"
+          onClick={() => void onShareLocation()}
+          disabled={busy}
+        >
+          <MapPin className="size-4" />
+          Məkan paylaş
+        </Button>
+      ) : null}
       {error ? (
         <p className="mt-2 text-sm font-medium text-rose-600">{error}</p>
       ) : null}

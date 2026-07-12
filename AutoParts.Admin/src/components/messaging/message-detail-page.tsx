@@ -20,6 +20,7 @@ import {
   useMarkConversationRead,
   useMessagingRealtime,
   useSendMessage,
+  useShareSellerLocation,
   useUploadMessageAttachments,
 } from "@/features/messaging/hooks"
 import type {
@@ -44,6 +45,7 @@ export function MessagingDetailPage({
   const detailQuery = useConversationDetail(conversationId, Boolean(currentUserQuery.data))
   const messagesQuery = useConversationMessages(conversationId, Boolean(currentUserQuery.data))
   const sendMutation = useSendMessage(conversationId)
+  const shareLocationMutation = useShareSellerLocation(conversationId)
   const readMutation = useMarkConversationRead(conversationId)
   const uploadMutation = useUploadMessageAttachments()
   const [sendError, setSendError] = useState<string | null>(null)
@@ -157,6 +159,15 @@ export function MessagingDetailPage({
     }
   }
 
+  async function handleShareLocation() {
+    setSendError(null)
+    try {
+      await shareLocationMutation.mutateAsync()
+    } catch (error) {
+      setSendError(getApiErrorMessage(error) || "Məkan göndərilmədi. Yenidən cəhd edin.")
+    }
+  }
+
   if (detailQuery.isError || !Number.isFinite(conversationId) || conversationId <= 0) {
     return <ConversationError backHref={backHref} />
   }
@@ -242,9 +253,13 @@ export function MessagingDetailPage({
         <MessageComposer
           isSending={sendMutation.isPending}
           isUploading={uploadMutation.isPending}
+          isSharingLocation={shareLocationMutation.isPending}
           error={sendError}
           onSend={handleSend}
           onUpload={handleUpload}
+          onShareLocation={
+            basePath === "/seller/messages" ? handleShareLocation : undefined
+          }
         />
       </section>
     </div>

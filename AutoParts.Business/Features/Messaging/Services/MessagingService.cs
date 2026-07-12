@@ -16,6 +16,8 @@ public class MessagingService : IMessagingService
     private const string ActiveConversationStatusCode = "active";
     private const string TextMessageTypeCode = "text";
     private const string FileMessageTypeCode = "file";
+    public const string SellerLocationMissingError = "Mağaza lokasiyası təyin edilməyib.";
+    public const string SellerLocationForbiddenError = "Bu əməliyyat yalnız söhbətin satıcısı üçün əlçatandır.";
 
     private readonly IMessagingRepository _messagingRepository;
     private readonly IListingRepository _listingRepository;
@@ -282,6 +284,72 @@ public class MessagingService : IMessagingService
                 request.SenderUserId,
                 request.Body,
                 request.Attachments,
+                cancellationToken);
+
+            var reloadedMessage = await _unitOfWork.Repository<Message>()
+                .Query()
+                .AsNoTracking()
+                .Include(item => item.MessageType)
+                .Include(item => item.Attachments)
+                .FirstOrDefaultAsync(item => item.Id == message.Id, cancellationToken);
+
+            return ServiceResult<MessageDto>.Success(
+                (reloadedMessage ?? message).ToMessageDto(),
+                _localizer["Messaging.MessageSent"]);
+        }
+        catch
+        {
+            return ServiceResult<MessageDto>.Failure(_localizer["Messaging.SendFailed"]);
+        }
+    }
+
+    public async Task<ServiceResult<MessageDto>> ShareSellerLocationAsync(
+        int conversationId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (conversationId <= 0 || userId <= 0)
+            return ServiceResult<MessageDto>.Failure(_localizer["Messaging.InvalidParticipant"]);
+
+        var conversation = await _messagingRepository.GetConversationDetailAsync(
+            conversationId,
+            cancellationToken);
+
+        if (conversation is null)
+            return ServiceResult<MessageDto>.Failure(_localizer["Messaging.ConversationNotFound"]);
+
+        if (!IsParticipant(conversation, userId) || conversation.SellerUserId != userId)
+            return ServiceResult<MessageDto>.Failure(SellerLocationForbiddenError);
+
+        var sellerProfile = conversation.SellerProfile;
+        if (sellerProfile is null && conversation.SellerProfileId.HasValue)
+        {
+            sellerProfile = await _sellerRepository.GetQueryable()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    seller => seller.Id == conversation.SellerProfileId.Value,
+                    cancellationToken);
+        }
+
+        if (sellerProfile is null ||
+            sellerProfile.OwnerUserId != userId ||
+            !sellerProfile.Latitude.HasValue ||
+            !sellerProfile.Longitude.HasValue)
+        {
+            return ServiceResult<MessageDto>.Failure(SellerLocationMissingError);
+        }
+
+        var body = CreateSellerLocationMessage(
+            sellerProfile.Latitude.Value,
+            sellerProfile.Longitude.Value);
+
+        try
+        {
+            var message = await SendMessageInternalAsync(
+                conversationId,
+                userId,
+                body,
+                attachments: null,
                 cancellationToken);
 
             var reloadedMessage = await _unitOfWork.Repository<Message>()
@@ -650,6 +718,13 @@ public class MessagingService : IMessagingService
         }
 
         return attachmentCount > 0 ? "Attachment" : string.Empty;
+    }
+
+    private static string CreateSellerLocationMessage(decimal latitude, decimal longitude)
+    {
+        return string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"📍 Mağaza lokasiyası: https://www.google.com/maps?q={latitude},{longitude}");
     }
 
     private async Task<string?> GetBlockedKeywordErrorAsync(

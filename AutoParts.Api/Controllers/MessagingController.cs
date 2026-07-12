@@ -2,6 +2,7 @@ using AutoParts.Api.Common.Extensions;
 using AutoParts.Api.Services.Realtime;
 using AutoParts.Business.Features.Messaging.Dtos;
 using AutoParts.Business.Features.Messaging.Interfaces;
+using AutoParts.Business.Features.Messaging.Services;
 using AutoParts.Business.Features.Notifications.Dtos;
 using AutoParts.Business.Features.Notifications.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -182,6 +183,36 @@ public class MessagingController : ControllerBase
         var result = await _messagingService.SendMessageAsync(
             request,
             cancellationToken);
+
+        if (result.Succeeded && result.Data is not null)
+            await NotifyMessageSentAsync(result.Data, userId.Value, cancellationToken);
+
+        return result.ToActionResult(this);
+    }
+
+    [HttpPost("conversations/{conversationId:int}/share-seller-location")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ShareSellerLocation(
+        int conversationId,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized();
+
+        var result = await _messagingService.ShareSellerLocationAsync(
+            conversationId,
+            userId.Value,
+            cancellationToken);
+
+        if (!result.Succeeded &&
+            result.Errors.Contains(MessagingService.SellerLocationForbiddenError))
+        {
+            return Forbid();
+        }
 
         if (result.Succeeded && result.Data is not null)
             await NotifyMessageSentAsync(result.Data, userId.Value, cancellationToken);

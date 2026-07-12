@@ -31,6 +31,11 @@ public interface IMessagingService
         SendMessageRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<MessageDto>> ShareSellerLocationAsync(
+        int conversationId,
+        int userId,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<bool>> MarkAsReadAsync(
         MarkConversationReadRequest request,
         CancellationToken cancellationToken = default);

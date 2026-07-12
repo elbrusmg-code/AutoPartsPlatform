@@ -69,6 +69,15 @@ export async function sendMessage(
   return unwrapApiResponse<MessageItem>(response.data)
 }
 
+export async function shareSellerLocation(conversationId: number) {
+  const response = await apiClient.post<MessageItem | { data: MessageItem }>(
+    `/api/messaging/conversations/${conversationId}/share-seller-location`,
+    {}
+  )
+
+  return unwrapApiResponse<MessageItem>(response.data)
+}
+
 export async function markConversationRead(id: number) {
   const response = await apiClient.post<boolean | { data: boolean }>(
     `/api/messaging/conversations/${id}/read`,
