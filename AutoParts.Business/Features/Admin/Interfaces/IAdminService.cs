@@ -73,6 +73,10 @@ public interface IAdminService
         int take = 50,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<AdminListingDetailDto>> GetListingDetailAsync(
+        int listingId,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<AdminModerationResultDto>> ChangeListingModerationStatusAsync(
         int listingId,
         AdminChangeModerationStatusRequest request,

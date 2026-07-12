@@ -536,7 +536,9 @@ function UploadRelatedLinks({ item }: { item: AdminUploadInventoryItem }) {
 function getRelatedLinks(item: AdminUploadInventoryItem) {
   const links: Array<{ href: string; label: string }> = []
 
-  if (item.listingSlug) {
+  if (item.listingId) {
+    links.push({ href: `/admin/listings/${item.listingId}`, label: "Admin listing" })
+  } else if (item.listingSlug) {
     links.push({ href: `/listings/${item.listingSlug}`, label: "Public listing" })
   }
 

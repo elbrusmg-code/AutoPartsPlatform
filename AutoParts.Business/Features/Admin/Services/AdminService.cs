@@ -10,6 +10,7 @@ using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
 using AutoParts.Core.Entities.Messaging;
 using AutoParts.Core.Entities.Payments;
+using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Requests;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Enums;
@@ -1021,6 +1022,159 @@ public class AdminService : IAdminService
 
         return ServiceResult<List<AdminModerationListItemDto>>.Success(
             result,
+            _localizer["Admin.ListingModerationLoaded"]);
+    }
+
+    public async Task<ServiceResult<AdminListingDetailDto>> GetListingDetailAsync(
+        int listingId,
+        CancellationToken cancellationToken = default)
+    {
+        if (listingId <= 0)
+            return ServiceResult<AdminListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var listing = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Include(item => item.Contact)
+            .Include(item => item.Images)
+            .Include(item => item.Currency)
+            .Include(item => item.City)
+            .Include(item => item.Brand)
+            .Include(item => item.CarModel)
+            .Include(item => item.CarGeneration)
+            .Include(item => item.BodyCode)
+            .Include(item => item.EngineCode)
+            .Include(item => item.PartCategory)
+            .Include(item => item.PartSubCategory)
+            .Include(item => item.StatusHistories)
+            .FirstOrDefaultAsync(item => item.Id == listingId, cancellationToken);
+
+        if (listing is null)
+            return ServiceResult<AdminListingDetailDto>.Failure(_localizer["Listings.NotFound"]);
+
+        var owner = listing.OwnerUserId.HasValue
+            ? await _unitOfWork.Repository<AppUser>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(user => user.Id == listing.OwnerUserId.Value, cancellationToken)
+            : null;
+
+        var seller = listing.SellerProfileId.HasValue
+            ? await _unitOfWork.Repository<SellerProfile>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(profile => profile.Id == listing.SellerProfileId.Value, cancellationToken)
+            : null;
+
+        var now = DateTime.UtcNow;
+        var activePromotions = await _unitOfWork.Repository<ListingPromotion>()
+            .Query()
+            .AsNoTracking()
+            .Include(promotion => promotion.PromotionPackage)
+            .Where(promotion =>
+                promotion.ListingId == listing.Id &&
+                !promotion.IsDeleted &&
+                promotion.IsActive &&
+                promotion.PromotionStatus == "Active" &&
+                (!promotion.StartsAt.HasValue || promotion.StartsAt <= now) &&
+                (!promotion.EndsAt.HasValue || promotion.EndsAt > now))
+            .OrderBy(promotion => promotion.EndsAt)
+            .ToListAsync(cancellationToken);
+
+        var reports = await _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .Where(report =>
+                !report.IsDeleted &&
+                report.TargetEntityId == listing.Id &&
+                (report.TargetEntityName == nameof(Listing) ||
+                    report.TargetEntityName == "Listing"))
+            .ToListAsync(cancellationToken);
+
+        var detail = new AdminListingDetailDto
+        {
+            Id = listing.Id,
+            Title = listing.Title,
+            Slug = listing.Slug,
+            Description = listing.Description,
+            PartName = listing.PartName,
+            Price = listing.Price,
+            CurrencyCode = listing.Currency?.Code,
+            Status = listing.Status.ToString().ToLowerInvariant(),
+            ModerationStatus = listing.Status.ToString().ToLowerInvariant(),
+            RejectionReason = listing.RejectionReason,
+            CreatedAt = listing.CreatedAt,
+            UpdatedAt = listing.UpdatedAt,
+            ApprovedAt = listing.ApprovedAt,
+            RejectedAt = listing.RejectedAt,
+            ExpiresAt = listing.ExpiresAt,
+            CityName = listing.City?.Name,
+            PartCategoryName = listing.PartCategory?.Name,
+            PartSubCategoryName = listing.PartSubCategory?.Name,
+            BrandName = listing.Brand?.Name,
+            CarModelName = listing.CarModel?.Name,
+            CarGenerationName = listing.CarGeneration?.Name,
+            BodyCode = listing.BodyCode?.Code,
+            EngineCode = listing.EngineCode?.Code,
+            YearFrom = listing.YearFrom,
+            YearTo = listing.YearTo,
+            OemCode = listing.OemCode,
+            AlternativeCode = listing.AlternativeCode,
+            SellerProfileId = listing.SellerProfileId,
+            SellerName = seller?.Name,
+            SellerSlug = seller?.Slug,
+            OwnerUserId = listing.OwnerUserId,
+            OwnerName = owner?.FullName ?? owner?.Email,
+            IsGuestListing = listing.IsGuestListing,
+            GuestContactName = listing.Contact?.ContactName,
+            GuestPhoneNumber = listing.Contact?.PhoneNumber,
+            GuestWhatsAppNumber = listing.Contact?.WhatsAppNumber,
+            GuestEmail = listing.Contact?.Email,
+            Images = listing.Images
+                .OrderByDescending(image => image.IsMain)
+                .ThenBy(image => image.DisplayOrder)
+                .Select(image => new AdminListingImageDto
+                {
+                    Id = image.Id,
+                    Url = image.Url,
+                    AltText = image.AltText,
+                    IsMain = image.IsMain,
+                    DisplayOrder = image.DisplayOrder
+                })
+                .ToList(),
+            ActivePromotions = activePromotions.Select(promotion => new AdminListingPromotionSummaryDto
+                {
+                    Id = promotion.Id,
+                    PackageName = promotion.PromotionPackage.Name,
+                    PromotionTypeCode = promotion.PromotionPackage.PromotionTypeCode,
+                    StatusCode = promotion.PromotionStatus,
+                    StartsAt = promotion.StartsAt,
+                    EndsAt = promotion.EndsAt
+                })
+                .ToList(),
+            ActivePromotionTypes = activePromotions
+                .Select(promotion => promotion.PromotionPackage.PromotionTypeCode)
+                .Where(type => !string.IsNullOrWhiteSpace(type))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            Reports = new AdminListingReportSummaryDto
+            {
+                TotalCount = reports.Count,
+                PendingCount = reports.Count(report => report.Status == ModerationStatus.Pending),
+                ResolvedCount = reports.Count(report => report.Status == ModerationStatus.Approved)
+            },
+            UploadImageCount = listing.Images.Count,
+            StatusHistory = listing.StatusHistories
+                .OrderByDescending(history => history.ChangedAt)
+                .ThenByDescending(history => history.Id)
+                .Select(history => string.IsNullOrWhiteSpace(history.Reason)
+                    ? $"{history.ChangedAt:O}: {history.OldStatus} -> {history.NewStatus}"
+                    : $"{history.ChangedAt:O}: {history.OldStatus} -> {history.NewStatus} ({history.Reason})")
+                .ToList()
+        };
+
+        return ServiceResult<AdminListingDetailDto>.Success(
+            detail,
             _localizer["Admin.ListingModerationLoaded"]);
     }
 

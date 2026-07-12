@@ -3,9 +3,18 @@ import { apiClient, unwrapApiResponse } from "@/lib/api-client"
 import type {
   AdminListingModerationItem,
   AdminListingModerationResult,
+  AdminListingDetail,
   ChangeListingModerationStatusRequest,
   GetAdminListingsModerationParams,
 } from "./types"
+
+export async function getAdminListingDetail(id: number) {
+  const response = await apiClient.get<
+    AdminListingDetail | { data: AdminListingDetail }
+  >(`/api/admin/listings/${id}`)
+
+  return unwrapApiResponse<AdminListingDetail>(response.data)
+}
 
 export async function getAdminListingsModeration(
   params?: GetAdminListingsModerationParams

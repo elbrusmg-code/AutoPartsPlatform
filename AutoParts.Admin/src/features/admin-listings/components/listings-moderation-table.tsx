@@ -1,9 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import {
   Ban,
   CheckCircle2,
   Eye,
+  ExternalLink,
   MoreHorizontal,
   PackageSearch,
   XCircle,
@@ -106,7 +108,13 @@ export function ListingsModerationTable({
                     <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuItem onClick={() => onViewDetail(listing)}>
                         <Eye className="size-4" />
-                        Detala bax
+                        Sheet detail
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/admin/listings/${listing.id}`}>
+                          <ExternalLink className="size-4" />
+                          Detail page
+                        </Link>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem

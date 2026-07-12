@@ -50,6 +50,75 @@ export type AdminListingModerationResult = {
   rejectionReason?: string | null
 }
 
+export type AdminListingImage = {
+  id: number
+  url: string
+  altText?: string | null
+  isMain?: boolean
+  displayOrder?: number
+}
+
+export type AdminListingPromotionSummary = {
+  id: number
+  packageName?: string | null
+  promotionTypeCode?: string | null
+  statusCode?: string | null
+  startsAt?: string | null
+  endsAt?: string | null
+}
+
+export type AdminListingReportSummary = {
+  totalCount: number
+  pendingCount: number
+  resolvedCount: number
+}
+
+export type AdminListingDetail = {
+  id: number
+  title?: string | null
+  slug?: string | null
+  description?: string | null
+  partName?: string | null
+  price?: number | null
+  currencyCode?: string | null
+  status?: string | null
+  moderationStatus?: string | null
+  rejectionReason?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+  approvedAt?: string | null
+  rejectedAt?: string | null
+  expiresAt?: string | null
+  cityName?: string | null
+  partCategoryName?: string | null
+  partSubCategoryName?: string | null
+  brandName?: string | null
+  carModelName?: string | null
+  carGenerationName?: string | null
+  bodyCode?: string | null
+  engineCode?: string | null
+  yearFrom?: number | null
+  yearTo?: number | null
+  oemCode?: string | null
+  alternativeCode?: string | null
+  sellerProfileId?: number | null
+  sellerName?: string | null
+  sellerSlug?: string | null
+  ownerUserId?: number | null
+  ownerName?: string | null
+  isGuestListing?: boolean
+  guestContactName?: string | null
+  guestPhoneNumber?: string | null
+  guestWhatsAppNumber?: string | null
+  guestEmail?: string | null
+  images?: AdminListingImage[]
+  activePromotions?: AdminListingPromotionSummary[]
+  activePromotionTypes?: string[]
+  reports?: AdminListingReportSummary
+  uploadImageCount?: number
+  statusHistory?: string[]
+}
+
 export type GetAdminListingsModerationParams = {
   status?: string
   take?: number

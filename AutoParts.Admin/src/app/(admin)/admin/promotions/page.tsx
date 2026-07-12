@@ -210,11 +210,11 @@ function PromotionRow({
   const active = status === "active"
   const cancellable = pending || active
   const unsafePaidPromotion = isPaidPromotionUnavailable(promotion)
-  const publicHref = promotion.listingSlug
-    ? `/listings/${promotion.listingSlug}`
-    : promotion.listingId
-      ? `/listings/${promotion.listingId}`
-      : "/listings"
+  const listingHref = promotion.listingId
+    ? `/admin/listings/${promotion.listingId}`
+    : promotion.listingSlug
+      ? `/listings/${promotion.listingSlug}`
+      : "/admin/listings"
 
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-4">
@@ -312,7 +312,7 @@ function PromotionRow({
 
         <div className="flex flex-col gap-2 sm:flex-row xl:flex-col">
           <Button asChild variant="outline" className="h-10">
-            <Link href={publicHref}>Elana bax</Link>
+            <Link href={listingHref}>Elana bax</Link>
           </Button>
           <Button
             className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"

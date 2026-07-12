@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
   changeAdminListingModerationStatus,
+  getAdminListingDetail,
   getAdminListingsModeration,
 } from "./api"
 import type {
@@ -18,6 +19,8 @@ export const adminListingsQueryKeys = {
       params?.status ?? "all",
       params?.take ?? 50,
     ] as const,
+  detail: (id?: number | null) =>
+    [...adminListingsQueryKeys.all, "detail", id ?? "none"] as const,
 }
 
 export function useAdminListingsModeration(
@@ -26,6 +29,14 @@ export function useAdminListingsModeration(
   return useQuery({
     queryKey: adminListingsQueryKeys.moderation(params),
     queryFn: () => getAdminListingsModeration(params),
+  })
+}
+
+export function useAdminListingDetail(id?: number | null) {
+  return useQuery({
+    queryKey: adminListingsQueryKeys.detail(id),
+    queryFn: () => getAdminListingDetail(id as number),
+    enabled: typeof id === "number" && id > 0,
   })
 }
 
