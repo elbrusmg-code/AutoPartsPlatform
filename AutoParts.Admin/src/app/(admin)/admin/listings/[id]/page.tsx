@@ -206,7 +206,14 @@ export default function AdminListingDetailPage() {
                 ["Guest email", listing.guestEmail],
               ]}
             />
-            {listing.sellerSlug ? (
+            {listing.sellerProfileId ? (
+              <Button variant="outline" className="w-full" asChild>
+                <Link href={`/admin/sellers/${listing.sellerProfileId}`}>
+                  <ExternalLink className="size-4" />
+                  Admin seller
+                </Link>
+              </Button>
+            ) : listing.sellerSlug ? (
               <Button variant="outline" className="w-full" asChild>
                 <Link href={`/sellers/${listing.sellerSlug}`}>
                   <ExternalLink className="size-4" />

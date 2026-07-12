@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { CheckCircle2, RefreshCcw, Rocket, XCircle } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
@@ -215,6 +215,9 @@ function PromotionRow({
     : promotion.listingSlug
       ? `/listings/${promotion.listingSlug}`
       : "/admin/listings"
+  const sellerHref = promotion.sellerProfileId
+    ? `/admin/sellers/${promotion.sellerProfileId}`
+    : null
 
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-4">
@@ -253,7 +256,21 @@ function PromotionRow({
 
           <div className="grid gap-2 text-sm md:grid-cols-3">
             <Info label="Owner user" value={formatId(promotion.ownerUserId)} />
-            <Info label="Seller profile" value={formatId(promotion.sellerProfileId)} />
+            <Info
+              label="Seller profile"
+              value={
+                sellerHref ? (
+                  <Link
+                    href={sellerHref}
+                    className="font-medium text-blue-700 hover:text-blue-900"
+                  >
+                    {formatId(promotion.sellerProfileId)}
+                  </Link>
+                ) : (
+                  formatId(promotion.sellerProfileId)
+                )
+              }
+            />
             <Info label="Requested by" value={formatId(promotion.requestedByUserId)} />
           </div>
 
@@ -314,6 +331,11 @@ function PromotionRow({
           <Button asChild variant="outline" className="h-10">
             <Link href={listingHref}>Elana bax</Link>
           </Button>
+          {sellerHref ? (
+            <Button asChild variant="outline" className="h-10">
+              <Link href={sellerHref}>Satıcıya bax</Link>
+            </Button>
+          ) : null}
           <Button
             className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
             disabled={!pending || unsafePaidPromotion || busy}
@@ -443,11 +465,11 @@ function formatId(value?: number | null) {
   return value ? `#${value}` : "-"
 }
 
-function Info({ label, value }: { label: string; value: string }) {
+function Info({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0 rounded-md bg-slate-50 px-3 py-2">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-0.5 break-words font-semibold text-slate-900">{value}</p>
+      <div className="mt-0.5 break-words font-semibold text-slate-900">{value}</div>
     </div>
   )
 }

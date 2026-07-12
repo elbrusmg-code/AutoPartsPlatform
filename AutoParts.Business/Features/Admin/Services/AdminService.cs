@@ -1332,6 +1332,182 @@ public class AdminService : IAdminService
             _localizer["Admin.SellerModerationLoaded"]);
     }
 
+    public async Task<ServiceResult<AdminSellerDetailDto>> GetSellerDetailAsync(
+        int sellerProfileId,
+        CancellationToken cancellationToken = default)
+    {
+        if (sellerProfileId <= 0)
+            return ServiceResult<AdminSellerDetailDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        var seller = await _unitOfWork.Repository<SellerProfile>()
+            .Query()
+            .AsNoTracking()
+            .Include(item => item.SellerProfileType)
+            .Include(item => item.City)
+            .Include(item => item.WorkingHours)
+            .FirstOrDefaultAsync(item => item.Id == sellerProfileId, cancellationToken);
+
+        if (seller is null)
+            return ServiceResult<AdminSellerDetailDto>.Failure(_localizer["Sellers.NotFound"]);
+
+        var owner = seller.OwnerUserId.HasValue
+            ? await _unitOfWork.Repository<AppUser>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(user => user.Id == seller.OwnerUserId.Value, cancellationToken)
+            : null;
+
+        var listings = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Include(listing => listing.Currency)
+            .Include(listing => listing.Images)
+            .Where(listing => listing.SellerProfileId == seller.Id && !listing.IsDeleted)
+            .OrderByDescending(listing => listing.CreatedAt)
+            .ThenByDescending(listing => listing.Id)
+            .ToListAsync(cancellationToken);
+
+        var listingIds = listings.Select(listing => listing.Id).ToList();
+        var now = DateTime.UtcNow;
+        var promotions = listingIds.Count == 0
+            ? new List<ListingPromotion>()
+            : await _unitOfWork.Repository<ListingPromotion>()
+                .Query()
+                .AsNoTracking()
+                .Include(promotion => promotion.PromotionPackage)
+                .Include(promotion => promotion.Listing)
+                .Where(promotion => listingIds.Contains(promotion.ListingId) && !promotion.IsDeleted)
+                .OrderByDescending(promotion => promotion.CreatedAt)
+                .ThenByDescending(promotion => promotion.Id)
+                .Take(20)
+                .ToListAsync(cancellationToken);
+
+        var reports = await _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .Where(report =>
+                !report.IsDeleted &&
+                report.TargetEntityId == seller.Id &&
+                (report.TargetEntityName == nameof(SellerProfile) ||
+                    report.TargetEntityName == "SellerProfile" ||
+                    report.TargetEntityName == "Seller"))
+            .ToListAsync(cancellationToken);
+
+        var listingImageCount = listings.Sum(listing => listing.Images.Count(image => !image.IsDeleted));
+        var latestListings = listings
+            .Take(8)
+            .Select(listing =>
+            {
+                var mainImage = listing.Images
+                    .Where(image => !image.IsDeleted)
+                    .OrderByDescending(image => image.IsMain)
+                    .ThenBy(image => image.DisplayOrder)
+                    .FirstOrDefault();
+
+                return new AdminSellerLatestListingDto
+                {
+                    Id = listing.Id,
+                    Title = listing.Title,
+                    Slug = listing.Slug,
+                    Status = listing.Status.ToString().ToLowerInvariant(),
+                    Price = listing.Price,
+                    CurrencyCode = listing.Currency?.Code,
+                    MainImageUrl = mainImage?.Url,
+                    CreatedAt = listing.CreatedAt
+                };
+            })
+            .ToList();
+
+        var detail = new AdminSellerDetailDto
+        {
+            Id = seller.Id,
+            SellerProfileId = seller.Id,
+            StoreName = seller.Name,
+            DisplayName = seller.Name,
+            Slug = seller.Slug,
+            ProfileType = seller.SellerProfileType?.Name,
+            Status = seller.Status.ToString().ToLowerInvariant(),
+            ModerationStatus = seller.Status.ToString().ToLowerInvariant(),
+            RejectionReason = seller.RejectionReason,
+            OwnerUserId = seller.OwnerUserId,
+            OwnerName = owner?.FullName,
+            OwnerEmail = owner?.Email,
+            OwnerPhoneNumber = owner?.PhoneNumber,
+            CityName = seller.City?.Name,
+            AddressLine = seller.AddressLine,
+            PhoneNumber = seller.PhoneNumber,
+            WhatsAppNumber = seller.WhatsAppNumber,
+            Email = seller.Email,
+            LogoUrl = seller.LogoUrl,
+            CoverImageUrl = seller.CoverImageUrl,
+            Latitude = seller.Latitude,
+            Longitude = seller.Longitude,
+            CreatedAt = seller.CreatedAt,
+            UpdatedAt = seller.UpdatedAt,
+            ApprovedAt = seller.ApprovedAt,
+            RejectedAt = seller.RejectedAt,
+            WorkingHours = seller.WorkingHours
+                .Where(hour => !hour.IsDeleted)
+                .OrderBy(hour => hour.DayOfWeek)
+                .Select(hour => new AdminSellerWorkingHourDto
+                {
+                    DayOfWeek = hour.DayOfWeek,
+                    OpensAt = hour.OpensAt?.ToString(@"hh\:mm"),
+                    ClosesAt = hour.ClosesAt?.ToString(@"hh\:mm"),
+                    IsClosed = hour.IsClosed
+                })
+                .ToList(),
+            ListingSummary = new AdminSellerListingSummaryDto
+            {
+                TotalListings = listings.Count,
+                PendingListings = listings.Count(listing => listing.Status == ListingStatus.PendingApproval),
+                ActiveListings = listings.Count(listing => listing.Status == ListingStatus.Approved),
+                RejectedListings = listings.Count(listing => listing.Status == ListingStatus.Rejected),
+                BlockedListings = listings.Count(listing => listing.Status == ListingStatus.Blocked)
+            },
+            LatestListings = latestListings,
+            PromotionSummary = new AdminSellerPromotionSummaryDto
+            {
+                ActivePromotionsCount = promotions.Count(promotion =>
+                    promotion.IsActive &&
+                    promotion.PromotionStatus == "Active" &&
+                    (!promotion.StartsAt.HasValue || promotion.StartsAt <= now) &&
+                    (!promotion.EndsAt.HasValue || promotion.EndsAt > now)),
+                PendingPromotionsCount = promotions.Count(promotion => promotion.PromotionStatus == "Pending")
+            },
+            LatestPromotions = promotions
+                .Take(8)
+                .Select(promotion => new AdminSellerLatestPromotionDto
+                {
+                    Id = promotion.Id,
+                    ListingId = promotion.ListingId,
+                    ListingTitle = promotion.Listing.Title,
+                    PackageName = promotion.PromotionPackage.Name,
+                    PromotionTypeCode = promotion.PromotionPackage.PromotionTypeCode,
+                    StatusCode = promotion.PromotionStatus,
+                    CreatedAt = promotion.CreatedAt,
+                    StartsAt = promotion.StartsAt,
+                    EndsAt = promotion.EndsAt
+                })
+                .ToList(),
+            Reports = new AdminSellerReportSummaryDto
+            {
+                TotalCount = reports.Count,
+                PendingCount = reports.Count(report => report.Status == ModerationStatus.Pending)
+            },
+            Uploads = new AdminSellerUploadSummaryDto
+            {
+                HasLogo = !string.IsNullOrWhiteSpace(seller.LogoUrl),
+                HasCover = !string.IsNullOrWhiteSpace(seller.CoverImageUrl),
+                ListingImageCount = listingImageCount
+            }
+        };
+
+        return ServiceResult<AdminSellerDetailDto>.Success(
+            detail,
+            _localizer["Admin.SellerModerationLoaded"]);
+    }
+
     public async Task<ServiceResult<AdminModerationResultDto>> ChangeSellerModerationStatusAsync(
         int sellerProfileId,
         AdminChangeModerationStatusRequest request,

@@ -28,6 +28,88 @@ export type AdminSellerModerationResult = {
   moderationStatus?: string | null
 }
 
+export type AdminSellerWorkingHour = {
+  dayOfWeek: number
+  opensAt?: string | null
+  closesAt?: string | null
+  isClosed?: boolean
+}
+
+export type AdminSellerLatestListing = {
+  id: number
+  title?: string | null
+  slug?: string | null
+  status?: string | null
+  price?: number | null
+  currencyCode?: string | null
+  mainImageUrl?: string | null
+  createdAt?: string | null
+}
+
+export type AdminSellerLatestPromotion = {
+  id: number
+  listingId: number
+  listingTitle?: string | null
+  packageName?: string | null
+  promotionTypeCode?: string | null
+  statusCode?: string | null
+  createdAt?: string | null
+  startsAt?: string | null
+  endsAt?: string | null
+}
+
+export type AdminSellerDetail = {
+  id: number
+  sellerProfileId: number
+  storeName?: string | null
+  displayName?: string | null
+  slug?: string | null
+  profileType?: string | null
+  status?: string | null
+  moderationStatus?: string | null
+  rejectionReason?: string | null
+  ownerUserId?: number | null
+  ownerName?: string | null
+  ownerEmail?: string | null
+  ownerPhoneNumber?: string | null
+  cityName?: string | null
+  addressLine?: string | null
+  phoneNumber?: string | null
+  whatsAppNumber?: string | null
+  email?: string | null
+  logoUrl?: string | null
+  coverImageUrl?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  createdAt?: string | null
+  updatedAt?: string | null
+  approvedAt?: string | null
+  rejectedAt?: string | null
+  workingHours?: AdminSellerWorkingHour[]
+  listingSummary?: {
+    totalListings: number
+    pendingListings: number
+    activeListings: number
+    rejectedListings: number
+    blockedListings: number
+  }
+  latestListings?: AdminSellerLatestListing[]
+  promotionSummary?: {
+    activePromotionsCount: number
+    pendingPromotionsCount: number
+  }
+  latestPromotions?: AdminSellerLatestPromotion[]
+  reports?: {
+    totalCount: number
+    pendingCount: number
+  }
+  uploads?: {
+    hasLogo: boolean
+    hasCover: boolean
+    listingImageCount: number
+  }
+}
+
 export type GetAdminSellersModerationParams = {
   status?: string
   take?: number

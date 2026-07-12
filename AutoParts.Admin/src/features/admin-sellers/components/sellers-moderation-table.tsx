@@ -1,9 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import {
   Ban,
   CheckCircle2,
   Eye,
+  ExternalLink,
   MoreHorizontal,
   ShieldCheck,
   Store,
@@ -115,7 +117,13 @@ export function SellersModerationTable({
                       <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuItem onClick={() => onViewDetail(seller)}>
                           <Eye className="size-4" />
-                          Detala bax
+                          Sheet detail
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/admin/sellers/${getSellerProfileId(seller)}`}>
+                            <ExternalLink className="size-4" />
+                            Detail page
+                          </Link>
                         </DropdownMenuItem>
                         {status === "pending" ? (
                           <>

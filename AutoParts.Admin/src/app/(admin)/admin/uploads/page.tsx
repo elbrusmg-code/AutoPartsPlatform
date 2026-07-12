@@ -542,7 +542,9 @@ function getRelatedLinks(item: AdminUploadInventoryItem) {
     links.push({ href: `/listings/${item.listingSlug}`, label: "Public listing" })
   }
 
-  if (item.sellerSlug) {
+  if (item.sellerProfileId) {
+    links.push({ href: `/admin/sellers/${item.sellerProfileId}`, label: "Admin seller" })
+  } else if (item.sellerSlug) {
     links.push({ href: `/sellers/${item.sellerSlug}`, label: "Public seller" })
   }
 

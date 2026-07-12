@@ -2,6 +2,7 @@
 
 import {
   CalendarDays,
+  ExternalLink,
   Mail,
   MapPin,
   Phone,
@@ -9,10 +10,12 @@ import {
   Tag,
   UserRound,
 } from "lucide-react"
+import Link from "next/link"
 
 import { AdminImage } from "@/components/admin/admin-image"
 import { EmptyState } from "@/components/admin/empty-state"
 import { StatusBadge } from "@/components/admin/status-badge"
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
@@ -46,6 +49,13 @@ export function SellerDetailSheet({
         {seller ? (
           <div className="space-y-6 p-4">
             <SellerHero seller={seller} />
+
+            <Button asChild variant="outline" className="w-full justify-center">
+              <Link href={`/admin/sellers/${getSellerProfileId(seller)}`}>
+                <ExternalLink className="size-4" />
+                Tam admin detail səhifəsi
+              </Link>
+            </Button>
 
             <div className="space-y-2">
               <h3 className="text-lg font-semibold text-slate-950">
