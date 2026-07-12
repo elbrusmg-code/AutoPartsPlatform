@@ -1,7 +1,8 @@
 "use client"
 
-import { ChangeEvent, useEffect, useMemo, useState } from "react"
-import { Copy, ExternalLink, FileUp, ImageIcon, RefreshCcw, UploadCloud } from "lucide-react"
+import { useMemo, useState } from "react"
+import Link from "next/link"
+import { Copy, ExternalLink, FileLock2, FileUp, ImageIcon, RefreshCcw } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState } from "@/components/admin/empty-state"
@@ -9,8 +10,14 @@ import { LoadingCard } from "@/components/admin/loading-card"
 import { PageHeader } from "@/components/admin/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -19,51 +26,51 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useUploadAdminFiles } from "@/features/admin-uploads/hooks"
-import type { AdminUploadItem } from "@/features/admin-uploads/types"
+import { useAdminUploadInventory } from "@/features/admin-uploads/hooks"
+import type { AdminUploadInventoryItem } from "@/features/admin-uploads/types"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { resolveApiAssetUrl } from "@/lib/runtime-config"
 
-const storageKey = "autoparts.admin.recentUploads"
+const pageSize = 25
 
-type RecentUploadItem = AdminUploadItem & {
-  uploadedAt: string
-}
+const sourceTypeOptions = [
+  { value: "all", label: "Bütün mənbələr" },
+  { value: "ListingImage", label: "Listing image" },
+  { value: "PartRequestImage", label: "Part request image" },
+  { value: "SellerOfferImage", label: "Seller offer image" },
+  { value: "SellerLogo", label: "Seller logo" },
+  { value: "SellerCover", label: "Seller cover" },
+  { value: "MessageAttachmentMetadata", label: "Message attachment metadata" },
+]
 
 export default function AdminUploadsPage() {
-  const [items, setItems] = useState<RecentUploadItem[]>(() => loadStoredUploads())
-  const uploadFiles = useUploadAdminFiles()
+  const [page, setPage] = useState(1)
+  const [sourceType, setSourceType] = useState("all")
+  const [searchInput, setSearchInput] = useState("")
+  const [search, setSearch] = useState("")
 
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return
-    }
-
-    window.localStorage.setItem(storageKey, JSON.stringify(items.slice(0, 50)))
-  }, [items])
-
-  const sortedItems = useMemo(
-    () => [...items].sort((first, second) => second.uploadedAt.localeCompare(first.uploadedAt)),
-    [items]
+  const params = useMemo(
+    () => ({
+      page,
+      pageSize,
+      sourceType: sourceType === "all" ? undefined : sourceType,
+      search: search || undefined,
+    }),
+    [page, search, sourceType]
   )
+  const inventoryQuery = useAdminUploadInventory(params)
+  const items = inventoryQuery.data?.items ?? []
+  const totalCount = inventoryQuery.data?.totalCount ?? 0
+  const totalPages = inventoryQuery.data?.totalPages ?? 0
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ""
+  function applySearch() {
+    setPage(1)
+    setSearch(searchInput.trim())
+  }
 
-    if (files.length === 0) {
-      return
-    }
-
-    try {
-      const uploadedAt = new Date().toISOString()
-      const uploaded = await uploadFiles.mutateAsync(files)
-      const nextItems = uploaded.map((item) => ({ ...item, uploadedAt }))
-      setItems((current) => [...nextItems, ...current].slice(0, 50))
-      toast.success("Fayl yükləndi")
-    } catch (error) {
-      toast.error(getApiErrorMessage(error))
-    }
+  function handleSourceChange(value: string) {
+    setPage(1)
+    setSourceType(value)
   }
 
   async function copyUrl(url: string) {
@@ -76,135 +83,313 @@ export default function AdminUploadsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Yükləmələr"
-        description="Admin kontenti üçün fayl yükləyin və bu brauzerdəki son yükləmələri görün."
+        description="Mövcud DB məlumatlarından oxunan read-only upload inventarı. Fiziki fayl silmə, deaktivasiya və cleanup yoxdur."
         actions={
           <Button
             type="button"
             variant="outline"
-            onClick={() => setItems([])}
-            disabled={!items.length || uploadFiles.isPending}
+            onClick={() => inventoryQuery.refetch()}
+            disabled={inventoryQuery.isFetching}
           >
             <RefreshCcw className="size-4" />
-            Siyahını təmizlə
+            Yenilə
           </Button>
         }
       />
 
-      <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-950">Admin faylı yüklə</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Mövcud backend yalnız admin-content upload endpoint-i təqdim edir.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              id="admin-upload-files"
-              type="file"
-              multiple
-              className="hidden"
-              onChange={handleFiles}
-              disabled={uploadFiles.isPending}
-            />
-            <Button
-              type="button"
-              onClick={() => document.getElementById("admin-upload-files")?.click()}
-              disabled={uploadFiles.isPending}
-            >
-              <UploadCloud className="size-4" />
-              {uploadFiles.isPending ? "Yüklənir" : "Fayl seç"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[220px_minmax(0,1fr)_auto]">
+        <Select value={sourceType} onValueChange={handleSourceChange}>
+          <SelectTrigger className="h-11 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {sourceTypeOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      {uploadFiles.isPending ? (
-        <LoadingCard rows={5} />
-      ) : uploadFiles.isError ? (
+        <Input
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              applySearch()
+            }
+          }}
+          placeholder="URL, fayl adı, başlıq və ya ID axtar"
+          className="h-11"
+        />
+
+        <Button type="button" className="h-11" onClick={applySearch}>
+          Axtar
+        </Button>
+      </div>
+
+      {inventoryQuery.isLoading ? (
+        <LoadingCard rows={8} />
+      ) : inventoryQuery.isError ? (
         <Alert variant="destructive">
-          <AlertTitle>Yükləmə xətası</AlertTitle>
-          <AlertDescription>{getApiErrorMessage(uploadFiles.error)}</AlertDescription>
+          <AlertTitle>Upload inventarı yüklənmədi</AlertTitle>
+          <AlertDescription>{getApiErrorMessage(inventoryQuery.error)}</AlertDescription>
         </Alert>
-      ) : sortedItems.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState
           icon={FileUp}
-          title="Yükləmə siyahısı boşdur"
-          description="Backend hazırda tarixi upload siyahısı vermir. Burada bu brauzerdən edilən yeni admin yükləmələri görünəcək."
+          title="Upload tapılmadı"
+          description="Seçilmiş filterlərə uyğun DB upload qeydi yoxdur."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Preview</TableHead>
-                <TableHead>Fayl</TableHead>
-                <TableHead>Tip</TableHead>
-                <TableHead>Ölçü</TableHead>
-                <TableHead>Tarix</TableHead>
-                <TableHead>Kontekst</TableHead>
-                <TableHead className="text-right">Əməliyyat</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedItems.map((item) => {
-                const resolvedUrl = resolveApiAssetUrl(item.url) ?? item.url
-                const isImage = item.contentType.startsWith("image/")
+        <>
+          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Preview</TableHead>
+                  <TableHead>Mənbə</TableHead>
+                  <TableHead>Fayl</TableHead>
+                  <TableHead>Kontekst</TableHead>
+                  <TableHead>Keçidlər</TableHead>
+                  <TableHead>Ölçü / tip</TableHead>
+                  <TableHead>Tarix</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Əməliyyat</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item) => (
+                  <UploadRow key={item.id} item={item} onCopy={copyUrl} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
-                return (
-                  <TableRow key={`${item.url}-${item.uploadedAt}`}>
-                    <TableCell>
-                      {isImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={resolvedUrl}
-                          alt={item.originalFileName || item.fileName}
-                          className="size-14 rounded-md border border-slate-200 object-cover"
-                        />
-                      ) : (
-                        <span className="flex size-14 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-400">
-                          <ImageIcon className="size-5" />
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="min-w-64">
-                      <div className="font-medium text-slate-950">
-                        {item.originalFileName || item.fileName}
-                      </div>
-                      <div className="mt-1 break-all text-xs text-slate-500">{item.url}</div>
-                    </TableCell>
-                    <TableCell>{item.contentType || "unknown"}</TableCell>
-                    <TableCell>{formatSize(item.sizeBytes)}</TableCell>
-                    <TableCell>{new Date(item.uploadedAt).toLocaleString("az-AZ")}</TableCell>
-                    <TableCell>{item.scope || "admin-content"}</TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => copyUrl(item.url)}>
-                          <Copy className="size-4" />
-                          Kopyala
-                        </Button>
-                        <Button size="sm" variant="outline" asChild>
-                          <a href={resolvedUrl} target="_blank" rel="noreferrer">
-                            <ExternalLink className="size-4" />
-                            Aç
-                          </a>
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
+          <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Cəmi {totalCount} qeyd, səhifə {page}
+              {totalPages > 0 ? ` / ${totalPages}` : ""}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={page <= 1 || inventoryQuery.isFetching}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                Əvvəlki
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={page >= totalPages || inventoryQuery.isFetching}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Növbəti
+              </Button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   )
 }
 
-function formatSize(sizeBytes?: number) {
+function UploadRow({
+  item,
+  onCopy,
+}: {
+  item: AdminUploadInventoryItem
+  onCopy: (url: string) => Promise<void>
+}) {
+  const canExposeUrl = Boolean(item.url && !item.isPrivateMetadataOnly)
+  const resolvedUrl = canExposeUrl && item.url ? resolveApiAssetUrl(item.url) ?? item.url : null
+  const isImage = canExposeUrl && isImageUrlOrType(item)
+
+  return (
+    <TableRow>
+      <TableCell>
+        {isImage && resolvedUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={resolvedUrl}
+            alt={item.fileName || item.relatedTitle || item.sourceType}
+            className="size-14 rounded-md border border-slate-200 object-cover"
+          />
+        ) : item.isPrivateMetadataOnly ? (
+          <span className="flex size-14 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-500">
+            <FileLock2 className="size-5" />
+          </span>
+        ) : (
+          <span className="flex size-14 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-slate-400">
+            <ImageIcon className="size-5" />
+          </span>
+        )}
+      </TableCell>
+      <TableCell>
+        <div className="font-medium text-slate-950">{item.sourceType}</div>
+        {item.publicId ? (
+          <div className="mt-1 break-all text-xs text-slate-500">{item.publicId}</div>
+        ) : null}
+      </TableCell>
+      <TableCell className="min-w-64">
+        <div className="font-medium text-slate-950">
+          {item.isPrivateMetadataOnly
+            ? "Private attachment metadata"
+            : item.fileName || fileNameFromUrl(item.url) || "URL"}
+        </div>
+        {canExposeUrl && item.url ? (
+          <div className="mt-1 break-all text-xs text-slate-500">{item.url}</div>
+        ) : (
+          <div className="mt-1 text-xs text-slate-500">URL privacy səbəbi ilə göstərilmir</div>
+        )}
+      </TableCell>
+      <TableCell>
+        <UploadContext item={item} />
+      </TableCell>
+      <TableCell>
+        <UploadRelatedLinks item={item} />
+      </TableCell>
+      <TableCell>
+        <div>{formatSize(item.sizeInBytes)}</div>
+        <div className="mt-1 text-xs text-slate-500">{item.contentType || "unknown"}</div>
+      </TableCell>
+      <TableCell>{formatDate(item.createdAt)}</TableCell>
+      <TableCell>
+        <span className={item.isActive ? "text-emerald-700" : "text-slate-500"}>
+          {item.isDeleted ? "Silinmiş qeyd" : "Aktiv qeyd"}
+        </span>
+      </TableCell>
+      <TableCell>
+        <div className="flex justify-end gap-2">
+          {canExposeUrl && item.url && resolvedUrl ? (
+            <>
+              <Button size="sm" variant="outline" onClick={() => void onCopy(item.url!)}>
+                <Copy className="size-4" />
+                Kopyala
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <a href={resolvedUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink className="size-4" />
+                  Aç
+                </a>
+              </Button>
+            </>
+          ) : (
+            <span className="text-xs text-slate-500">Read-only metadata</span>
+          )}
+        </div>
+      </TableCell>
+    </TableRow>
+  )
+}
+
+function UploadContext({ item }: { item: AdminUploadInventoryItem }) {
+  return (
+    <div className="min-w-56">
+      <div className="font-medium text-slate-950">
+        {item.relatedEntityType} #{item.relatedEntityId}
+      </div>
+      {item.relatedTitle ? (
+        <div className="mt-1 max-w-64 truncate text-xs text-slate-500">
+          {item.relatedTitle}
+        </div>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+        {item.listingId ? <ContextPill label={`Listing #${item.listingId}`} /> : null}
+        {item.sellerProfileId ? <ContextPill label={`Seller #${item.sellerProfileId}`} /> : null}
+        {item.ownerUserId ? <ContextPill label={`User #${item.ownerUserId}`} /> : null}
+        {item.partRequestId ? <ContextPill label={`Request #${item.partRequestId}`} /> : null}
+        {item.sellerOfferId ? <ContextPill label={`Offer #${item.sellerOfferId}`} /> : null}
+      </div>
+      {item.isPrivateMetadataOnly ? (
+        <div className="mt-2 text-xs text-slate-500">
+          Private attachment metadata only
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function ContextPill({ label }: { label: string }) {
+  return (
+    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5">
+      {label}
+    </span>
+  )
+}
+
+function UploadRelatedLinks({ item }: { item: AdminUploadInventoryItem }) {
+  const links = getRelatedLinks(item)
+
+  if (item.isPrivateMetadataOnly) {
+    return <span className="text-xs text-slate-500">Private conversation link yoxdur</span>
+  }
+
+  if (links.length === 0) {
+    return <span className="text-xs text-slate-500">Mövcud detal route yoxdur</span>
+  }
+
+  return (
+    <div className="flex min-w-44 flex-col gap-2">
+      {links.map((link) => (
+        <Button key={`${link.href}-${link.label}`} size="sm" variant="outline" asChild>
+          <Link href={link.href}>
+            <ExternalLink className="size-4" />
+            {link.label}
+          </Link>
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+function getRelatedLinks(item: AdminUploadInventoryItem) {
+  const links: Array<{ href: string; label: string }> = []
+
+  if (item.listingSlug) {
+    links.push({ href: `/listings/${item.listingSlug}`, label: "Public listing" })
+  }
+
+  if (item.sellerSlug) {
+    links.push({ href: `/sellers/${item.sellerSlug}`, label: "Public seller" })
+  }
+
+  if (item.partRequestId) {
+    links.push({ href: `/requests/${item.partRequestId}`, label: "Part request" })
+  }
+
+  return links
+}
+
+function isImageUrlOrType(item: AdminUploadInventoryItem) {
+  if (item.contentType?.startsWith("image/")) {
+    return true
+  }
+
+  return /\.(jpe?g|png|webp|gif)$/i.test(item.url ?? "")
+}
+
+function fileNameFromUrl(url?: string | null) {
+  if (!url) {
+    return null
+  }
+
+  return url.split("/").filter(Boolean).at(-1) ?? url
+}
+
+function formatDate(value?: string | null) {
+  if (!value) {
+    return "-"
+  }
+
+  return new Date(value).toLocaleString("az-AZ")
+}
+
+function formatSize(sizeBytes?: number | null) {
   if (!sizeBytes || sizeBytes <= 0) {
-    return "—"
+    return "-"
   }
 
   if (sizeBytes < 1024) {
@@ -216,17 +401,4 @@ function formatSize(sizeBytes?: number) {
   }
 
   return `${(sizeBytes / 1024 / 1024).toFixed(1)} MB`
-}
-
-function loadStoredUploads(): RecentUploadItem[] {
-  if (typeof window === "undefined") {
-    return []
-  }
-
-  try {
-    const stored = window.localStorage.getItem(storageKey)
-    return stored ? JSON.parse(stored) : []
-  } catch {
-    return []
-  }
 }

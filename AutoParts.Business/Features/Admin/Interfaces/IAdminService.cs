@@ -58,6 +58,10 @@ public interface IAdminService
         int take = 50,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<AdminUploadInventoryResponse>> GetUploadInventoryAsync(
+        AdminUploadInventoryQuery query,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<bool>> LogAdminActionAsync(
         LogAdminActionRequest request,
         CancellationToken cancellationToken = default);

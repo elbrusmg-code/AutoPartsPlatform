@@ -8,6 +8,7 @@ using AutoParts.Business.Features.Admin.Mappings;
 using AutoParts.Core.Entities.Admin;
 using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
+using AutoParts.Core.Entities.Messaging;
 using AutoParts.Core.Entities.Payments;
 using AutoParts.Core.Entities.Requests;
 using AutoParts.Core.Entities.Sellers;
@@ -346,6 +347,210 @@ public class AdminService : IAdminService
         return ServiceResult<List<AuditLogDto>>.Success(
             logs.Select(log => log.ToDto()).ToList(),
             _localizer["Admin.AuditLogsLoaded"]);
+    }
+
+    public async Task<ServiceResult<AdminUploadInventoryResponse>> GetUploadInventoryAsync(
+        AdminUploadInventoryQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        query ??= new AdminUploadInventoryQuery();
+        var page = Math.Max(query.Page, 1);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+
+        var items = new List<AdminUploadInventoryItemDto>();
+
+        items.AddRange(await _unitOfWork.Repository<ListingImage>()
+            .Query()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Select(image => new AdminUploadInventoryItemDto
+            {
+                Id = "listing-image-" + image.Id,
+                SourceType = "ListingImage",
+                Url = image.Url,
+                PublicId = image.PublicId,
+                FileName = null,
+                ContentType = null,
+                SizeInBytes = null,
+                RelatedEntityType = "Listing",
+                RelatedEntityId = image.ListingId,
+                RelatedTitle = image.Listing.Title,
+                RelatedSlug = image.Listing.Slug,
+                OwnerUserId = image.Listing.OwnerUserId,
+                SellerProfileId = image.Listing.SellerProfileId,
+                ListingId = image.ListingId,
+                ListingSlug = image.Listing.Slug,
+                CreatedAt = image.CreatedAt,
+                IsDeleted = image.IsDeleted,
+                IsActive = !image.IsDeleted,
+                IsPrivateMetadataOnly = false
+            })
+            .ToListAsync(cancellationToken));
+
+        items.AddRange(await _unitOfWork.Repository<PartRequestImage>()
+            .Query()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Select(image => new AdminUploadInventoryItemDto
+            {
+                Id = "part-request-image-" + image.Id,
+                SourceType = "PartRequestImage",
+                Url = image.Url,
+                PublicId = image.PublicId,
+                FileName = null,
+                ContentType = null,
+                SizeInBytes = null,
+                RelatedEntityType = "PartRequest",
+                RelatedEntityId = image.PartRequestId,
+                RelatedTitle = image.PartRequest.PartName,
+                OwnerUserId = image.PartRequest.UserId,
+                PartRequestId = image.PartRequestId,
+                CreatedAt = image.CreatedAt,
+                IsDeleted = image.IsDeleted,
+                IsActive = !image.IsDeleted,
+                IsPrivateMetadataOnly = false
+            })
+            .ToListAsync(cancellationToken));
+
+        items.AddRange(await _unitOfWork.Repository<SellerOfferImage>()
+            .Query()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Select(image => new AdminUploadInventoryItemDto
+            {
+                Id = "seller-offer-image-" + image.Id,
+                SourceType = "SellerOfferImage",
+                Url = image.Url,
+                PublicId = image.PublicId,
+                FileName = null,
+                ContentType = null,
+                SizeInBytes = null,
+                RelatedEntityType = "SellerOffer",
+                RelatedEntityId = image.SellerOfferId,
+                RelatedTitle = image.SellerOffer.Title,
+                SellerProfileId = image.SellerOffer.SellerProfileId,
+                SellerSlug = image.SellerOffer.SellerProfile.Slug,
+                PartRequestId = image.SellerOffer.PartRequestId,
+                SellerOfferId = image.SellerOfferId,
+                CreatedAt = image.CreatedAt,
+                IsDeleted = image.IsDeleted,
+                IsActive = !image.IsDeleted,
+                IsPrivateMetadataOnly = false
+            })
+            .ToListAsync(cancellationToken));
+
+        var sellerProfiles = await _unitOfWork.Repository<SellerProfile>()
+            .Query()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(seller => !string.IsNullOrWhiteSpace(seller.LogoUrl) ||
+                !string.IsNullOrWhiteSpace(seller.CoverImageUrl))
+            .Select(seller => new
+            {
+                seller.Id,
+                seller.Name,
+                seller.Slug,
+                seller.OwnerUserId,
+                seller.LogoUrl,
+                seller.CoverImageUrl,
+                seller.CreatedAt,
+                seller.IsDeleted
+            })
+            .ToListAsync(cancellationToken);
+
+        foreach (var seller in sellerProfiles)
+        {
+            if (!string.IsNullOrWhiteSpace(seller.LogoUrl))
+            {
+                items.Add(new AdminUploadInventoryItemDto
+                {
+                    Id = "seller-logo-" + seller.Id,
+                    SourceType = "SellerLogo",
+                    Url = seller.LogoUrl,
+                    RelatedEntityType = "SellerProfile",
+                    RelatedEntityId = seller.Id,
+                    RelatedTitle = seller.Name,
+                    RelatedSlug = seller.Slug,
+                    OwnerUserId = seller.OwnerUserId,
+                    SellerProfileId = seller.Id,
+                    SellerSlug = seller.Slug,
+                    CreatedAt = seller.CreatedAt,
+                    IsDeleted = seller.IsDeleted,
+                    IsActive = !seller.IsDeleted,
+                    IsPrivateMetadataOnly = false
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(seller.CoverImageUrl))
+            {
+                items.Add(new AdminUploadInventoryItemDto
+                {
+                    Id = "seller-cover-" + seller.Id,
+                    SourceType = "SellerCover",
+                    Url = seller.CoverImageUrl,
+                    RelatedEntityType = "SellerProfile",
+                    RelatedEntityId = seller.Id,
+                    RelatedTitle = seller.Name,
+                    RelatedSlug = seller.Slug,
+                    OwnerUserId = seller.OwnerUserId,
+                    SellerProfileId = seller.Id,
+                    SellerSlug = seller.Slug,
+                    CreatedAt = seller.CreatedAt,
+                    IsDeleted = seller.IsDeleted,
+                    IsActive = !seller.IsDeleted,
+                    IsPrivateMetadataOnly = false
+                });
+            }
+        }
+
+        items.AddRange(await _unitOfWork.Repository<MessageAttachment>()
+            .Query()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Select(attachment => new AdminUploadInventoryItemDto
+            {
+                Id = "message-attachment-" + attachment.Id,
+                SourceType = "MessageAttachmentMetadata",
+                Url = null,
+                PublicId = null,
+                FileName = attachment.FileName,
+                ContentType = attachment.ContentType,
+                SizeInBytes = attachment.SizeInBytes,
+                RelatedEntityType = "Message",
+                RelatedEntityId = attachment.MessageId,
+                RelatedTitle = "Private attachment metadata",
+                CreatedAt = attachment.CreatedAt,
+                IsDeleted = attachment.IsDeleted,
+                IsActive = !attachment.IsDeleted,
+                IsPrivateMetadataOnly = true
+            })
+            .ToListAsync(cancellationToken));
+
+        var filtered = FilterUploadInventory(items, query)
+            .OrderByDescending(item => item.CreatedAt ?? DateTime.MinValue)
+            .ThenByDescending(item => item.Id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var totalCount = filtered.Count;
+        var totalPages = totalCount == 0
+            ? 0
+            : (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        var response = new AdminUploadInventoryResponse
+        {
+            Items = filtered
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages
+        };
+
+        return ServiceResult<AdminUploadInventoryResponse>.Success(
+            response,
+            "Upload inventory loaded.");
     }
 
     public async Task<ServiceResult<bool>> LogAdminActionAsync(
@@ -1193,6 +1398,55 @@ public class AdminService : IAdminService
             return 50;
 
         return take > 100 ? 100 : take;
+    }
+
+    private static IEnumerable<AdminUploadInventoryItemDto> FilterUploadInventory(
+        IEnumerable<AdminUploadInventoryItemDto> items,
+        AdminUploadInventoryQuery query)
+    {
+        var result = items;
+
+        if (!string.IsNullOrWhiteSpace(query.SourceType))
+        {
+            var sourceType = query.SourceType.Trim();
+            result = result.Where(item =>
+                item.SourceType.Equals(sourceType, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim();
+            result = result.Where(item =>
+                Contains(item.Url, search) ||
+                Contains(item.PublicId, search) ||
+                Contains(item.FileName, search) ||
+                Contains(item.RelatedTitle, search) ||
+                Contains(item.RelatedSlug, search) ||
+                Contains(item.ListingSlug, search) ||
+                Contains(item.SellerSlug, search) ||
+                Contains(item.SourceType, search) ||
+                Contains(item.RelatedEntityType, search) ||
+                item.RelatedEntityId.ToString().Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                NumberContains(item.OwnerUserId, search) ||
+                NumberContains(item.SellerProfileId, search) ||
+                NumberContains(item.ListingId, search) ||
+                NumberContains(item.PartRequestId, search) ||
+                NumberContains(item.SellerOfferId, search));
+        }
+
+        return result;
+    }
+
+    private static bool Contains(string? value, string search)
+    {
+        return !string.IsNullOrWhiteSpace(value) &&
+            value.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool NumberContains(int? value, string search)
+    {
+        return value.HasValue &&
+            value.Value.ToString().Contains(search, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryParseReportStatus(string statusCode, out ModerationStatus status)
