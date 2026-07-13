@@ -16,6 +16,10 @@ public static class AdminMappingExtensions
             ReasonName = report.ReportReasonType?.Name,
             Description = report.Description,
             StatusCode = report.Status.ToString().ToLowerInvariant(),
+            ReporterName = report.ReporterName,
+            ReporterEmail = report.ReporterEmail,
+            ReporterPhoneNumber = report.ReporterPhoneNumber,
+            UpdatedAt = report.UpdatedAt,
             CreatedAt = report.CreatedAt
         };
     }
@@ -31,7 +35,14 @@ public static class AdminMappingExtensions
             ReasonName = report.ReportReasonType?.Name,
             Description = report.Description,
             StatusCode = report.Status.ToString().ToLowerInvariant(),
+            ReporterName = report.ReporterName,
+            ReporterEmail = report.ReporterEmail,
+            ReporterPhoneNumber = report.ReporterPhoneNumber,
+            UpdatedAt = report.UpdatedAt,
             CreatedAt = report.CreatedAt,
+            ReviewedByUserId = report.ReviewedByUserId,
+            ReviewedAt = report.ReviewedAt,
+            ReviewNote = report.ReviewNote,
             StatusHistory = report.StatusHistories
                 .OrderBy(history => history.ChangedAt)
                 .Select(history => string.IsNullOrWhiteSpace(history.Reason)

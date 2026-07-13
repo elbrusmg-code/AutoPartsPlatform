@@ -2,6 +2,7 @@
 
 import {
   CalendarDays,
+  ExternalLink,
   FileSearch,
   Flag,
   History,
@@ -10,9 +11,11 @@ import {
   UserRound,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
+import Link from "next/link"
 
 import { EmptyState } from "@/components/admin/empty-state"
 import { StatusBadge } from "@/components/admin/status-badge"
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
@@ -83,6 +86,13 @@ export function ReportDetailSheet({
                 </div>
               </div>
             </div>
+
+            <Button asChild variant="outline" className="w-full justify-center">
+              <Link href={`/admin/reports/${report.id}`}>
+                <ExternalLink className="size-4" />
+                Tam admin detail səhifəsi
+              </Link>
+            </Button>
 
             <Separator />
 

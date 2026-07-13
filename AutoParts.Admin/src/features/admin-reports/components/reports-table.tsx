@@ -1,6 +1,7 @@
 "use client"
 
-import { Eye, FileSearch, MoreHorizontal, PencilLine } from "lucide-react"
+import { ExternalLink, Eye, FileSearch, MoreHorizontal, PencilLine } from "lucide-react"
+import Link from "next/link"
 
 import { AdminDataTable } from "@/components/admin/admin-data-table"
 import { StatusBadge } from "@/components/admin/status-badge"
@@ -108,6 +109,12 @@ export function ReportsTable({
                       <DropdownMenuItem onClick={() => onViewDetail(report)}>
                         <Eye className="size-4" />
                         Detala bax
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/admin/reports/${report.id}`}>
+                          <ExternalLink className="size-4" />
+                          Detail page
+                        </Link>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => onChangeStatus(report)}>

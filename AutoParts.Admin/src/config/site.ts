@@ -47,6 +47,7 @@ const adminNavGroups: AdminNavGroup[] = [
     title: "Listings & Moderation",
     items: [
       { title: "Listings", href: "/admin/listings", icon: ListChecks },
+      { title: "Part Requests", href: "/admin/requests", icon: FileSearch },
       { title: "Reports", href: "/admin/reports", icon: FileSearch },
       { title: "Blocked Keywords", href: "/admin/blocked-keywords", icon: Ban },
     ],

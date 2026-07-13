@@ -221,6 +221,14 @@ export default function AdminListingDetailPage() {
                 </Link>
               </Button>
             ) : null}
+            {listing.ownerUserId ? (
+              <Button variant="outline" className="w-full" asChild>
+                <Link href={`/admin/users/${listing.ownerUserId}`}>
+                  <ExternalLink className="size-4" />
+                  Admin user
+                </Link>
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
 

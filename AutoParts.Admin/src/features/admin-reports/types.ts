@@ -11,7 +11,27 @@ export type AdminReportItem = {
   reporterUserId?: number | null
   reporterName?: string | null
   reporterEmail?: string | null
+  reporterPhoneNumber?: string | null
+  updatedAt?: string | null
   createdAt?: string | null
+}
+
+export type AdminReportTargetContext = {
+  targetType?: string | null
+  targetId?: number | null
+  title?: string | null
+  slug?: string | null
+  status?: string | null
+  ownerUserId?: number | null
+  sellerProfileId?: number | null
+  sellerName?: string | null
+  customerUserId?: number | null
+  email?: string | null
+  name?: string | null
+  adminPath?: string | null
+  publicPath?: string | null
+  isPrivateContentRedacted?: boolean
+  privacyNote?: string | null
 }
 
 export type AdminReportStatusHistory =
@@ -29,6 +49,9 @@ export type AdminReportDetail = AdminReportItem & {
   statusHistory?: AdminReportStatusHistory[]
   adminNote?: string | null
   reviewNote?: string | null
+  reviewedByUserId?: number | null
+  reviewedAt?: string | null
+  targetContext?: AdminReportTargetContext | null
 }
 
 export type ChangeReportStatusRequest = {

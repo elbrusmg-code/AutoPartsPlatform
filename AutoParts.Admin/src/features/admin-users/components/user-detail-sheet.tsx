@@ -1,10 +1,12 @@
 "use client"
 
-import { Activity, Mail, Phone, UserRound } from "lucide-react"
+import { Activity, ExternalLink, Mail, Phone, UserRound } from "lucide-react"
+import Link from "next/link"
 
 import { EmptyState } from "@/components/admin/empty-state"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
@@ -67,6 +69,13 @@ export function UserDetailSheet({
                 </div>
               </div>
             </div>
+
+            <Button asChild variant="outline" className="w-full justify-center">
+              <Link href={`/admin/users/${user.id}`}>
+                <ExternalLink className="size-4" />
+                Tam admin detail səhifəsi
+              </Link>
+            </Button>
 
             <Separator />
 

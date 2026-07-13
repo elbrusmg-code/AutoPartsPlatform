@@ -549,7 +549,7 @@ function getRelatedLinks(item: AdminUploadInventoryItem) {
   }
 
   if (item.partRequestId) {
-    links.push({ href: `/requests/${item.partRequestId}`, label: "Part request" })
+    links.push({ href: `/admin/requests/${item.partRequestId}`, label: "Admin request" })
   }
 
   return links

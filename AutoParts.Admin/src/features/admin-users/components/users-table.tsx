@@ -1,6 +1,7 @@
 "use client"
 
-import { MoreHorizontal, ShieldAlert, ShieldCheck, UserCog, UserRound } from "lucide-react"
+import { ExternalLink, MoreHorizontal, ShieldAlert, ShieldCheck, UserCog, UserRound } from "lucide-react"
+import Link from "next/link"
 
 import { AdminDataTable } from "@/components/admin/admin-data-table"
 import { StatusBadge } from "@/components/admin/status-badge"
@@ -96,6 +97,12 @@ export function UsersTable({
                       <DropdownMenuItem onClick={() => onViewDetail(user)}>
                         <UserRound className="size-4" />
                         Detala bax
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/admin/users/${user.id}`}>
+                          <ExternalLink className="size-4" />
+                          Detail page
+                        </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => onChangeRole(user)}>
                         <UserCog className="size-4" />

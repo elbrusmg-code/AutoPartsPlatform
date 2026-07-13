@@ -9,5 +9,9 @@ public class ReportDto
     public string? ReasonName { get; set; }
     public string? Description { get; set; }
     public string? StatusCode { get; set; }
+    public string? ReporterName { get; set; }
+    public string? ReporterEmail { get; set; }
+    public string? ReporterPhoneNumber { get; set; }
+    public DateTime? UpdatedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 }

@@ -77,6 +77,14 @@ public interface IAdminService
         int listingId,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<AdminPartRequestListResponse>> GetPartRequestsAsync(
+        AdminPartRequestQuery query,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<AdminPartRequestDetailDto>> GetPartRequestDetailAsync(
+        int partRequestId,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<AdminModerationResultDto>> ChangeListingModerationStatusAsync(
         int listingId,
         AdminChangeModerationStatusRequest request,

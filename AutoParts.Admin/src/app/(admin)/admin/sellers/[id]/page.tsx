@@ -175,7 +175,7 @@ export default function AdminSellerDetailPage() {
               Owner user
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             <DetailGrid
               rows={[
                 ["Owner user ID", seller.ownerUserId?.toString()],
@@ -184,6 +184,14 @@ export default function AdminSellerDetailPage() {
                 ["Phone", seller.ownerPhoneNumber],
               ]}
             />
+            {seller.ownerUserId ? (
+              <Button variant="outline" className="w-full" asChild>
+                <Link href={`/admin/users/${seller.ownerUserId}`}>
+                  <ExternalLink className="size-4" />
+                  Admin user detail
+                </Link>
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
 

@@ -89,7 +89,7 @@ public class AdminService : IAdminService
             return ServiceResult<ReportDetailDto>.Failure(_localizer["Admin.ReportNotFound"]);
 
         return ServiceResult<ReportDetailDto>.Success(
-            report.ToDetailDto(),
+            await EnrichReportDetailAsync(report.ToDetailDto(), cancellationToken),
             _localizer["Admin.ReportLoaded"]);
     }
 
@@ -150,7 +150,7 @@ public class AdminService : IAdminService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ServiceResult<ReportDetailDto>.Success(
-            report.ToDetailDto(),
+            await EnrichReportDetailAsync(report.ToDetailDto(), cancellationToken),
             _localizer["Admin.ReportStatusChanged"]);
     }
 
@@ -840,6 +840,58 @@ public class AdminService : IAdminService
         if (user is null)
             return ServiceResult<AdminUserDetailDto>.Failure(_localizer["Admin.UserNotFound"]);
 
+        var sellerProfile = await _unitOfWork.Repository<SellerProfile>()
+            .Query()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                seller => seller.OwnerUserId == userId && !seller.IsDeleted,
+                cancellationToken);
+
+        var listings = await _unitOfWork.Repository<Listing>()
+            .Query()
+            .AsNoTracking()
+            .Include(listing => listing.Currency)
+            .Where(listing => !listing.IsDeleted &&
+                (listing.OwnerUserId == userId ||
+                 (sellerProfile != null && listing.SellerProfileId == sellerProfile.Id)))
+            .OrderByDescending(listing => listing.CreatedAt)
+            .ThenByDescending(listing => listing.Id)
+            .ToListAsync(cancellationToken);
+
+        var listingIds = listings.Select(listing => listing.Id).ToList();
+        var latestPromotions = listingIds.Count == 0
+            ? new List<ListingPromotion>()
+            : await _unitOfWork.Repository<ListingPromotion>()
+                .Query()
+                .AsNoTracking()
+                .Include(promotion => promotion.PromotionPackage)
+                .Include(promotion => promotion.Listing)
+                .Where(promotion => !promotion.IsDeleted &&
+                    listingIds.Contains(promotion.ListingId))
+                .OrderByDescending(promotion => promotion.CreatedAt)
+                .ThenByDescending(promotion => promotion.Id)
+                .Take(10)
+                .ToListAsync(cancellationToken);
+
+        var reportsByUser = await _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .Where(report => !report.IsDeleted && report.ReporterUserId == userId)
+            .ToListAsync(cancellationToken);
+
+        var reportsAboutUser = await _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .Where(report => !report.IsDeleted &&
+                ((report.TargetEntityName == nameof(AppUser) && report.TargetEntityId == userId) ||
+                 (report.TargetEntityName == "User" && report.TargetEntityId == userId) ||
+                 (sellerProfile != null &&
+                  (report.TargetEntityName == nameof(SellerProfile) ||
+                   report.TargetEntityName == "SellerProfile" ||
+                   report.TargetEntityName == "Seller") &&
+                  report.TargetEntityId == sellerProfile.Id)))
+            .ToListAsync(cancellationToken);
+
         var activityLogs = await _unitOfWork.Repository<UserActivityLog>()
             .Query()
             .AsNoTracking()
@@ -850,6 +902,69 @@ public class AdminService : IAdminService
             .ToListAsync(cancellationToken);
 
         var detail = ToAdminUserDetailDto(user);
+        detail.SellerProfile = sellerProfile is null
+            ? null
+            : new AdminUserSellerProfileDto
+            {
+                Id = sellerProfile.Id,
+                Name = sellerProfile.Name,
+                Slug = sellerProfile.Slug,
+                Status = sellerProfile.Status.ToString(),
+                IsActive = sellerProfile.IsActive
+            };
+        detail.ListingSummary = new AdminUserListingSummaryDto
+        {
+            TotalListings = listings.Count,
+            ActiveListings = listings.Count(listing => listing.Status == ListingStatus.Approved),
+            PendingListings = listings.Count(listing => listing.Status == ListingStatus.PendingApproval),
+            RejectedListings = listings.Count(listing => listing.Status == ListingStatus.Rejected),
+            BlockedListings = listings.Count(listing => listing.Status == ListingStatus.Blocked)
+        };
+        detail.LatestListings = listings
+            .Take(8)
+            .Select(listing => new AdminUserLatestListingDto
+            {
+                Id = listing.Id,
+                Title = listing.Title,
+                Slug = listing.Slug,
+                Status = listing.Status.ToString(),
+                Price = listing.Price,
+                CurrencyCode = listing.Currency?.Code,
+                CreatedAt = listing.CreatedAt
+            })
+            .ToList();
+        detail.Reports = new AdminUserReportSummaryDto
+        {
+            ReportedByUserCount = reportsByUser.Count,
+            ReportsAboutUserCount = reportsAboutUser.Count,
+            PendingCount = reportsByUser.Concat(reportsAboutUser)
+                .Count(report => report.Status == ModerationStatus.Pending)
+        };
+        var now = DateTime.UtcNow;
+        detail.PromotionSummary = new AdminUserPromotionSummaryDto
+        {
+            ActivePromotionsCount = latestPromotions.Count(promotion =>
+                promotion.IsActive &&
+                string.Equals(promotion.PromotionStatus, "Active", StringComparison.OrdinalIgnoreCase) &&
+                (!promotion.StartsAt.HasValue || promotion.StartsAt.Value <= now) &&
+                (!promotion.EndsAt.HasValue || promotion.EndsAt.Value > now)),
+            PendingPromotionsCount = latestPromotions.Count(promotion =>
+                string.Equals(promotion.PromotionStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+        };
+        detail.LatestPromotions = latestPromotions
+            .Select(promotion => new AdminUserLatestPromotionDto
+            {
+                Id = promotion.Id,
+                ListingId = promotion.ListingId,
+                ListingTitle = promotion.Listing?.Title,
+                PackageName = promotion.PromotionPackage?.Name,
+                PromotionTypeCode = promotion.PromotionPackage?.PromotionTypeCode,
+                StatusCode = promotion.PromotionStatus,
+                CreatedAt = promotion.CreatedAt,
+                StartsAt = promotion.StartsAt,
+                EndsAt = promotion.EndsAt
+            })
+            .ToList();
         detail.RecentActivityLogs = activityLogs
             .Select(ToAdminUserActivityLogDto)
             .ToList();
@@ -1258,6 +1373,118 @@ public class AdminService : IAdminService
                 Status = listing.Status.ToString().ToLowerInvariant()
             },
             _localizer["Admin.ListingModerationUpdated"]);
+    }
+
+    public async Task<ServiceResult<AdminPartRequestListResponse>> GetPartRequestsAsync(
+        AdminPartRequestQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        query ??= new AdminPartRequestQuery();
+        var page = Math.Max(query.Page, 1);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+
+        var requestsQuery = _unitOfWork.Repository<PartRequest>()
+            .Query()
+            .AsNoTracking()
+            .Include(request => request.Currency)
+            .Include(request => request.City)
+            .Include(request => request.Brand)
+            .Include(request => request.CarModel)
+            .Include(request => request.PartCategory)
+            .Include(request => request.Images)
+            .Include(request => request.Offers)
+            .Where(request => !request.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(query.Status) &&
+            Enum.TryParse<PartRequestStatus>(query.Status.Trim(), ignoreCase: true, out var status))
+        {
+            requestsQuery = requestsQuery.Where(request => request.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim().ToLowerInvariant();
+            requestsQuery = requestsQuery.Where(request =>
+                request.Id.ToString().Contains(search) ||
+                (request.UserId.HasValue && request.UserId.Value.ToString().Contains(search)) ||
+                request.PartName.ToLower().Contains(search) ||
+                (request.Description != null && request.Description.ToLower().Contains(search)) ||
+                request.ContactName.ToLower().Contains(search));
+        }
+
+        var totalCount = await requestsQuery.CountAsync(cancellationToken);
+        var requests = await requestsQuery
+            .OrderByDescending(request => request.CreatedAt)
+            .ThenByDescending(request => request.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var requestIds = requests.Select(request => request.Id).ToList();
+        var reportCounts = await GetReportCountsByTargetAsync("PartRequest", requestIds, cancellationToken);
+
+        var response = new AdminPartRequestListResponse
+        {
+            Items = requests
+                .Select(request => ToAdminPartRequestListItemDto(
+                    request,
+                    reportCounts.GetValueOrDefault(request.Id)))
+                .ToList(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize)
+        };
+
+        return ServiceResult<AdminPartRequestListResponse>.Success(
+            response,
+            "Part requests loaded.");
+    }
+
+    public async Task<ServiceResult<AdminPartRequestDetailDto>> GetPartRequestDetailAsync(
+        int partRequestId,
+        CancellationToken cancellationToken = default)
+    {
+        if (partRequestId <= 0)
+            return ServiceResult<AdminPartRequestDetailDto>.Failure("Part request not found.");
+
+        var request = await _unitOfWork.Repository<PartRequest>()
+            .Query()
+            .AsNoTracking()
+            .Include(item => item.Currency)
+            .Include(item => item.City)
+            .Include(item => item.Brand)
+            .Include(item => item.CarModel)
+            .Include(item => item.CarGeneration)
+            .Include(item => item.BodyCode)
+            .Include(item => item.EngineCode)
+            .Include(item => item.PartCategory)
+            .Include(item => item.PartSubCategory)
+            .Include(item => item.Images)
+            .Include(item => item.Offers)
+                .ThenInclude(offer => offer.Currency)
+            .Include(item => item.Offers)
+                .ThenInclude(offer => offer.SellerProfile)
+            .Include(item => item.Offers)
+                .ThenInclude(offer => offer.Images)
+            .FirstOrDefaultAsync(
+                item => item.Id == partRequestId && !item.IsDeleted,
+                cancellationToken);
+
+        if (request is null)
+            return ServiceResult<AdminPartRequestDetailDto>.Failure("Part request not found.");
+
+        var reportCount = await _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .CountAsync(report => !report.IsDeleted &&
+                report.TargetEntityName == "PartRequest" &&
+                report.TargetEntityId == request.Id,
+                cancellationToken);
+
+        return ServiceResult<AdminPartRequestDetailDto>.Success(
+            ToAdminPartRequestDetailDto(request, reportCount),
+            "Part request loaded.");
     }
 
     public async Task<ServiceResult<List<AdminModerationListItemDto>>> GetSellerModerationQueueAsync(
@@ -1918,6 +2145,331 @@ public class AdminService : IAdminService
         };
     }
 
+    private async Task<ReportDetailDto> EnrichReportDetailAsync(
+        ReportDetailDto detail,
+        CancellationToken cancellationToken)
+    {
+        if (detail.ReporterUserId.HasValue)
+        {
+            var reporter = await _unitOfWork.Repository<AppUser>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    user => user.Id == detail.ReporterUserId.Value && !user.IsDeleted,
+                    cancellationToken);
+
+            if (reporter is not null)
+            {
+                detail.ReporterName ??= reporter.FullName;
+                detail.ReporterEmail ??= reporter.Email;
+                detail.ReporterPhoneNumber ??= reporter.PhoneNumber;
+            }
+        }
+
+        if (!detail.TargetId.HasValue || string.IsNullOrWhiteSpace(detail.TargetType))
+            return detail;
+
+        detail.TargetContext = await ResolveReportTargetContextAsync(
+            detail.TargetType,
+            detail.TargetId.Value,
+            cancellationToken);
+
+        return detail;
+    }
+
+    private async Task<ReportTargetContextDto?> ResolveReportTargetContextAsync(
+        string targetType,
+        int targetId,
+        CancellationToken cancellationToken)
+    {
+        var normalized = targetType.Trim().Replace(" ", string.Empty).ToLowerInvariant();
+
+        if (normalized is "listing" or "listings")
+        {
+            var listing = await _unitOfWork.Repository<Listing>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == targetId && !item.IsDeleted, cancellationToken);
+
+            return listing is null
+                ? null
+                : new ReportTargetContextDto
+                {
+                    TargetType = "Listing",
+                    TargetId = listing.Id,
+                    Title = listing.Title,
+                    Slug = listing.Slug,
+                    Status = listing.Status.ToString(),
+                    OwnerUserId = listing.OwnerUserId,
+                    SellerProfileId = listing.SellerProfileId,
+                    AdminPath = $"/admin/listings/{listing.Id}",
+                    PublicPath = $"/listings/{listing.Slug}"
+                };
+        }
+
+        if (normalized is "seller" or "sellerprofile" or "sellers")
+        {
+            var seller = await _unitOfWork.Repository<SellerProfile>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == targetId && !item.IsDeleted, cancellationToken);
+
+            return seller is null
+                ? null
+                : new ReportTargetContextDto
+                {
+                    TargetType = "SellerProfile",
+                    TargetId = seller.Id,
+                    Title = seller.Name,
+                    Name = seller.Name,
+                    Slug = seller.Slug,
+                    Status = seller.Status.ToString(),
+                    OwnerUserId = seller.OwnerUserId,
+                    SellerProfileId = seller.Id,
+                    SellerName = seller.Name,
+                    AdminPath = $"/admin/sellers/{seller.Id}",
+                    PublicPath = $"/sellers/{seller.Slug}"
+                };
+        }
+
+        if (normalized is "user" or "appuser" or "users")
+        {
+            var user = await _unitOfWork.Repository<AppUser>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == targetId && !item.IsDeleted, cancellationToken);
+
+            return user is null
+                ? null
+                : new ReportTargetContextDto
+                {
+                    TargetType = "User",
+                    TargetId = user.Id,
+                    Title = user.FullName ?? user.Email,
+                    Name = user.FullName,
+                    Email = user.Email,
+                    Status = user.IsBanned ? "Blocked" : user.IsActive ? "Active" : "Inactive",
+                    OwnerUserId = user.Id,
+                    AdminPath = $"/admin/users/{user.Id}"
+                };
+        }
+
+        if (normalized is "partrequest" or "partrequests" or "request")
+        {
+            var request = await _unitOfWork.Repository<PartRequest>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == targetId && !item.IsDeleted, cancellationToken);
+
+            return request is null
+                ? null
+                : new ReportTargetContextDto
+                {
+                    TargetType = "PartRequest",
+                    TargetId = request.Id,
+                    Title = request.PartName,
+                    Status = request.Status.ToString(),
+                    CustomerUserId = request.UserId,
+                    OwnerUserId = request.UserId,
+                    AdminPath = $"/admin/requests/{request.Id}",
+                    PublicPath = $"/requests/{request.Id}"
+                };
+        }
+
+        if (normalized is "message" or "messages")
+        {
+            var message = await _unitOfWork.Repository<Message>()
+                .Query()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == targetId && !item.IsDeleted, cancellationToken);
+
+            return message is null
+                ? new ReportTargetContextDto
+                {
+                    TargetType = "Message",
+                    TargetId = targetId,
+                    IsPrivateContentRedacted = true,
+                    PrivacyNote = "Reported message content is not stored as a safe report snapshot, so private conversation content is hidden."
+                }
+                : new ReportTargetContextDto
+                {
+                    TargetType = "Message",
+                    TargetId = message.Id,
+                    Title = $"Message #{message.Id}",
+                    Status = message.ReadAt.HasValue ? "Read" : "Unread",
+                    OwnerUserId = message.SenderUserId,
+                    IsPrivateContentRedacted = true,
+                    PrivacyNote = "Only message metadata is shown. Full private conversation and message body are not exposed from admin report detail."
+                };
+        }
+
+        return new ReportTargetContextDto
+        {
+            TargetType = targetType,
+            TargetId = targetId,
+            IsPrivateContentRedacted = true,
+            PrivacyNote = "No safe target enrichment is available for this report target type."
+        };
+    }
+
+    private static AdminPartRequestListItemDto ToAdminPartRequestListItemDto(
+        PartRequest request,
+        int reportCount)
+    {
+        return new AdminPartRequestListItemDto
+        {
+            Id = request.Id,
+            Title = request.PartName,
+            PartName = request.PartName,
+            Description = request.Description,
+            Status = request.Status.ToString(),
+            CustomerUserId = request.UserId,
+            CustomerName = request.ContactName,
+            CityName = request.City?.Name,
+            BrandName = request.Brand?.Name,
+            CarModelName = request.CarModel?.Name,
+            PartCategoryName = request.PartCategory?.Name,
+            MaxBudget = request.MaxBudget,
+            CurrencyCode = request.Currency?.Code,
+            ImageCount = request.Images.Count(image => !image.IsDeleted),
+            OfferCount = request.Offers.Count(offer => !offer.IsDeleted),
+            ReportCount = reportCount,
+            CreatedAt = request.CreatedAt,
+            UpdatedAt = request.UpdatedAt
+        };
+    }
+
+    private static AdminPartRequestDetailDto ToAdminPartRequestDetailDto(
+        PartRequest request,
+        int reportCount)
+    {
+        var dto = new AdminPartRequestDetailDto
+        {
+            Id = request.Id,
+            Title = request.PartName,
+            PartName = request.PartName,
+            Description = request.Description,
+            Status = request.Status.ToString(),
+            CustomerUserId = request.UserId,
+            CustomerName = request.ContactName,
+            PhoneNumber = request.PhoneNumber,
+            WhatsAppNumber = request.WhatsAppNumber,
+            Email = request.Email,
+            BrandId = request.BrandId,
+            BrandName = request.Brand?.Name,
+            CarModelId = request.CarModelId,
+            CarModelName = request.CarModel?.Name,
+            CarGenerationId = request.CarGenerationId,
+            CarGenerationName = request.CarGeneration?.Name,
+            BodyCodeId = request.BodyCodeId,
+            BodyCode = request.BodyCode?.Code,
+            EngineCodeId = request.EngineCodeId,
+            EngineCode = request.EngineCode?.Code,
+            VehicleYear = request.VehicleYear,
+            PartCategoryId = request.PartCategoryId,
+            PartCategoryName = request.PartCategory?.Name,
+            PartSubCategoryId = request.PartSubCategoryId,
+            PartSubCategoryName = request.PartSubCategory?.Name,
+            CityId = request.CityId,
+            CityName = request.City?.Name,
+            OemCode = request.OemCode,
+            AlternativeCode = request.AlternativeCode,
+            PreferredConditionName = request.PreferredConditionName,
+            MaxBudget = request.MaxBudget,
+            CurrencyCode = request.Currency?.Code,
+            IsGuestRequest = request.IsGuestRequest,
+            AllowWhatsAppContact = request.AllowWhatsAppContact,
+            AllowPhoneContact = request.AllowPhoneContact,
+            ImageCount = request.Images.Count(image => !image.IsDeleted),
+            OfferCount = request.Offers.Count(offer => !offer.IsDeleted),
+            ReportCount = reportCount,
+            ExpiresAt = request.ExpiresAt,
+            CreatedAt = request.CreatedAt,
+            UpdatedAt = request.UpdatedAt,
+            Images = request.Images
+                .Where(image => !image.IsDeleted)
+                .OrderBy(image => image.DisplayOrder)
+                .ThenBy(image => image.Id)
+                .Select(image => new AdminPartRequestImageDto
+                {
+                    Id = image.Id,
+                    Url = image.Url,
+                    PublicId = image.PublicId,
+                    AltText = image.AltText,
+                    IsMain = image.IsMain,
+                    DisplayOrder = image.DisplayOrder,
+                    CreatedAt = image.CreatedAt
+                })
+                .ToList(),
+            Offers = request.Offers
+                .Where(offer => !offer.IsDeleted)
+                .OrderByDescending(offer => offer.CreatedAt)
+                .ThenByDescending(offer => offer.Id)
+                .Select(offer => new AdminSellerOfferDto
+                {
+                    Id = offer.Id,
+                    PartRequestId = offer.PartRequestId,
+                    SellerProfileId = offer.SellerProfileId,
+                    SellerName = offer.SellerProfile?.Name,
+                    SellerSlug = offer.SellerProfile?.Slug,
+                    SellerLogoUrl = offer.SellerProfile?.LogoUrl,
+                    Title = offer.Title,
+                    Description = offer.Description,
+                    Price = offer.Price,
+                    CurrencyCode = offer.Currency?.Code,
+                    ConditionName = offer.ConditionName,
+                    OemCode = offer.OemCode,
+                    AlternativeCode = offer.AlternativeCode,
+                    IsAvailableNow = offer.IsAvailableNow,
+                    HasWarranty = offer.HasWarranty,
+                    WarrantyNote = offer.WarrantyNote,
+                    CanDeliver = offer.CanDeliver,
+                    DeliveryNote = offer.DeliveryNote,
+                    Status = offer.Status.ToString(),
+                    CreatedAt = offer.CreatedAt,
+                    UpdatedAt = offer.UpdatedAt,
+                    ExpiresAt = offer.ExpiresAt,
+                    Images = offer.Images
+                        .Where(image => !image.IsDeleted)
+                        .OrderBy(image => image.DisplayOrder)
+                        .ThenBy(image => image.Id)
+                        .Select(image => new AdminSellerOfferImageDto
+                        {
+                            Id = image.Id,
+                            Url = image.Url,
+                            PublicId = image.PublicId,
+                            AltText = image.AltText,
+                            IsMain = image.IsMain,
+                            DisplayOrder = image.DisplayOrder,
+                            CreatedAt = image.CreatedAt
+                        })
+                        .ToList()
+                })
+                .ToList()
+        };
+
+        return dto;
+    }
+
+    private async Task<Dictionary<int, int>> GetReportCountsByTargetAsync(
+        string targetEntityName,
+        IReadOnlyCollection<int> targetIds,
+        CancellationToken cancellationToken)
+    {
+        if (targetIds.Count == 0)
+            return new Dictionary<int, int>();
+
+        return await _unitOfWork.Repository<Report>()
+            .Query()
+            .AsNoTracking()
+            .Where(report => !report.IsDeleted &&
+                report.TargetEntityName == targetEntityName &&
+                targetIds.Contains(report.TargetEntityId))
+            .GroupBy(report => report.TargetEntityId)
+            .Select(group => new { TargetId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.TargetId, item => item.Count, cancellationToken);
+    }
+
     private static AdminUserDetailDto ToAdminUserDetailDto(AppUser user)
     {
         return new AdminUserDetailDto
@@ -1930,7 +2482,10 @@ public class AdminService : IAdminService
             IsActive = user.IsActive,
             IsBlocked = user.IsBanned,
             CreatedAt = user.CreatedAt,
-            LastLoginAt = user.LastLoginAt
+            LastLoginAt = user.LastLoginAt,
+            UpdatedAt = user.UpdatedAt,
+            BanReason = user.BanReason,
+            BannedAt = user.BannedAt
         };
     }
 
