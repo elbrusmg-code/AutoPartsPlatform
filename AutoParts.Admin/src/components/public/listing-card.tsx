@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ImageIcon, MapPin, ShieldCheck, Store } from "lucide-react"
+import { ImageIcon, MapPin, ShieldCheck, Store, Wrench } from "lucide-react"
 
 import { FavoriteButton } from "@/components/public/favorite-button"
 import { Badge } from "@/components/ui/badge"
@@ -36,6 +36,7 @@ export function ListingCard({
     listing.seller?.sellerName
   const fitment = formatFitment(listing)
   const promotionBadges = getPromotionBadges(listing)
+  const primaryCode = getPrimaryPartCode(listing)
 
   return (
     <div className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
@@ -58,26 +59,38 @@ export function ListingCard({
               ))}
             </div>
           ) : null}
-          <div className="absolute bottom-1.5 left-1.5">
+          <div className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-3rem)]">
             <Badge
-              className={`${getSellerBadgeClass(listing.sellerType)} px-1.5 py-0 text-[10px] font-semibold`}
+              className={`${getSellerBadgeClass(listing.sellerType)} max-w-full px-1.5 py-0 text-[10px] font-semibold`}
             >
-              {formatSellerType(listing.sellerType, language)}
+              <span className="truncate">{formatSellerType(listing.sellerType, language)}</span>
             </Badge>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
-          <p className="text-base font-bold leading-tight text-blue-800 sm:text-lg">
+        <div className="flex flex-1 flex-col gap-1.5 p-2 sm:p-2.5">
+          <p className="text-[15px] font-bold leading-tight text-blue-800 sm:text-base">
             {formatMoney(listing.price, listing.currencyCode)}
           </p>
           <h3 className="line-clamp-2 min-h-9 break-words text-sm font-semibold leading-snug text-slate-900">
             {title}
           </h3>
           {fitment ? (
-            <p className="line-clamp-1 break-all text-xs text-slate-500">{fitment}</p>
+            <p className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
+              <Wrench className="size-3 shrink-0 text-slate-400" />
+              <span className="truncate">{fitment}</span>
+            </p>
           ) : null}
-          <div className="mt-auto space-y-1 pt-1.5">
+          {primaryCode ? (
+            <span
+              className="inline-flex max-w-full self-start rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600"
+              title={`${primaryCode.label} ${primaryCode.value}`}
+            >
+              <span className="shrink-0">{primaryCode.label}</span>
+              <span className="ml-1 max-w-24 truncate sm:max-w-28">{primaryCode.value}</span>
+            </span>
+          ) : null}
+          <div className="mt-auto space-y-0.5 pt-1">
             <p className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
               <Store className="size-3 shrink-0 text-slate-400" />
               <span className="truncate">{sellerName || "-"}</span>
@@ -88,7 +101,7 @@ export function ListingCard({
             <p className="flex min-w-0 items-center gap-1 text-xs text-slate-400">
               <MapPin className="size-3 shrink-0" />
               <span className="truncate">{listing.cityName || "-"}</span>
-              <span aria-hidden>·</span>
+              <span aria-hidden>{"·"}</span>
               <span className="shrink-0">{formatShortDate(listing.createdAt)}</span>
             </p>
           </div>
@@ -154,7 +167,7 @@ function getPromotionBadges(listing: PublicListingCard) {
     else if (normalized === "searchboost" || normalized === "bump") badges.add("SearchBoost")
   })
 
-  return Array.from(badges).slice(0, 3)
+  return Array.from(badges).slice(0, 2)
 }
 
 function formatPromotionBadge(value: string, language: UiLanguage) {
@@ -213,11 +226,12 @@ function formatFitment(listing: PublicListingCard) {
     listing.brandName,
     listing.carModelName,
     listing.carGenerationName,
+    listing.engineCode,
     listing.bodyCode,
     formatYearRange(listing.yearFrom, listing.yearTo),
   ].filter(Boolean)
 
-  return values.slice(0, 4).join(" · ")
+  return values.slice(0, 5).join(" · ")
 }
 
 function formatYearRange(yearFrom?: number | null, yearTo?: number | null) {
@@ -226,4 +240,31 @@ function formatYearRange(yearFrom?: number | null, yearTo?: number | null) {
   }
 
   return yearFrom || yearTo ? String(yearFrom ?? yearTo) : null
+}
+
+function getPrimaryPartCode(listing: PublicListingCard) {
+  const oem =
+    listing.oemNumbers?.find(Boolean) ||
+    splitCodes(listing.oemCode).find(Boolean)
+
+  if (oem) {
+    return { label: "OEM", value: oem }
+  }
+
+  const alternative =
+    listing.alternativePartNumbers?.find(Boolean) ||
+    splitCodes(listing.alternativeCode).find(Boolean)
+
+  if (alternative) {
+    return { label: "Kod", value: alternative }
+  }
+
+  return null
+}
+
+function splitCodes(value?: string | null) {
+  return (value ?? "")
+    .split(/[,\n;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
 }

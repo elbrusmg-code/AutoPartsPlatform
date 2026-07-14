@@ -3,8 +3,8 @@
 import Link from "next/link"
 import {
   CarFront,
+  CalendarDays,
   HandCoins,
-  ImageIcon,
   MapPin,
   MessageSquareQuote,
   PackageSearch,
@@ -47,10 +47,10 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
   const budget = request.budgetMax ?? request.maxBudget
 
   return (
-    <article className="grid min-w-0 gap-4 rounded-lg border border-blue-100 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md sm:grid-cols-[156px_1fr] xl:grid-cols-[176px_1fr_auto]">
+    <article className="grid min-w-0 grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm transition hover:border-blue-200 hover:shadow-md sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:p-3">
       <Link
         href={`/requests/${request.id}`}
-        className="aspect-[4/3] overflow-hidden rounded-lg border border-amber-100 bg-amber-50"
+        className="aspect-[4/3] overflow-hidden rounded-md border border-amber-100 bg-amber-50"
         aria-label={title}
       >
         {imageUrl ? (
@@ -59,17 +59,17 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
             style={{ backgroundImage: `url("${imageUrl}")` }}
           />
         ) : (
-          <span className="flex h-full flex-col items-center justify-center gap-2 text-sm font-medium text-slate-400">
-            <PackageSearch className="size-9" />
-            <span>{t("common.noImage", language)}</span>
+          <span className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-slate-400">
+            <PackageSearch className="size-6" />
+            <span className="text-center">{t("common.noImage", language)}</span>
           </span>
         )}
       </Link>
 
-      <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="min-w-0 space-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <StatusBadge value={request.status} />
-          <Badge variant="outline" className="bg-slate-50 text-slate-600">
+          <Badge variant="outline" className="bg-slate-50 px-1.5 py-0 text-[10px] text-slate-600">
             {request.isGuestRequest
               ? t("requests.guest", language)
               : t("requests.user", language)}
@@ -78,55 +78,50 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
         <div>
           <Link
             href={`/requests/${request.id}`}
-            className="line-clamp-2 text-lg font-semibold text-slate-950 hover:text-blue-700"
+            className="line-clamp-2 break-words text-sm font-semibold leading-snug text-slate-950 hover:text-blue-700 sm:text-base"
           >
             {title}
           </Link>
-          <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">
-            {truncateText(request.description, 170)}
+          <p className="mt-1 line-clamp-1 text-xs leading-5 text-slate-500">
+            {truncateText(request.description, 90)}
           </p>
         </div>
-        <div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Info icon={CarFront} label={t("common.vehicle", language)} value={vehicle || "-"} />
-          <Info icon={PackageSearch} label={t("common.category", language)} value={category || "-"} />
-          <Info icon={MapPin} label={t("common.city", language)} value={request.cityName || "-"} />
-          <Info
-            icon={HandCoins}
-            label={t("common.budget", language)}
-            value={formatMoney(budget, request.currencyCode)}
-          />
-          <Info icon={MessageSquareQuote} label={t("requests.offersCount", language)} value={String(offersCount)} />
-          <Info
-            icon={ImageIcon}
-            label={t("common.date", language)}
-            value={formatDate(request.createdAt)}
-          />
+        <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+          <Meta icon={CarFront} value={vehicle || category || "-"} />
+          <Meta icon={MapPin} value={request.cityName || "-"} />
+          {budget ? (
+            <Meta icon={HandCoins} value={formatMoney(budget, request.currencyCode)} />
+          ) : null}
+          <Meta icon={MessageSquareQuote} value={`${offersCount} ${t("requests.offersCount", language)}`} />
+          <Meta icon={CalendarDays} value={formatDate(request.createdAt)} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-1.5">
           {request.oemCode ? (
-            <Badge variant="outline" className="max-w-full truncate">
-              OEM: {request.oemCode}
+            <Badge variant="outline" className="max-w-full bg-white px-1.5 py-0 font-mono text-[10px]">
+              <span className="truncate">OEM {request.oemCode}</span>
             </Badge>
           ) : null}
           {request.alternativeCode ? (
-            <Badge variant="outline" className="max-w-full truncate">
-              Alt: {request.alternativeCode}
+            <Badge variant="outline" className="max-w-full bg-white px-1.5 py-0 font-mono text-[10px]">
+              <span className="truncate">Kod {request.alternativeCode}</span>
             </Badge>
           ) : null}
         </div>
       </div>
 
-      <div className="flex gap-2 sm:col-span-2 xl:col-span-1 xl:w-40 xl:flex-col xl:self-center">
+      <div className="col-span-2 flex gap-2 sm:col-span-1 sm:w-32 sm:flex-col sm:self-center">
         <Button
           asChild
           variant="outline"
-          className="min-w-0 flex-1 border-blue-100 bg-white text-blue-700 hover:bg-blue-50 xl:w-full"
+          size="sm"
+          className="h-9 min-w-0 flex-1 border-blue-100 bg-white text-blue-700 hover:bg-blue-50 sm:w-full"
         >
           <Link href={`/requests/${request.id}`}>{t("common.viewDetails", language)}</Link>
         </Button>
         <Button
           asChild
-          className="min-w-0 flex-1 bg-blue-700 text-white hover:bg-blue-800 xl:w-full"
+          size="sm"
+          className="h-9 min-w-0 flex-1 bg-blue-700 text-white hover:bg-blue-800 sm:w-full"
         >
           <Link href={offerHref}>{t("requests.sendOffer", language)}</Link>
         </Button>
@@ -135,25 +130,18 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
   )
 }
 
-function Info({
+function Meta({
   icon: Icon,
-  label,
   value,
 }: {
   icon: typeof CarFront
-  label: string
   value: string
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2 rounded-md bg-slate-50 px-3 py-2 ring-1 ring-slate-100">
-      <Icon className="mt-0.5 size-4 shrink-0 text-blue-700" />
-      <div className="min-w-0">
-        <p className="truncate text-xs text-slate-500">{label}</p>
-        <p className="mt-0.5 line-clamp-2 break-words font-semibold text-slate-900">
-          {value}
-        </p>
-      </div>
-    </div>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+      <Icon className="size-3.5 shrink-0 text-blue-700" />
+      <span className="truncate">{value}</span>
+    </span>
   )
 }
 
@@ -167,7 +155,7 @@ export function StatusBadge({ value }: { value?: string | null }) {
         ? { label: t("status.offerReceived", language), className: "bg-blue-100 text-blue-800" }
         : { label: value || t("status.none", language), className: "bg-slate-100 text-slate-700" }
 
-  return <Badge className={badge.className}>{badge.label}</Badge>
+  return <Badge className={`${badge.className} px-1.5 py-0 text-[10px]`}>{badge.label}</Badge>
 }
 
 function resolveImageUrl(value?: string | null) {
