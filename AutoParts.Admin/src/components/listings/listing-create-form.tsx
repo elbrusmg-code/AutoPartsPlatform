@@ -10,6 +10,7 @@ import {
   ArrowDown,
   ArrowUp,
   CarFront,
+  Hash,
   ImageIcon,
   Loader2,
   MapPin,
@@ -30,6 +31,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -134,6 +136,18 @@ const createListingSchema = z.object({
     .trim()
     .optional()
     .refine((value) => !value || /.+@.+\..+/.test(value), "Email düzgün deyil"),
+}).superRefine((values, context) => {
+  if (
+    values.yearFrom &&
+    values.yearTo &&
+    Number(values.yearFrom) > Number(values.yearTo)
+  ) {
+    context.addIssue({
+      code: "custom",
+      message: "Başlanğıc ili son ildən böyük ola bilməz",
+      path: ["yearTo"],
+    })
+  }
 })
 
 type CreateListingFormValues = z.infer<typeof createListingSchema>
@@ -710,8 +724,8 @@ export function ListingCreateForm({
 
           <FormSection
             icon={CarFront}
-            title="Avtomobil uyğunluğu"
-            description="Bu sahələr opsionaldır, amma alıcıların uyğun hissəni tapmasına kömək edir."
+            title="Uyğun avtomobil"
+            description="Bu məlumat alıcıya hissənin hansı avtomobilə uyğun olduğunu göstərir."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <SelectField
@@ -769,7 +783,7 @@ export function ListingCreateForm({
               <SelectField
                 control={form.control}
                 name="bodyCodeId"
-                label="Kuzov kodu"
+                label="Kuzov"
                 placeholder="Kuzov kodu seçin"
                 options={[
                   { value: noneValue, label: "Seçilməyib" },
@@ -783,7 +797,7 @@ export function ListingCreateForm({
               <SelectField
                 control={form.control}
                 name="engineCodeId"
-                label="Mühərrik kodu"
+                label="Motor"
                 placeholder="Mühərrik kodu seçin"
                 options={[
                   { value: noneValue, label: "Seçilməyib" },
@@ -797,28 +811,41 @@ export function ListingCreateForm({
               <TextField
                 control={form.control}
                 name="yearFrom"
-                label="İl aralığı - başlanğıc"
+                label="İldən"
                 placeholder="2012"
                 inputMode="numeric"
+                type="number"
               />
               <TextField
                 control={form.control}
                 name="yearTo"
-                label="İl aralığı - son"
+                label="İlə qədər"
                 placeholder="2018"
                 inputMode="numeric"
+                type="number"
               />
+            </div>
+          </FormSection>
+
+          <FormSection
+            icon={Hash}
+            title="Hissə kodları"
+            description="Kodlar alıcının düzgün ehtiyat hissəsini dəqiq tapmasına kömək edir."
+          >
+            <div className="grid gap-4 md:grid-cols-2">
               <TextField
                 control={form.control}
                 name="oemCode"
-                label="OEM nömrələri"
+                label="OEM nömrəsi"
                 placeholder="8K0941003, 8K0941004"
+                description="OEM nömrəsi orijinal ehtiyat hissə kodudur. Bir neçə kod varsa vergüllə ayıra bilərsiniz."
               />
               <TextField
                 control={form.control}
                 name="alternativeCode"
-                label="Alternativ hissə kodları"
+                label="Alternativ / istehsalçı kodları"
                 placeholder="1K0..., 5Q0..."
+                description="Alternativ, istehsalçı və ya əvəzləyici kodları burada qeyd edin."
               />
             </div>
           </FormSection>
@@ -1130,6 +1157,7 @@ function TextField({
   placeholder,
   type = "text",
   inputMode,
+  description,
 }: {
   control: ReturnType<typeof useForm<CreateListingFormValues>>["control"]
   name: keyof CreateListingFormValues
@@ -1137,6 +1165,7 @@ function TextField({
   placeholder?: string
   type?: string
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
+  description?: string
 }) {
   return (
     <FormField
@@ -1154,6 +1183,7 @@ function TextField({
               {...field}
             />
           </FormControl>
+          {description ? <FormDescription>{description}</FormDescription> : null}
           <FormMessage />
         </FormItem>
       )}

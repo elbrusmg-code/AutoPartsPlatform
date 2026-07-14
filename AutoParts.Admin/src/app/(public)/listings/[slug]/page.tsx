@@ -39,6 +39,7 @@ import {
 } from "@/features/public-listings/hooks"
 import type {
   PublicListingCard,
+  PublicListingCompatibility,
   PublicListingDetail,
   PublicListingImage,
 } from "@/features/public-listings/types"
@@ -527,113 +528,215 @@ function ListingGallery({
 }
 
 function CompatibilitySection({ listing }: { listing: PublicListingDetail }) {
-  const language = useCurrentLanguage()
-  const specs = [
-    listing.brandName,
-    listing.carModelName,
-    listing.carGenerationName,
-    listing.bodyCode,
-    listing.engineCode,
-    formatYearRange(listing.yearFrom, listing.yearTo),
-    listing.partCategoryName,
-    listing.partSubCategoryName,
-  ].filter(Boolean)
-  const oemValues = listing.oemNumbers?.length
-    ? listing.oemNumbers
-    : listing.oemCode
-      ? [listing.oemCode]
-      : []
-  const alternativeValues = [
+  const compatibilityRows = getCompatibilityRows(listing)
+  const oemValues = uniqueCodes([
+    ...(listing.oemNumbers ?? []),
+    ...(listing.oemCode ? splitCodes(listing.oemCode) : []),
+  ])
+  const alternativeValues = uniqueCodes([
     ...(listing.alternativePartNumbers ?? []),
     ...(listing.alternativeNumbers ?? []),
-    ...(listing.alternativeCode ? [listing.alternativeCode] : []),
-  ].filter(Boolean)
-  const compatibilities = listing.compatibilities ?? []
-  const legacyCompatibility = listing.compatibility ?? []
-
-  if (
-    specs.length === 0 &&
-    oemValues.length === 0 &&
-    alternativeValues.length === 0 &&
-    compatibilities.length === 0 &&
-    legacyCompatibility.length === 0
-  ) {
-    return null
-  }
+    ...(listing.alternativeCode ? splitCodes(listing.alternativeCode) : []),
+  ])
 
   return (
-    <Card className="border-slate-200 bg-white">
-      <CardHeader>
-        <CardTitle className="text-xl">{t("listings.fitment", language)}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {specs.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {specs.map((item, index) => (
-              <Badge key={`${item}-${index}`} variant="secondary" className="text-slate-700">
-                {item}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-        {oemValues.length > 0 || alternativeValues.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {oemValues.length > 0 ? (
-              <CodeList title={t("listings.oemCode", language)} values={oemValues} />
-            ) : null}
-            {alternativeValues.length > 0 ? (
-              <CodeList
-                title={t("listings.alternativeCode", language)}
-                values={alternativeValues}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {compatibilities.length > 0 ? (
-          <div className="grid gap-2">
-            {compatibilities.map((item, index) => (
-              <div
-                key={`${item.brandId ?? "brand"}-${item.carModelId ?? "model"}-${index}`}
-                className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"
-              >
-                {[
-                  item.brandName,
-                  item.carModelName,
-                  item.carGenerationName,
-                  item.bodyCode,
-                  item.engineCode,
-                  formatYearRange(item.yearFrom, item.yearTo),
-                ]
-                  .filter(Boolean)
-                  .join(" / ")}
-              </div>
-            ))}
-          </div>
-        ) : null}
-        {legacyCompatibility.length > 0 ? (
-          <div className="grid gap-2 text-sm text-slate-600">
-            {legacyCompatibility.map((item, index) => (
-              <span key={`${item}-${index}`}>{item}</span>
-            ))}
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+    <div className="space-y-6">
+      <Card className="border-slate-200 bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl">Bu ehtiyat hissəsi hansı avtomobilə uyğundur?</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {compatibilityRows.length > 0 ? (
+            <CompatibilityRows rows={compatibilityRows} listing={listing} />
+          ) : (
+            <EmptyDetailState text="Uyğunluq məlumatı tam qeyd olunmayıb." />
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-slate-200 bg-white">
+        <CardHeader>
+          <CardTitle className="text-xl">OEM və alternativ kodlar</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {oemValues.length > 0 || alternativeValues.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CodeList title="OEM nömrələri" values={oemValues} />
+              <CodeList title="Alternativ / əvəzləyici kodlar" values={alternativeValues} />
+            </div>
+          ) : (
+            <EmptyDetailState text="Kod məlumatı qeyd olunmayıb." />
+          )}
+        </CardContent>
+      </Card>
+    </div>
   )
 }
 
 function CodeList({ title, values }: { title: string; values: string[] }) {
   return (
-    <div>
-      <h3 className="mb-2 text-sm font-semibold text-slate-700">{title}</h3>
-      <div className="flex flex-wrap gap-2">
-        {values.map((item, index) => (
-          <Badge key={`${item}-${index}`} variant="outline" className="max-w-full bg-white font-mono">
-            <span className="truncate">{item}</span>
-          </Badge>
-        ))}
-      </div>
+    <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+      {values.length > 0 ? (
+        <ul className="mt-3 grid gap-2">
+          {values.map((item) => (
+            <li
+              key={item.toLocaleLowerCase()}
+              className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-700"
+              title={item}
+            >
+              <span className="block break-all">{item}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-slate-500">Qeyd olunmayıb.</p>
+      )}
     </div>
+  )
+}
+
+const compatibilityLabels = [
+  ["brandName", "Marka"],
+  ["carModelName", "Model"],
+  ["carGenerationName", "Nəsil"],
+  ["bodyCode", "Kuzov"],
+  ["engineCode", "Motor"],
+] as const
+
+function CompatibilityRows({
+  rows,
+  listing,
+}: {
+  rows: PublicListingCompatibility[]
+  listing: PublicListingDetail
+}) {
+  return (
+    <div className="grid gap-3">
+      {rows.map((row) => {
+        const cells = getCompatibilityCells(row, listing)
+        const rowKey = cells.map((cell) => `${cell.label}:${cell.value}`).join("|")
+
+        return (
+          <dl
+            key={rowKey}
+            className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {cells.map((cell) => (
+              <div key={cell.label} className="min-w-0">
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  {cell.label}
+                </dt>
+                <dd className="mt-1 break-words text-sm font-medium text-slate-800">
+                  {cell.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )
+      })}
+    </div>
+  )
+}
+
+function getCompatibilityCells(
+  row: PublicListingCompatibility,
+  listing: PublicListingDetail
+) {
+  const cells: Array<{ label: string; value: string }> = compatibilityLabels
+    .map(([field, label]) => ({ label, value: cleanValue(row[field]) }))
+    .filter((cell) => Boolean(cell.value))
+  const yearRange = formatYearRange(row.yearFrom, row.yearTo)
+  const category = [listing.partCategoryName, listing.partSubCategoryName]
+    .map(cleanValue)
+    .filter(Boolean)
+    .join(" / ")
+
+  if (yearRange) cells.push({ label: "İl aralığı", value: yearRange })
+  if (category) cells.push({ label: "Kateqoriya", value: category })
+
+  return cells
+}
+
+function getCompatibilityRows(listing: PublicListingDetail) {
+  const structuredRows = (listing.compatibilities ?? []).filter(hasCompatibilityValue)
+  const legacyRow: PublicListingCompatibility = {
+    brandId: listing.brandId,
+    brandName: listing.brandName,
+    carModelId: listing.carModelId,
+    carModelName: listing.carModelName,
+    carGenerationId: listing.carGenerationId,
+    carGenerationName: listing.carGenerationName,
+    bodyCodeId: listing.bodyCodeId,
+    bodyCode: listing.bodyCode,
+    engineCodeId: listing.engineCodeId,
+    engineCode: listing.engineCode,
+    yearFrom: listing.yearFrom,
+    yearTo: listing.yearTo,
+  }
+  const rows = structuredRows.length > 0
+    ? structuredRows
+    : hasCompatibilityValue(legacyRow) || listing.partCategoryName || listing.partSubCategoryName
+      ? [legacyRow]
+      : []
+  const seen = new Set<string>()
+
+  return rows.filter((row) => {
+    const key = compatibilityKey(row, listing)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+function hasCompatibilityValue(item: PublicListingCompatibility) {
+  return Boolean(
+    item.brandName ||
+      item.carModelName ||
+      item.carGenerationName ||
+      item.bodyCode ||
+      item.engineCode ||
+      item.yearFrom ||
+      item.yearTo
+  )
+}
+
+function compatibilityKey(
+  row: PublicListingCompatibility,
+  listing: PublicListingDetail
+) {
+  return getCompatibilityCells(row, listing)
+    .map((cell) => `${cell.label}:${cell.value.toLocaleLowerCase()}`)
+    .join("|")
+}
+
+function uniqueCodes(values: Array<string | null | undefined>) {
+  const seen = new Set<string>()
+
+  return values.flatMap(splitCodes).filter((value) => {
+    const key = value.toLocaleLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+function splitCodes(value?: string | null) {
+  return (value ?? "")
+    .split(/[,;\n]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function cleanValue(value?: string | null) {
+  return value?.trim() || ""
+}
+
+function EmptyDetailState({ text }: { text: string }) {
+  return (
+    <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-500">
+      {text}
+    </p>
   )
 }
 
@@ -817,14 +920,13 @@ function formatFitment(listing: PublicListingDetail) {
 }
 
 function formatCodes(listing: PublicListingDetail) {
-  return [
+  return uniqueCodes([
     ...(listing.oemNumbers ?? []),
     ...(listing.oemCode ? [listing.oemCode] : []),
     ...(listing.alternativePartNumbers ?? []),
     ...(listing.alternativeNumbers ?? []),
     ...(listing.alternativeCode ? [listing.alternativeCode] : []),
-  ]
-    .filter(Boolean)
+  ])
     .slice(0, 4)
     .join(" / ")
 }
