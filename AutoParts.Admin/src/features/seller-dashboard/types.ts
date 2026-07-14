@@ -161,6 +161,15 @@ export type CreateSellerListingPayload = {
   engineCodeId?: number
   yearFrom?: number
   yearTo?: number
+  fitments?: Array<{
+    brandId?: number
+    carModelId?: number
+    carGenerationId?: number
+    bodyCodeId?: number
+    engineCodeId?: number
+    yearFrom?: number
+    yearTo?: number
+  }>
   oemCode?: string
   alternativeCode?: string
   contactName?: string

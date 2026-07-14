@@ -20,6 +20,7 @@ public class CreateListingRequest
     public int? EngineCodeId { get; set; }
     public int? YearFrom { get; set; }
     public int? YearTo { get; set; }
+    public List<ListingFitmentInputDto> Fitments { get; set; } = new();
 
     public string? OemCode { get; set; }
     public string? AlternativeCode { get; set; }

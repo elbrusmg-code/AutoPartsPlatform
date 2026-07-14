@@ -27,6 +27,16 @@ export type ListingPromotionSummary = {
   endsAt?: string | null
 }
 
+export type ListingFitmentInput = {
+  brandId?: number | null
+  carModelId?: number | null
+  carGenerationId?: number | null
+  bodyCodeId?: number | null
+  engineCodeId?: number | null
+  yearFrom?: number | null
+  yearTo?: number | null
+}
+
 export type MyListingDetail = {
   id: number
   slug?: string | null
@@ -49,6 +59,7 @@ export type MyListingDetail = {
   engineCode?: string | null
   yearFrom?: number | null
   yearTo?: number | null
+  compatibilities?: ListingFitmentInput[] | null
   oemCode?: string | null
   alternativeCode?: string | null
   partCategoryId?: number | null
@@ -100,6 +111,7 @@ export type ListingMutationPayload = {
   engineCodeId?: number
   yearFrom?: number
   yearTo?: number
+  fitments?: ListingFitmentInput[]
   oemCode?: string
   alternativeCode?: string
   contactName?: string

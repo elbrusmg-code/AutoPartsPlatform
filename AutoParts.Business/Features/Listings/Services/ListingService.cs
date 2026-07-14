@@ -441,7 +441,7 @@ public class ListingService : IListingService
                 cancellationToken: cancellationToken);
 
             var listing = request.ToEntity(slug, isGuestListing);
-            SyncPrimaryFitment(listing);
+            await ReplaceFitmentsAsync(listing, request.Fitments, cancellationToken);
 
             await _unitOfWork.Repository<Listing>().AddAsync(listing, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -500,7 +500,7 @@ public class ListingService : IListingService
                 cancellationToken);
 
             listing.ApplyUpdate(request, slug);
-            SyncPrimaryFitment(listing);
+            await ReplaceFitmentsAsync(listing, request.Fitments, cancellationToken);
             var oldStatus = listing.Status;
             var changedAt = DateTime.UtcNow;
             var shouldResubmit = CanResubmit(listing.Status);
@@ -558,7 +558,10 @@ public class ListingService : IListingService
         }
     }
 
-    private static void SyncPrimaryFitment(Listing listing)
+    private async Task ReplaceFitmentsAsync(
+        Listing listing,
+        IEnumerable<ListingFitmentInputDto>? requestedFitments,
+        CancellationToken cancellationToken)
     {
         var hasCompatibilityData = listing.BrandId.HasValue ||
             listing.CarModelId.HasValue ||
@@ -573,7 +576,10 @@ public class ListingService : IListingService
             .FirstOrDefault();
 
         if (primaryFitment is null && !hasCompatibilityData)
+        {
+            await ReplaceAdditionalFitmentsAsync(listing, requestedFitments, null, cancellationToken);
             return;
+        }
 
         if (primaryFitment is null)
         {
@@ -594,6 +600,8 @@ public class ListingService : IListingService
         primaryFitment.YearTo = listing.YearTo;
         primaryFitment.IsPrimary = true;
 
+        await ReplaceAdditionalFitmentsAsync(listing, requestedFitments, primaryFitment, cancellationToken);
+
         // Detail reads are no-tracking and load both legacy and fitment vehicle navigations.
         // Keep only fitment foreign keys on update so EF does not attach duplicate catalog instances.
         foreach (var fitment in listing.Fitments)
@@ -605,6 +613,73 @@ public class ListingService : IListingService
             fitment.EngineCode = null;
         }
     }
+
+    private async Task ReplaceAdditionalFitmentsAsync(
+        Listing listing,
+        IEnumerable<ListingFitmentInputDto>? requestedFitments,
+        ListingFitment? primaryFitment,
+        CancellationToken cancellationToken)
+    {
+        var existingExtras = listing.Fitments
+            .Where(fitment => fitment != primaryFitment)
+            .ToList();
+
+        foreach (var fitment in existingExtras)
+        {
+            fitment.Brand = null;
+            fitment.CarModel = null;
+            fitment.CarGeneration = null;
+            fitment.BodyCode = null;
+            fitment.EngineCode = null;
+            listing.Fitments.Remove(fitment);
+        }
+
+        if (listing.Id > 0)
+        {
+            var trackedExtras = await _unitOfWork.Repository<ListingFitment>()
+                .Query()
+                .Where(fitment => fitment.ListingId == listing.Id && !fitment.IsPrimary)
+                .ToListAsync(cancellationToken);
+
+            if (trackedExtras.Count > 0)
+                _unitOfWork.Repository<ListingFitment>().RemoveRange(trackedExtras);
+        }
+
+        var primaryKey = primaryFitment is null ? null : ToFitmentKey(primaryFitment);
+        var uniqueFitments = (requestedFitments ?? Enumerable.Empty<ListingFitmentInputDto>())
+            .Where(HasFitmentData)
+            .GroupBy(ToFitmentKey)
+            .Select(group => group.First())
+            .Where(fitment => primaryKey is null || ToFitmentKey(fitment) != primaryKey)
+            .Select(fitment => new ListingFitment
+            {
+                ListingId = listing.Id,
+                BrandId = fitment.BrandId,
+                CarModelId = fitment.CarModelId,
+                CarGenerationId = fitment.CarGenerationId,
+                BodyCodeId = fitment.BodyCodeId,
+                EngineCodeId = fitment.EngineCodeId,
+                YearFrom = fitment.YearFrom,
+                YearTo = fitment.YearTo,
+                IsPrimary = false
+            });
+
+        foreach (var fitment in uniqueFitments)
+            listing.Fitments.Add(fitment);
+    }
+
+    private static bool HasFitmentData(ListingFitmentInputDto fitment)
+    {
+        return fitment.BrandId.HasValue || fitment.CarModelId.HasValue ||
+            fitment.CarGenerationId.HasValue || fitment.BodyCodeId.HasValue ||
+            fitment.EngineCodeId.HasValue || fitment.YearFrom.HasValue || fitment.YearTo.HasValue;
+    }
+
+    private static string ToFitmentKey(ListingFitmentInputDto fitment) =>
+        $"{fitment.BrandId}|{fitment.CarModelId}|{fitment.CarGenerationId}|{fitment.BodyCodeId}|{fitment.EngineCodeId}|{fitment.YearFrom}|{fitment.YearTo}";
+
+    private static string ToFitmentKey(ListingFitment fitment) =>
+        $"{fitment.BrandId}|{fitment.CarModelId}|{fitment.CarGenerationId}|{fitment.BodyCodeId}|{fitment.EngineCodeId}|{fitment.YearFrom}|{fitment.YearTo}";
 
     public async Task<ServiceResult<bool>> DeleteAsync(
         int id,
@@ -1019,6 +1094,8 @@ public class ListingService : IListingService
             request.PartCategoryId,
             request.CityId,
             request.Contact);
+        ValidateFitments(errors, request.BrandId, request.CarModelId, request.CarGenerationId,
+            request.BodyCodeId, request.EngineCodeId, request.YearFrom, request.YearTo, request.Fitments);
 
         if (!isGuestListing && request.UserId <= 0)
             errors.Add(_localizer["Listings.InvalidOwner"]);
@@ -1050,6 +1127,8 @@ public class ListingService : IListingService
             request.PartCategoryId,
             request.CityId,
             request.Contact);
+        ValidateFitments(errors, request.BrandId, request.CarModelId, request.CarGenerationId,
+            request.BodyCodeId, request.EngineCodeId, request.YearFrom, request.YearTo, request.Fitments);
 
         if (request.UserId <= 0)
             errors.Add(_localizer["Listings.InvalidOwner"]);
@@ -1089,6 +1168,38 @@ public class ListingService : IListingService
             errors.Add(_localizer["Listings.ContactRequired"]);
 
         return errors;
+    }
+
+    private static void ValidateFitments(
+        List<string> errors,
+        int? brandId,
+        int? carModelId,
+        int? carGenerationId,
+        int? bodyCodeId,
+        int? engineCodeId,
+        int? yearFrom,
+        int? yearTo,
+        IEnumerable<ListingFitmentInputDto>? fitments)
+    {
+        if (yearFrom.HasValue && yearTo.HasValue && yearFrom > yearTo)
+            errors.Add("Başlanğıc ili son ildən böyük ola bilməz");
+
+        var additionalFitments = fitments?.ToList() ?? new List<ListingFitmentInputDto>();
+        if (additionalFitments.Count > 0 &&
+            !brandId.HasValue && !carModelId.HasValue && !carGenerationId.HasValue &&
+            !bodyCodeId.HasValue && !engineCodeId.HasValue && !yearFrom.HasValue && !yearTo.HasValue)
+        {
+            errors.Add("Əsas uyğun avtomobil məlumatı qeyd olunmalıdır");
+        }
+
+        foreach (var fitment in additionalFitments)
+        {
+            if (!HasFitmentData(fitment))
+                errors.Add("Əlavə uyğun avtomobil sətrində avtomobil məlumatı qeyd olunmalıdır");
+
+            if (fitment.YearFrom.HasValue && fitment.YearTo.HasValue && fitment.YearFrom > fitment.YearTo)
+                errors.Add("Əlavə uyğunluqda başlanğıc ili son ildən böyük ola bilməz");
+        }
     }
 
     private static bool HasContactInformation(ListingContactInputDto? contact)

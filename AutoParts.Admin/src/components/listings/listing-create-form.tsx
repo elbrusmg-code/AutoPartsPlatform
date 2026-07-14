@@ -21,7 +21,7 @@ import {
   UploadCloud,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useForm, useWatch } from "react-hook-form"
+import { useFieldArray, useForm, useWatch, type Path } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -92,6 +92,16 @@ import {
 
 const noneValue = "none"
 
+const fitmentSchema = z.object({
+  brandId: z.string().optional(),
+  carModelId: z.string().optional(),
+  carGenerationId: z.string().optional(),
+  bodyCodeId: z.string().optional(),
+  engineCodeId: z.string().optional(),
+  yearFrom: z.string().optional(),
+  yearTo: z.string().optional(),
+})
+
 const createListingSchema = z.object({
   title: z.string().trim().min(1, "Elan başlığı vacibdir"),
   partName: z.string().trim().min(1, "Hissə adı vacibdir"),
@@ -126,6 +136,7 @@ const createListingSchema = z.object({
     .string()
     .optional()
     .refine((value) => !value || Number(value) > 1900, "İl düzgün deyil"),
+  fitments: z.array(fitmentSchema),
   oemCode: z.string().trim().optional(),
   alternativeCode: z.string().trim().optional(),
   contactName: z.string().trim().optional(),
@@ -148,6 +159,34 @@ const createListingSchema = z.object({
       path: ["yearTo"],
     })
   }
+
+  values.fitments.forEach((fitment, index) => {
+    const hasData = [
+      fitment.brandId,
+      fitment.carModelId,
+      fitment.carGenerationId,
+      fitment.bodyCodeId,
+      fitment.engineCodeId,
+      fitment.yearFrom,
+      fitment.yearTo,
+    ].some((value) => value && value !== noneValue)
+
+    if (!hasData) {
+      context.addIssue({
+        code: "custom",
+        message: "Avtomobil məlumatı qeyd olunmalıdır",
+        path: ["fitments", index, "brandId"],
+      })
+    }
+
+    if (fitment.yearFrom && fitment.yearTo && Number(fitment.yearFrom) > Number(fitment.yearTo)) {
+      context.addIssue({
+        code: "custom",
+        message: "Başlanğıc ili son ildən böyük ola bilməz",
+        path: ["fitments", index, "yearTo"],
+      })
+    }
+  })
 })
 
 type CreateListingFormValues = z.infer<typeof createListingSchema>
@@ -282,6 +321,7 @@ export function ListingCreateForm({
       engineCodeId: noneValue,
       yearFrom: "",
       yearTo: "",
+      fitments: [],
       oemCode: "",
       alternativeCode: "",
       contactName: "",
@@ -289,6 +329,11 @@ export function ListingCreateForm({
       contactWhatsApp: "",
       contactEmail: "",
     },
+  })
+
+  const fitmentFields = useFieldArray({
+    control: form.control,
+    name: "fitments",
   })
 
   const [watchedCategoryId, watchedBrandId, watchedModelId] = useWatch({
@@ -370,6 +415,15 @@ export function ListingCreateForm({
       engineCodeId: toOptionalString(initialListing.engineCodeId),
       yearFrom: initialListing.yearFrom ? String(initialListing.yearFrom) : "",
       yearTo: initialListing.yearTo ? String(initialListing.yearTo) : "",
+      fitments: (initialListing.compatibilities ?? []).slice(1).map((fitment) => ({
+        brandId: toOptionalString(fitment.brandId),
+        carModelId: toOptionalString(fitment.carModelId),
+        carGenerationId: toOptionalString(fitment.carGenerationId),
+        bodyCodeId: toOptionalString(fitment.bodyCodeId),
+        engineCodeId: toOptionalString(fitment.engineCodeId),
+        yearFrom: fitment.yearFrom ? String(fitment.yearFrom) : "",
+        yearTo: fitment.yearTo ? String(fitment.yearTo) : "",
+      })),
       oemCode: initialListing.oemCode ?? "",
       alternativeCode: initialListing.alternativeCode ?? "",
       contactName: initialListing.contact?.contactName ?? "",
@@ -825,6 +879,44 @@ export function ListingCreateForm({
                 type="number"
               />
             </div>
+
+            <div className="border-t border-slate-200 pt-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="font-semibold text-slate-900">Əlavə uyğun avtomobillər</h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Hissə başqa avtomobillərə də uyğundursa, onları ayrıca əlavə edin.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={() => fitmentFields.append(createEmptyFitment())}
+                >
+                  <PlusCircle className="size-4" />
+                  Uyğun avtomobil əlavə et
+                </Button>
+              </div>
+
+              {fitmentFields.fields.length > 0 ? (
+                <div className="mt-4 space-y-4">
+                  {fitmentFields.fields.map((field, index) => (
+                    <AdditionalFitmentRow
+                      key={field.id}
+                      index={index}
+                      form={form}
+                      brands={brandsQuery.data ?? []}
+                      onRemove={() => fitmentFields.remove(index)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+                  Əlavə uyğun avtomobil qeyd olunmayıb.
+                </p>
+              )}
+            </div>
           </FormSection>
 
           <FormSection
@@ -1150,6 +1242,104 @@ function ListingModerationBanner({
   )
 }
 
+function AdditionalFitmentRow({
+  index,
+  form,
+  brands,
+  onRemove,
+}: {
+  index: number
+  form: ReturnType<typeof useForm<CreateListingFormValues>>
+  brands: Array<{ id: number; name: string }>
+  onRemove: () => void
+}) {
+  const brandPath = `fitments.${index}.brandId` as Path<CreateListingFormValues>
+  const modelPath = `fitments.${index}.carModelId` as Path<CreateListingFormValues>
+  const brandValue = useWatch({ control: form.control, name: brandPath }) as string
+  const modelValue = useWatch({ control: form.control, name: modelPath }) as string
+  const brandId = toOptionalNumber(brandValue)
+  const modelId = toOptionalNumber(modelValue)
+  const modelsQuery = useModelsByBrand(brandId)
+  const generationsQuery = useGenerationsByModel(modelId)
+  const bodyCodesQuery = useBodyCodesByModel(modelId)
+  const engineCodesQuery = useEngineCodesByModel(modelId)
+
+  const path = (field: keyof z.infer<typeof fitmentSchema>) =>
+    `fitments.${index}.${field}` as Path<CreateListingFormValues>
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="font-medium text-slate-900">Uyğun avtomobil {index + 2}</p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+          onClick={onRemove}
+        >
+          <Trash2 className="size-4" />
+          Sil
+        </Button>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <SelectField
+          control={form.control}
+          name={brandPath}
+          label="Marka"
+          placeholder="Marka seçin"
+          options={[{ value: noneValue, label: "Seçilməyib" }, ...brands.map((item) => ({ value: String(item.id), label: item.name }))]}
+          onChangeExtra={() => {
+            form.setValue(modelPath, noneValue)
+            form.setValue(path("carGenerationId"), noneValue)
+            form.setValue(path("bodyCodeId"), noneValue)
+            form.setValue(path("engineCodeId"), noneValue)
+          }}
+        />
+        <SelectField
+          control={form.control}
+          name={modelPath}
+          label="Model"
+          placeholder="Model seçin"
+          options={[{ value: noneValue, label: "Seçilməyib" }, ...(modelsQuery.data ?? []).map((item) => ({ value: String(item.id), label: item.displayName || item.name }))]}
+          disabled={!brandId || modelsQuery.isLoading}
+          onChangeExtra={() => {
+            form.setValue(path("carGenerationId"), noneValue)
+            form.setValue(path("bodyCodeId"), noneValue)
+            form.setValue(path("engineCodeId"), noneValue)
+          }}
+        />
+        <SelectField
+          control={form.control}
+          name={path("carGenerationId")}
+          label="Nəsil"
+          placeholder="Nəsil seçin"
+          options={[{ value: noneValue, label: "Seçilməyib" }, ...(generationsQuery.data ?? []).map((item) => ({ value: String(item.id), label: formatGenerationLabel(item) }))]}
+          disabled={!modelId || generationsQuery.isLoading}
+        />
+        <SelectField
+          control={form.control}
+          name={path("bodyCodeId")}
+          label="Kuzov"
+          placeholder="Kuzov seçin"
+          options={[{ value: noneValue, label: "Seçilməyib" }, ...(bodyCodesQuery.data ?? []).map((item) => ({ value: String(item.id), label: item.bodyTypeName ? `${item.code} - ${item.bodyTypeName}` : item.code }))]}
+          disabled={!modelId || bodyCodesQuery.isLoading}
+        />
+        <SelectField
+          control={form.control}
+          name={path("engineCodeId")}
+          label="Motor"
+          placeholder="Motor seçin"
+          options={[{ value: noneValue, label: "Seçilməyib" }, ...(engineCodesQuery.data ?? []).map((item) => ({ value: String(item.id), label: item.name ? `${item.code} - ${item.name}` : item.code }))]}
+          disabled={!modelId || engineCodesQuery.isLoading}
+        />
+        <TextField control={form.control} name={path("yearFrom")} label="İldən" placeholder="2012" type="number" inputMode="numeric" />
+        <TextField control={form.control} name={path("yearTo")} label="İlə qədər" placeholder="2018" type="number" inputMode="numeric" />
+      </div>
+    </div>
+  )
+}
+
 function TextField({
   control,
   name,
@@ -1160,7 +1350,7 @@ function TextField({
   description,
 }: {
   control: ReturnType<typeof useForm<CreateListingFormValues>>["control"]
-  name: keyof CreateListingFormValues
+  name: Path<CreateListingFormValues>
   label: string
   placeholder?: string
   type?: string
@@ -1180,7 +1370,11 @@ function TextField({
               placeholder={placeholder}
               type={type}
               inputMode={inputMode}
-              {...field}
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              onChange={field.onChange}
+              value={typeof field.value === "string" ? field.value : ""}
             />
           </FormControl>
           {description ? <FormDescription>{description}</FormDescription> : null}
@@ -1201,7 +1395,7 @@ function SelectField({
   onChangeExtra,
 }: {
   control: ReturnType<typeof useForm<CreateListingFormValues>>["control"]
-  name: keyof CreateListingFormValues
+  name: Path<CreateListingFormValues>
   label: string
   placeholder: string
   options: Array<{ value: string; label: string }>
@@ -1216,7 +1410,7 @@ function SelectField({
         <FormItem>
           <FormLabel>{label}</FormLabel>
           <Select
-            value={field.value}
+            value={typeof field.value === "string" ? field.value : noneValue}
             onValueChange={(value) => {
               field.onChange(value)
               onChangeExtra?.()
@@ -1265,6 +1459,15 @@ function toCreatePayload(
     engineCodeId: toOptionalNumber(values.engineCodeId),
     yearFrom: toOptionalNumber(values.yearFrom),
     yearTo: toOptionalNumber(values.yearTo),
+    fitments: values.fitments.map((fitment) => ({
+      brandId: toOptionalNumber(fitment.brandId),
+      carModelId: toOptionalNumber(fitment.carModelId),
+      carGenerationId: toOptionalNumber(fitment.carGenerationId),
+      bodyCodeId: toOptionalNumber(fitment.bodyCodeId),
+      engineCodeId: toOptionalNumber(fitment.engineCodeId),
+      yearFrom: toOptionalNumber(fitment.yearFrom),
+      yearTo: toOptionalNumber(fitment.yearTo),
+    })),
     oemCode: values.oemCode,
     alternativeCode: values.alternativeCode,
     contactName: values.contactName,
@@ -1273,6 +1476,18 @@ function toCreatePayload(
     contactEmail: values.contactEmail,
     imageUrls,
     mainImageUrl: imageUrls[0],
+  }
+}
+
+function createEmptyFitment(): z.infer<typeof fitmentSchema> {
+  return {
+    brandId: noneValue,
+    carModelId: noneValue,
+    carGenerationId: noneValue,
+    bodyCodeId: noneValue,
+    engineCodeId: noneValue,
+    yearFrom: "",
+    yearTo: "",
   }
 }
 

@@ -280,6 +280,7 @@ function toCreateListingRequest(payload: CreateSellerListingPayload) {
     engineCodeId: payload.engineCodeId,
     yearFrom: payload.yearFrom,
     yearTo: payload.yearTo,
+    fitments: payload.fitments,
     oemCode: payload.oemCode?.trim(),
     alternativeCode: payload.alternativeCode?.trim(),
     contact: {
