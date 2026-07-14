@@ -1271,6 +1271,73 @@ namespace AutoParts.Data.Migrations
                     b.ToTable("ListingFavorites", (string)null);
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Listings.ListingFitment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BodyCodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CarGenerationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CarModelId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EngineCodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("YearFrom")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("YearTo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodyCodeId");
+
+                    b.HasIndex("BrandId");
+
+                    b.HasIndex("CarGenerationId");
+
+                    b.HasIndex("CarModelId");
+
+                    b.HasIndex("EngineCodeId");
+
+                    b.HasIndex("ListingId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ListingFitments_PrimaryListingId")
+                        .HasFilter("\"IsPrimary\" = TRUE");
+
+                    b.ToTable("ListingFitments", (string)null);
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Listings.ListingImage", b =>
                 {
                     b.Property<int>("Id")
@@ -4622,6 +4689,52 @@ namespace AutoParts.Data.Migrations
                     b.Navigation("Listing");
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Listings.ListingFitment", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.BodyCode", "BodyCode")
+                        .WithMany()
+                        .HasForeignKey("BodyCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.CarGeneration", "CarGeneration")
+                        .WithMany()
+                        .HasForeignKey("CarGenerationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.CarModel", "CarModel")
+                        .WithMany()
+                        .HasForeignKey("CarModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.EngineCode", "EngineCode")
+                        .WithMany()
+                        .HasForeignKey("EngineCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Listings.Listing", "Listing")
+                        .WithMany("Fitments")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BodyCode");
+
+                    b.Navigation("Brand");
+
+                    b.Navigation("CarGeneration");
+
+                    b.Navigation("CarModel");
+
+                    b.Navigation("EngineCode");
+
+                    b.Navigation("Listing");
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Listings.ListingImage", b =>
                 {
                     b.HasOne("AutoParts.Core.Entities.Listings.Listing", "Listing")
@@ -5211,6 +5324,8 @@ namespace AutoParts.Data.Migrations
                     b.Navigation("Contact");
 
                     b.Navigation("Favorites");
+
+                    b.Navigation("Fitments");
 
                     b.Navigation("Images");
 

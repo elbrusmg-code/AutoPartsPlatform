@@ -83,6 +83,7 @@ public class Listing : SoftDeleteEntity
 
     public ListingContact? Contact { get; set; }
 
+    public ICollection<ListingFitment> Fitments { get; set; } = new List<ListingFitment>();
     public ICollection<ListingImage> Images { get; set; } = new List<ListingImage>();
     public ICollection<ListingFavorite> Favorites { get; set; } = new List<ListingFavorite>();
     public ICollection<ListingStatusHistory> StatusHistories { get; set; } = new List<ListingStatusHistory>();

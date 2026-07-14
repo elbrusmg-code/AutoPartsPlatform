@@ -30,6 +30,11 @@ public class ListingRepository : IListingRepository
             .Include(listing => listing.CarGeneration)
             .Include(listing => listing.BodyCode)
             .Include(listing => listing.EngineCode)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.Brand)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.CarModel)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.CarGeneration)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.BodyCode)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.EngineCode)
             .Include(listing => listing.Images)
             .AsSplitQuery();
     }
@@ -74,6 +79,11 @@ public class ListingRepository : IListingRepository
             .Include(listing => listing.CarGeneration)
             .Include(listing => listing.BodyCode)
             .Include(listing => listing.EngineCode)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.Brand)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.CarModel)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.CarGeneration)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.BodyCode)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.EngineCode)
             .Include(listing => listing.PartCategory)
             .Include(listing => listing.PartSubCategory)
             .Include(listing => listing.City)
@@ -85,6 +95,8 @@ public class ListingRepository : IListingRepository
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var normalizedKeyword = keyword.ToLowerInvariant();
+            var normalizedCodeKeyword = NormalizeCodeSearchTerm(keyword);
+            var hasNormalizedCodeKeyword = normalizedCodeKeyword.Length > 0;
             listings = listings.Where(listing =>
                 listing.Title.ToLower().Contains(normalizedKeyword) ||
                 listing.PartName.ToLower().Contains(normalizedKeyword) ||
@@ -93,6 +105,26 @@ public class ListingRepository : IListingRepository
                 (listing.ConditionName != null && listing.ConditionName.ToLower().Contains(normalizedKeyword)) ||
                 (listing.OemCode != null && listing.OemCode.ToLower().Contains(normalizedKeyword)) ||
                 (listing.AlternativeCode != null && listing.AlternativeCode.ToLower().Contains(normalizedKeyword)) ||
+                (hasNormalizedCodeKeyword && listing.OemCode != null &&
+                    listing.OemCode.ToLower()
+                        .Replace(" ", "")
+                        .Replace("-", "")
+                        .Replace(".", "")
+                        .Replace(",", "")
+                        .Replace(";", "")
+                        .Replace("/", "")
+                        .Replace("_", "")
+                        .Contains(normalizedCodeKeyword)) ||
+                (hasNormalizedCodeKeyword && listing.AlternativeCode != null &&
+                    listing.AlternativeCode.ToLower()
+                        .Replace(" ", "")
+                        .Replace("-", "")
+                        .Replace(".", "")
+                        .Replace(",", "")
+                        .Replace(";", "")
+                        .Replace("/", "")
+                        .Replace("_", "")
+                        .Contains(normalizedCodeKeyword)) ||
                 (listing.Brand != null && listing.Brand.Name.ToLower().Contains(normalizedKeyword)) ||
                 (listing.CarModel != null &&
                     (listing.CarModel.Name.ToLower().Contains(normalizedKeyword) ||
@@ -106,6 +138,14 @@ public class ListingRepository : IListingRepository
                 (listing.EngineCode != null &&
                     (listing.EngineCode.Code.ToLower().Contains(normalizedKeyword) ||
                         (listing.EngineCode.Name != null && listing.EngineCode.Name.ToLower().Contains(normalizedKeyword)))) ||
+                listing.Fitments.Any(fitment =>
+                    (fitment.Brand != null && fitment.Brand.Name.ToLower().Contains(normalizedKeyword)) ||
+                    (fitment.CarModel != null && fitment.CarModel.Name.ToLower().Contains(normalizedKeyword)) ||
+                    (fitment.CarGeneration != null &&
+                        (fitment.CarGeneration.Name.ToLower().Contains(normalizedKeyword) ||
+                            (fitment.CarGeneration.MainCode != null && fitment.CarGeneration.MainCode.ToLower().Contains(normalizedKeyword)))) ||
+                    (fitment.BodyCode != null && fitment.BodyCode.Code.ToLower().Contains(normalizedKeyword)) ||
+                    (fitment.EngineCode != null && fitment.EngineCode.Code.ToLower().Contains(normalizedKeyword))) ||
                 (listing.PartCategory != null &&
                     (listing.PartCategory.Name.ToLower().Contains(normalizedKeyword) ||
                         _context.EntityTranslations.Any(translation =>
@@ -133,19 +173,24 @@ public class ListingRepository : IListingRepository
         }
 
         if (query.BrandId.HasValue)
-            listings = listings.Where(listing => listing.BrandId == query.BrandId.Value);
+            listings = listings.Where(listing => listing.BrandId == query.BrandId.Value ||
+                listing.Fitments.Any(fitment => fitment.BrandId == query.BrandId.Value));
 
         if (query.CarModelId.HasValue)
-            listings = listings.Where(listing => listing.CarModelId == query.CarModelId.Value);
+            listings = listings.Where(listing => listing.CarModelId == query.CarModelId.Value ||
+                listing.Fitments.Any(fitment => fitment.CarModelId == query.CarModelId.Value));
 
         if (query.CarGenerationId.HasValue)
-            listings = listings.Where(listing => listing.CarGenerationId == query.CarGenerationId.Value);
+            listings = listings.Where(listing => listing.CarGenerationId == query.CarGenerationId.Value ||
+                listing.Fitments.Any(fitment => fitment.CarGenerationId == query.CarGenerationId.Value));
 
         if (query.BodyCodeId.HasValue)
-            listings = listings.Where(listing => listing.BodyCodeId == query.BodyCodeId.Value);
+            listings = listings.Where(listing => listing.BodyCodeId == query.BodyCodeId.Value ||
+                listing.Fitments.Any(fitment => fitment.BodyCodeId == query.BodyCodeId.Value));
 
         if (query.EngineCodeId.HasValue)
-            listings = listings.Where(listing => listing.EngineCodeId == query.EngineCodeId.Value);
+            listings = listings.Where(listing => listing.EngineCodeId == query.EngineCodeId.Value ||
+                listing.Fitments.Any(fitment => fitment.EngineCodeId == query.EngineCodeId.Value));
 
         if (query.PartCategoryId.HasValue)
             listings = listings.Where(listing => listing.PartCategoryId == query.PartCategoryId.Value);
@@ -239,22 +284,63 @@ public class ListingRepository : IListingRepository
         if (!string.IsNullOrWhiteSpace(query.OemNumber))
         {
             var oemNumber = query.OemNumber.Trim().ToLowerInvariant();
-            listings = listings.Where(listing => listing.OemCode != null && listing.OemCode.ToLower().Contains(oemNumber));
+            var normalizedOemNumber = NormalizeCodeSearchTerm(query.OemNumber);
+            listings = listings.Where(listing => listing.OemCode != null &&
+                (listing.OemCode.ToLower().Contains(oemNumber) ||
+                    (normalizedOemNumber.Length > 0 && listing.OemCode.ToLower()
+                        .Replace(" ", "")
+                        .Replace("-", "")
+                        .Replace(".", "")
+                        .Replace(",", "")
+                        .Replace(";", "")
+                        .Replace("/", "")
+                        .Replace("_", "")
+                        .Contains(normalizedOemNumber))));
         }
 
         if (!string.IsNullOrWhiteSpace(query.PartNumber))
         {
             var partNumber = query.PartNumber.Trim().ToLowerInvariant();
+            var normalizedPartNumber = NormalizeCodeSearchTerm(query.PartNumber);
             listings = listings.Where(listing =>
                 (listing.OemCode != null && listing.OemCode.ToLower().Contains(partNumber)) ||
                 (listing.AlternativeCode != null && listing.AlternativeCode.ToLower().Contains(partNumber)) ||
+                (normalizedPartNumber.Length > 0 && listing.OemCode != null && listing.OemCode.ToLower()
+                    .Replace(" ", "")
+                    .Replace("-", "")
+                    .Replace(".", "")
+                    .Replace(",", "")
+                    .Replace(";", "")
+                    .Replace("/", "")
+                    .Replace("_", "")
+                    .Contains(normalizedPartNumber)) ||
+                (normalizedPartNumber.Length > 0 && listing.AlternativeCode != null && listing.AlternativeCode.ToLower()
+                    .Replace(" ", "")
+                    .Replace("-", "")
+                    .Replace(".", "")
+                    .Replace(",", "")
+                    .Replace(";", "")
+                    .Replace("/", "")
+                    .Replace("_", "")
+                    .Contains(normalizedPartNumber)) ||
                 listing.PartName.ToLower().Contains(partNumber));
         }
 
         if (!string.IsNullOrWhiteSpace(query.AlternativePartNumber))
         {
             var alternativePartNumber = query.AlternativePartNumber.Trim().ToLowerInvariant();
-            listings = listings.Where(listing => listing.AlternativeCode != null && listing.AlternativeCode.ToLower().Contains(alternativePartNumber));
+            var normalizedAlternativePartNumber = NormalizeCodeSearchTerm(query.AlternativePartNumber);
+            listings = listings.Where(listing => listing.AlternativeCode != null &&
+                (listing.AlternativeCode.ToLower().Contains(alternativePartNumber) ||
+                    (normalizedAlternativePartNumber.Length > 0 && listing.AlternativeCode.ToLower()
+                        .Replace(" ", "")
+                        .Replace("-", "")
+                        .Replace(".", "")
+                        .Replace(",", "")
+                        .Replace(";", "")
+                        .Replace("/", "")
+                        .Replace("_", "")
+                        .Contains(normalizedAlternativePartNumber))));
         }
 
         if (!string.IsNullOrWhiteSpace(query.PartAliasKeyword))
@@ -302,6 +388,20 @@ public class ListingRepository : IListingRepository
                 (listing.EngineCode != null &&
                     (listing.EngineCode.Code.ToLower().Contains(compatibilityKeyword) ||
                         (listing.EngineCode.Name != null && listing.EngineCode.Name.ToLower().Contains(compatibilityKeyword)))) ||
+                listing.Fitments.Any(fitment =>
+                    (fitment.Brand != null && fitment.Brand.Name.ToLower().Contains(compatibilityKeyword)) ||
+                    (fitment.CarModel != null &&
+                        (fitment.CarModel.Name.ToLower().Contains(compatibilityKeyword) ||
+                            (fitment.CarModel.DisplayName != null && fitment.CarModel.DisplayName.ToLower().Contains(compatibilityKeyword)))) ||
+                    (fitment.CarGeneration != null &&
+                        (fitment.CarGeneration.Name.ToLower().Contains(compatibilityKeyword) ||
+                            (fitment.CarGeneration.MainCode != null && fitment.CarGeneration.MainCode.ToLower().Contains(compatibilityKeyword)))) ||
+                    (fitment.BodyCode != null &&
+                        (fitment.BodyCode.Code.ToLower().Contains(compatibilityKeyword) ||
+                            (fitment.BodyCode.BodyTypeName != null && fitment.BodyCode.BodyTypeName.ToLower().Contains(compatibilityKeyword)))) ||
+                    (fitment.EngineCode != null &&
+                        (fitment.EngineCode.Code.ToLower().Contains(compatibilityKeyword) ||
+                            (fitment.EngineCode.Name != null && fitment.EngineCode.Name.ToLower().Contains(compatibilityKeyword))))) ||
                 (listing.PartCategory != null &&
                     (listing.PartCategory.Name.ToLower().Contains(compatibilityKeyword) ||
                         _context.EntityTranslations.Any(translation =>
@@ -442,6 +542,23 @@ public class ListingRepository : IListingRepository
         };
     }
 
+    private static string NormalizeCodeSearchTerm(string value)
+    {
+        var normalized = value.Trim().ToLowerInvariant();
+
+        if (normalized.StartsWith("oem", StringComparison.Ordinal))
+            normalized = normalized[3..];
+
+        return normalized
+            .Replace(" ", string.Empty, StringComparison.Ordinal)
+            .Replace("-", string.Empty, StringComparison.Ordinal)
+            .Replace(".", string.Empty, StringComparison.Ordinal)
+            .Replace(",", string.Empty, StringComparison.Ordinal)
+            .Replace(";", string.Empty, StringComparison.Ordinal)
+            .Replace("/", string.Empty, StringComparison.Ordinal)
+            .Replace("_", string.Empty, StringComparison.Ordinal);
+    }
+
     public async Task<Listing?> GetDetailByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         return await DetailQuery()
@@ -559,6 +676,11 @@ public class ListingRepository : IListingRepository
             .Include(listing => listing.CarGeneration)
             .Include(listing => listing.BodyCode)
             .Include(listing => listing.EngineCode)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.Brand)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.CarModel)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.CarGeneration)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.BodyCode)
+            .Include(listing => listing.Fitments).ThenInclude(fitment => fitment.EngineCode)
             .Include(listing => listing.StatusHistories)
             .AsSplitQuery();
     }

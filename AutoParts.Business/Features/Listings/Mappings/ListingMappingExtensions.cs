@@ -42,6 +42,11 @@ public static class ListingMappingExtensions
 
     public static ListingCardDto ToCardDto(this Listing listing)
     {
+        var primaryFitment = listing.Fitments
+            .OrderByDescending(fitment => fitment.IsPrimary)
+            .ThenBy(fitment => fitment.Id)
+            .FirstOrDefault();
+
         return new ListingCardDto
         {
             Id = listing.Id,
@@ -52,18 +57,18 @@ public static class ListingMappingExtensions
             CurrencyCode = listing.Currency?.Code,
             CurrencySymbol = listing.Currency?.Symbol,
             MainImageUrl = GetMainImageUrl(listing),
-            BrandId = listing.BrandId,
-            BrandName = listing.Brand?.Name,
-            CarModelId = listing.CarModelId,
-            CarModelName = listing.CarModel?.Name,
-            CarGenerationId = listing.CarGenerationId,
-            CarGenerationName = listing.CarGeneration?.Name,
-            BodyCodeId = listing.BodyCodeId,
-            BodyCode = listing.BodyCode?.Code,
-            EngineCodeId = listing.EngineCodeId,
-            EngineCode = listing.EngineCode?.Code,
-            YearFrom = listing.YearFrom,
-            YearTo = listing.YearTo,
+            BrandId = primaryFitment is null ? listing.BrandId : primaryFitment.BrandId,
+            BrandName = primaryFitment is null ? listing.Brand?.Name : primaryFitment.Brand?.Name,
+            CarModelId = primaryFitment is null ? listing.CarModelId : primaryFitment.CarModelId,
+            CarModelName = primaryFitment is null ? listing.CarModel?.Name : primaryFitment.CarModel?.Name,
+            CarGenerationId = primaryFitment is null ? listing.CarGenerationId : primaryFitment.CarGenerationId,
+            CarGenerationName = primaryFitment is null ? listing.CarGeneration?.Name : primaryFitment.CarGeneration?.Name,
+            BodyCodeId = primaryFitment is null ? listing.BodyCodeId : primaryFitment.BodyCodeId,
+            BodyCode = primaryFitment is null ? listing.BodyCode?.Code : primaryFitment.BodyCode?.Code,
+            EngineCodeId = primaryFitment is null ? listing.EngineCodeId : primaryFitment.EngineCodeId,
+            EngineCode = primaryFitment is null ? listing.EngineCode?.Code : primaryFitment.EngineCode?.Code,
+            YearFrom = primaryFitment is null ? listing.YearFrom : primaryFitment.YearFrom,
+            YearTo = primaryFitment is null ? listing.YearTo : primaryFitment.YearTo,
             PartCategoryId = listing.PartCategoryId,
             PartCategoryName = listing.PartCategory?.Name,
             PartSubCategoryId = listing.PartSubCategoryId,
@@ -402,6 +407,30 @@ public static class ListingMappingExtensions
 
     private static List<ListingCompatibilityDto> BuildCompatibilities(Listing listing)
     {
+        var fitments = listing.Fitments
+            .Where(HasCompatibilityData)
+            .OrderByDescending(fitment => fitment.IsPrimary)
+            .ThenBy(fitment => fitment.Id)
+            .Select(fitment => new ListingCompatibilityDto
+            {
+                BrandId = fitment.BrandId,
+                BrandName = fitment.Brand?.Name,
+                CarModelId = fitment.CarModelId,
+                CarModelName = fitment.CarModel?.Name,
+                CarGenerationId = fitment.CarGenerationId,
+                CarGenerationName = fitment.CarGeneration?.Name,
+                BodyCodeId = fitment.BodyCodeId,
+                BodyCode = fitment.BodyCode?.Code,
+                EngineCodeId = fitment.EngineCodeId,
+                EngineCode = fitment.EngineCode?.Code,
+                YearFrom = fitment.YearFrom,
+                YearTo = fitment.YearTo
+            })
+            .ToList();
+
+        if (fitments.Count > 0)
+            return fitments;
+
         if (!listing.BrandId.HasValue &&
             !listing.CarModelId.HasValue &&
             !listing.CarGenerationId.HasValue &&
@@ -431,5 +460,16 @@ public static class ListingMappingExtensions
                 YearTo = listing.YearTo
             }
         };
+    }
+
+    private static bool HasCompatibilityData(ListingFitment fitment)
+    {
+        return fitment.BrandId.HasValue ||
+            fitment.CarModelId.HasValue ||
+            fitment.CarGenerationId.HasValue ||
+            fitment.BodyCodeId.HasValue ||
+            fitment.EngineCodeId.HasValue ||
+            fitment.YearFrom.HasValue ||
+            fitment.YearTo.HasValue;
     }
 }

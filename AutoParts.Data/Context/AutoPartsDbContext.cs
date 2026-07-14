@@ -58,6 +58,7 @@ public class AutoPartsDbContext : DbContext
     public DbSet<PartCompatibility> PartCompatibilities { get; set; }
 
     public DbSet<Listing> Listings { get; set; }
+    public DbSet<ListingFitment> ListingFitments { get; set; }
     public DbSet<ListingImage> ListingImages { get; set; }
     public DbSet<ListingContact> ListingContacts { get; set; }
     public DbSet<ListingFavorite> ListingFavorites { get; set; }

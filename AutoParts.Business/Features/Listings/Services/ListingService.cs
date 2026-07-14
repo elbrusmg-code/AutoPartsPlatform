@@ -441,6 +441,7 @@ public class ListingService : IListingService
                 cancellationToken: cancellationToken);
 
             var listing = request.ToEntity(slug, isGuestListing);
+            SyncPrimaryFitment(listing);
 
             await _unitOfWork.Repository<Listing>().AddAsync(listing, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -499,6 +500,7 @@ public class ListingService : IListingService
                 cancellationToken);
 
             listing.ApplyUpdate(request, slug);
+            SyncPrimaryFitment(listing);
             var oldStatus = listing.Status;
             var changedAt = DateTime.UtcNow;
             var shouldResubmit = CanResubmit(listing.Status);
@@ -553,6 +555,54 @@ public class ListingService : IListingService
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             return ServiceResult<ListingMutationResultDto>.Failure(_localizer["Listings.UpdateFailed"]);
+        }
+    }
+
+    private static void SyncPrimaryFitment(Listing listing)
+    {
+        var hasCompatibilityData = listing.BrandId.HasValue ||
+            listing.CarModelId.HasValue ||
+            listing.CarGenerationId.HasValue ||
+            listing.BodyCodeId.HasValue ||
+            listing.EngineCodeId.HasValue ||
+            listing.YearFrom.HasValue ||
+            listing.YearTo.HasValue;
+        var primaryFitment = listing.Fitments
+            .OrderByDescending(fitment => fitment.IsPrimary)
+            .ThenBy(fitment => fitment.Id)
+            .FirstOrDefault();
+
+        if (primaryFitment is null && !hasCompatibilityData)
+            return;
+
+        if (primaryFitment is null)
+        {
+            primaryFitment = new ListingFitment
+            {
+                ListingId = listing.Id,
+                IsPrimary = true
+            };
+            listing.Fitments.Add(primaryFitment);
+        }
+
+        primaryFitment.BrandId = listing.BrandId;
+        primaryFitment.CarModelId = listing.CarModelId;
+        primaryFitment.CarGenerationId = listing.CarGenerationId;
+        primaryFitment.BodyCodeId = listing.BodyCodeId;
+        primaryFitment.EngineCodeId = listing.EngineCodeId;
+        primaryFitment.YearFrom = listing.YearFrom;
+        primaryFitment.YearTo = listing.YearTo;
+        primaryFitment.IsPrimary = true;
+
+        // Detail reads are no-tracking and load both legacy and fitment vehicle navigations.
+        // Keep only fitment foreign keys on update so EF does not attach duplicate catalog instances.
+        foreach (var fitment in listing.Fitments)
+        {
+            fitment.Brand = null;
+            fitment.CarModel = null;
+            fitment.CarGeneration = null;
+            fitment.BodyCode = null;
+            fitment.EngineCode = null;
         }
     }
 
