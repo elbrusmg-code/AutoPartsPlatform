@@ -128,6 +128,20 @@ export default function AdminPromotionsPage() {
         </div>
       </section>
 
+      <nav className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5" aria-label="Promosyon idarəetməsi">
+        {[
+          ["Paketlər", "/admin/promotions/packages"],
+          ["Aktiv paketlər", "/admin/promotions"],
+          ["Kreditlər", "/admin/promotions/credits"],
+          ["Auto bump", "/admin/promotions/auto-bump"],
+          ["Mağaza paketləri", "/admin/promotions/seller-packages"],
+        ].map(([label, href]) => (
+          <Link key={href} href={href} className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700">
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       <Card className="rounded-lg border-slate-200 bg-white shadow-sm">
         <CardContent className="space-y-4 p-4">
           <Input
@@ -235,7 +249,7 @@ function PromotionRow({
                 <StatusBadge value={promotion.statusCode} />
               </div>
               <p className="mt-1 text-sm text-slate-500">
-                Elan #{promotion.listingId ?? "-"} · Promosiya #{promotion.id}
+                {promotion.packageName || "Promosyon paketi"}
               </p>
             </div>
           </div>
@@ -252,26 +266,6 @@ function PromotionRow({
             <Info label="Yaradıldı" value={formatDate(promotion.createdAt)} />
             <Info label="Başlayır" value={formatDate(promotion.startsAt)} />
             <Info label="Bitir" value={formatDate(promotion.endsAt)} />
-          </div>
-
-          <div className="grid gap-2 text-sm md:grid-cols-3">
-            <Info label="Owner user" value={formatId(promotion.ownerUserId)} />
-            <Info
-              label="Seller profile"
-              value={
-                sellerHref ? (
-                  <Link
-                    href={sellerHref}
-                    className="font-medium text-blue-700 hover:text-blue-900"
-                  >
-                    {formatId(promotion.sellerProfileId)}
-                  </Link>
-                ) : (
-                  formatId(promotion.sellerProfileId)
-                )
-              }
-            />
-            <Info label="Requested by" value={formatId(promotion.requestedByUserId)} />
           </div>
 
           <p className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -459,10 +453,6 @@ function formatPromotionEffect(promotion: ListingPromotion) {
   return effects.length > 0
     ? effects.join(" · ")
     : "Paket effekti backend məlumatına görə ayrıca göstərilmir."
-}
-
-function formatId(value?: number | null) {
-  return value ? `#${value}` : "-"
 }
 
 function Info({ label, value }: { label: string; value: ReactNode }) {

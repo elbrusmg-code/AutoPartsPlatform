@@ -12,6 +12,7 @@ import type { UiLanguage } from "@/features/language/types"
 import type { PublicListingCard } from "@/features/public-listings/types"
 import { formatMoney, formatShortDate } from "@/lib/format"
 import { getApiBaseUrl } from "@/lib/runtime-config"
+import { cn } from "@/lib/utils"
 
 /**
  * Compact marketplace listing card. The whole card is clickable; the favorite
@@ -36,10 +37,19 @@ export function ListingCard({
     listing.seller?.sellerName
   const fitment = formatFitment(listing)
   const promotionBadges = getPromotionBadges(listing)
+  const isPremium = promotionBadges.includes("Premium")
+  const isVip = !isPremium && promotionBadges.includes("VIP")
   const primaryCode = getPrimaryPartCode(listing)
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+    <div className={cn(
+      "group relative flex h-full flex-col overflow-hidden rounded-md border bg-white shadow-sm transition hover:shadow-md",
+      isPremium && "border-violet-400 bg-violet-50/30 ring-1 ring-violet-200 shadow-violet-100",
+      isVip && "border-amber-300 bg-amber-50/20 hover:border-amber-400",
+      !isPremium && !isVip && "border-slate-200 hover:border-blue-300"
+    )}>
+      {isPremium ? <div aria-hidden className="absolute inset-x-0 top-0 z-10 h-0.5 bg-violet-600" /> : null}
+      {isVip ? <div aria-hidden className="absolute inset-x-0 top-0 z-10 h-px bg-amber-400" /> : null}
       <Link href={href} className="flex h-full flex-col" prefetch={false}>
         <div className="relative">
           <ListingImage
@@ -68,11 +78,11 @@ export function ListingCard({
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-1.5 p-2 sm:p-2.5">
-          <p className="text-[15px] font-bold leading-tight text-blue-800 sm:text-base">
+        <div className="flex flex-1 flex-col gap-1 p-1.5 sm:p-2">
+          <p className="text-sm font-bold leading-tight text-blue-800 sm:text-[15px]">
             {formatMoney(listing.price, listing.currencyCode)}
           </p>
-          <h3 className="line-clamp-2 min-h-9 break-words text-sm font-semibold leading-snug text-slate-900">
+          <h3 className="line-clamp-2 min-h-8 break-words text-[13px] font-semibold leading-4 text-slate-900 sm:text-sm sm:leading-[18px]">
             {title}
           </h3>
           {fitment ? (
@@ -90,7 +100,7 @@ export function ListingCard({
               <span className="ml-1 max-w-24 truncate sm:max-w-28">{primaryCode.value}</span>
             </span>
           ) : null}
-          <div className="mt-auto space-y-0.5 pt-1">
+          <div className="mt-auto space-y-0.5 pt-0.5">
             <p className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
               <Store className="size-3 shrink-0 text-slate-400" />
               <span className="truncate">{sellerName || "-"}</span>
@@ -134,7 +144,7 @@ function ListingImage({
 
   if (!imageUrl || failed) {
     return (
-      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 bg-slate-100 text-xs font-medium text-slate-400">
+      <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1 bg-slate-100 text-xs font-medium text-slate-400">
         <span className="flex size-9 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
           <ImageIcon className="size-4" />
         </span>
@@ -144,7 +154,7 @@ function ListingImage({
   }
 
   return (
-    <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
+    <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
       {/* eslint-disable-next-line @next/next/no-img-element -- uploaded marketplace images come from the API host; native lazy img keeps layout stable without a remote-image allowlist */}
       <img
         src={imageUrl}

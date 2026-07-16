@@ -5,6 +5,8 @@ export type ListingSellerSummary = {
   sellerLogoUrl?: string | null
   sellerTypeName?: string | null
   isVerified?: boolean | null
+  isStorePremium?: boolean | null
+  storeBadgeLabel?: string | null
 }
 
 export type PublicListingCard = {

@@ -21,5 +21,8 @@ public class SellerProfileCardDto
 
     public int ListingsCount { get; set; }
     public bool IsVerified { get; set; }
+    public bool IsStorePremium { get; set; }
+    public string? StoreBadgeLabel { get; set; }
+    public int StorePriority { get; set; }
     public DateTime CreatedAt { get; set; }
 }

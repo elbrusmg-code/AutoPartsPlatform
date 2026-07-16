@@ -58,4 +58,5 @@ public class PromotionPackage : SoftDeleteEntity
 
     public ICollection<ListingPromotion> ListingPromotions { get; set; } = new List<ListingPromotion>();
     public ICollection<SellerSubscription> SellerSubscriptions { get; set; } = new List<SellerSubscription>();
+    public ICollection<PromotionPackagePlan> Plans { get; set; } = new List<PromotionPackagePlan>();
 }

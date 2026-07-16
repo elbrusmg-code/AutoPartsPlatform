@@ -12,9 +12,13 @@ public class PromotionPurchase : AuditableEntity
     public int? TargetStoreSellerProfileId { get; set; }
     public int PromotionPackageId { get; set; }
     public PromotionPackage PromotionPackage { get; set; } = null!;
+    public int? PromotionPackagePlanId { get; set; }
+    public PromotionPackagePlan? PromotionPackagePlan { get; set; }
     public string PackageCodeSnapshot { get; set; } = null!;
     public string PackageNameSnapshot { get; set; } = null!;
     public string PackageTypeSnapshot { get; set; } = null!;
+    public string? PlanCodeSnapshot { get; set; }
+    public string? PlanLabelSnapshot { get; set; }
     public string TargetTypeSnapshot { get; set; } = null!;
     public decimal PriceSnapshot { get; set; }
     public string CurrencySnapshot { get; set; } = null!;

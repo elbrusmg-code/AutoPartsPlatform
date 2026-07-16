@@ -21,6 +21,11 @@ export type PublicSellerCard = {
   listingsCount?: number | null
   workingHoursPreview?: string | null
   isVerified?: boolean | null
+  isStorePremium?: boolean | null
+  storeBadgeLabel?: string | null
+  storeFeaturedUntil?: string | null
+  storePriority?: number | null
+  activeSellerSubscriptionEndsAt?: string | null
   createdAt?: string | null
 }
 

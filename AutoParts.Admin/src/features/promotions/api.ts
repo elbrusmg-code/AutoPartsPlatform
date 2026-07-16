@@ -8,7 +8,18 @@ import type {
   UpsertPromotionPackagePayload,
   PromotionCredits, ManualBumpResult, AdminGrantCreditsPayload, PromotionCreditGrantResult,
   AutoBumpSubscription, AutoBumpWorkerRun, ActivateAutoBumpPayload,
+  SellerPackageSubscription,ActivateSellerPackagePayload,
+  PromotionShop,PromotionShopPackage,PromotionEntitlements,PromotionListingOption,ActivatePromotionShopPayload,PromotionShopActivation,UpsertPromotionPackagePlanPayload,PromotionPackagePlan,
 } from "./types"
+
+export async function getPromotionShop(){const r=await apiClient.get<PromotionShop|{data:PromotionShop}>("/api/promotions/shop");return unwrapApiResponse<PromotionShop>(r.data)}
+export async function getPromotionShopPackage(code:string){const r=await apiClient.get<PromotionShopPackage|{data:PromotionShopPackage}>(`/api/promotions/shop/${code}`);return unwrapApiResponse<PromotionShopPackage>(r.data)}
+export async function getMyEntitlements(){const r=await apiClient.get<PromotionEntitlements|{data:PromotionEntitlements}>("/api/promotions/my-entitlements");return unwrapApiResponse<PromotionEntitlements>(r.data)}
+export async function getPromotionListingOptions(){const r=await apiClient.get<PromotionListingOption[]|{data:PromotionListingOption[]}>("/api/promotions/my-listing-options");return unwrapApiResponse<PromotionListingOption[]>(r.data)??[]}
+export async function removeAutoBumpListing(subscriptionId:number,listingId:number){const r=await apiClient.delete<PromotionEntitlements|{data:PromotionEntitlements}>(`/api/promotions/auto-bump/subscriptions/${subscriptionId}/listings/${listingId}`);return unwrapApiResponse<PromotionEntitlements>(r.data)}
+export async function activatePromotionShop(p:ActivatePromotionShopPayload){const r=await apiClient.post<PromotionShopActivation|{data:PromotionShopActivation}>("/api/promotions/shop/activate",p);return unwrapApiResponse<PromotionShopActivation>(r.data)}
+export async function savePromotionPlan(packageId:number,planId:number|undefined,p:UpsertPromotionPackagePlanPayload){const r=planId?await apiClient.put<PromotionPackagePlan|{data:PromotionPackagePlan}>(`/api/admin/promotions/packages/${packageId}/plans/${planId}`,p):await apiClient.post<PromotionPackagePlan|{data:PromotionPackagePlan}>(`/api/admin/promotions/packages/${packageId}/plans`,p);return unwrapApiResponse<PromotionPackagePlan>(r.data)}
+export async function archivePromotionPlan(packageId:number,planId:number){const r=await apiClient.delete<PromotionPackagePlan|{data:PromotionPackagePlan}>(`/api/admin/promotions/packages/${packageId}/plans/${planId}`);return unwrapApiResponse<PromotionPackagePlan>(r.data)}
 
 export async function getPromotionPackages() {
   const response = await apiClient.get<
@@ -23,6 +34,10 @@ export async function getAdminAutoBumps() { const r=await apiClient.get<AutoBump
 export async function getAutoBumpRuns() { const r=await apiClient.get<AutoBumpWorkerRun[]|{data:AutoBumpWorkerRun[]}>("/api/admin/promotions/auto-bump/worker-runs"); return unwrapApiResponse<AutoBumpWorkerRun[]>(r.data)??[] }
 export async function activateAutoBump(payload:ActivateAutoBumpPayload) { const r=await apiClient.post<AutoBumpSubscription|{data:AutoBumpSubscription}>("/api/admin/promotions/auto-bump/activate",payload); return unwrapApiResponse<AutoBumpSubscription>(r.data) }
 export async function changeAutoBump(id:number,action:"cancel"|"suspend"|"resume",reason:string) { const r=await apiClient.patch<AutoBumpSubscription|{data:AutoBumpSubscription}>(`/api/admin/promotions/auto-bump/${id}/${action}`,{reason}); return unwrapApiResponse<AutoBumpSubscription>(r.data) }
+export async function getMySellerPackages(){const r=await apiClient.get<SellerPackageSubscription[]|{data:SellerPackageSubscription[]}>("/api/promotions/seller-subscriptions/me");return unwrapApiResponse<SellerPackageSubscription[]>(r.data)??[]}
+export async function getAdminSellerPackages(){const r=await apiClient.get<SellerPackageSubscription[]|{data:SellerPackageSubscription[]}>("/api/admin/promotions/seller-subscriptions");return unwrapApiResponse<SellerPackageSubscription[]>(r.data)??[]}
+export async function activateSellerPackage(p:ActivateSellerPackagePayload){const r=await apiClient.post<SellerPackageSubscription|{data:SellerPackageSubscription}>("/api/admin/promotions/seller-subscriptions/activate",p);return unwrapApiResponse<SellerPackageSubscription>(r.data)}
+export async function changeSellerPackage(id:number,operation:"cancel"|"suspend"|"resume",reason:string){const r=await apiClient.patch<SellerPackageSubscription|{data:SellerPackageSubscription}>(`/api/admin/promotions/seller-subscriptions/${id}/${operation}`,{reason});return unwrapApiResponse<SellerPackageSubscription>(r.data)}
 
 export async function getMyPromotionCredits() {
   const response = await apiClient.get<PromotionCredits | { data: PromotionCredits }>("/api/promotions/credits/me")

@@ -10,6 +10,7 @@ import {
   PackageSearch,
   PlusCircle,
   Store,
+  Rocket,
   Tags,
   UserRound,
 } from "lucide-react"
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils"
 const navItems = [
   { labelKey: "sellerDashboard.dashboard", href: "/seller", icon: LayoutDashboard },
   { labelKey: "sellerDashboard.listings", href: "/seller/listings", icon: Tags },
+  { labelKey: "sellerDashboard.promotions", href: "/seller/promotions", icon: Rocket },
   {
     labelKey: "sellerDashboard.newListing",
     href: "/seller/listings/create",

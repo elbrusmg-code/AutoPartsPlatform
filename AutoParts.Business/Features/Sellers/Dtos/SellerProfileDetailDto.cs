@@ -32,6 +32,11 @@ public class SellerProfileDetailDto
 
     public bool IsVerified { get; set; }
     public bool IsPremium { get; set; }
+    public bool IsStorePremium { get; set; }
+    public string? StoreBadgeLabel { get; set; }
+    public DateTime? StoreFeaturedUntil { get; set; }
+    public int StorePriority { get; set; }
+    public DateTime? ActiveSellerSubscriptionEndsAt { get; set; }
     public bool IsActive { get; set; }
 
     public string Status { get; set; } = string.Empty;

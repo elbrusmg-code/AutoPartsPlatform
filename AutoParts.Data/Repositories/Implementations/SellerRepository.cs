@@ -45,7 +45,9 @@ public class SellerRepository : ISellerRepository
     {
         return await GetQueryable()
             .Where(seller => seller.IsActive && seller.IsVerified && seller.Status == ModerationStatus.Approved)
-            .OrderByDescending(seller => seller.CreatedAt)
+            .OrderByDescending(seller => _context.SellerSubscriptions.Any(s => s.SellerProfileId == seller.Id && s.Status == "Active" && s.StartsAt <= DateTime.UtcNow && s.EndsAt > DateTime.UtcNow && s.StorePriorityBoostEnabled))
+            .ThenByDescending(seller => _context.SellerSubscriptions.Where(s => s.SellerProfileId == seller.Id && s.Status == "Active" && s.StartsAt <= DateTime.UtcNow && s.EndsAt > DateTime.UtcNow).Max(s => (int?)s.DisplayPrioritySnapshot) ?? 0)
+            .ThenByDescending(seller => seller.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
     }

@@ -8,8 +8,9 @@ public class ListingAutoBumpSubscription : AuditableEntity
 {
     public int ListingId { get; set; }
     public Listing Listing { get; set; } = null!;
-    public int SellerProfileId { get; set; }
-    public SellerProfile SellerProfile { get; set; } = null!;
+    public int? OwnerUserId { get; set; }
+    public int? SellerProfileId { get; set; }
+    public SellerProfile? SellerProfile { get; set; }
     public int? PromotionPackageId { get; set; }
     public PromotionPackage? PromotionPackage { get; set; }
     public int? PromotionPurchaseId { get; set; }

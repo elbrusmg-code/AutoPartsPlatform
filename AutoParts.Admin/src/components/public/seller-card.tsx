@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Clock3, MapPin, PackageSearch, ShieldCheck, Store } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { t } from "@/features/language/dictionary"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import type { PublicSellerCard } from "@/features/public-sellers/types"
@@ -33,6 +34,7 @@ export function SellerCard({ seller }: { seller: PublicSellerCard }) {
             <p className="mt-1 line-clamp-1 text-sm font-medium text-slate-500">
               {seller.profileType || seller.sellerTypeName || t("sellers.seller", language)}
             </p>
+            {seller.isStorePremium?<Badge className="mt-1 bg-violet-700 text-white">{seller.storeBadgeLabel||"Premium mağaza"}</Badge>:null}
           </div>
         </div>
         <div className="mt-5 grid gap-2 text-sm text-slate-500">

@@ -15,6 +15,9 @@ import {
   changePromotionPackageStatus,
   getMyPromotionCredits, manualBumpListing, grantPromotionCredits,
   getMyAutoBumps, getAdminAutoBumps, getAutoBumpRuns, activateAutoBump, changeAutoBump,
+  getMySellerPackages,getAdminSellerPackages,activateSellerPackage,changeSellerPackage,
+  getPromotionShop,getMyEntitlements,getPromotionListingOptions,removeAutoBumpListing,activatePromotionShop,
+  savePromotionPlan,archivePromotionPlan,
 } from "./api"
 import type {
   CreateListingPromotionPayload,
@@ -22,6 +25,9 @@ import type {
   UpsertPromotionPackagePayload,
   AdminGrantCreditsPayload,
   ActivateAutoBumpPayload,
+  ActivateSellerPackagePayload,
+  ActivatePromotionShopPayload,
+  UpsertPromotionPackagePlanPayload,
 } from "./types"
 
 export const promotionKeys = {
@@ -32,7 +38,23 @@ export const promotionKeys = {
   myAutoBumps: ["promotions", "auto-bump", "mine"] as const,
   adminAutoBumps: ["admin", "promotions", "auto-bump"] as const,
   autoBumpRuns: ["admin", "promotions", "auto-bump", "runs"] as const,
+  mySellerPackages:["promotions","seller-packages","me"] as const,
+  adminSellerPackages:["admin","promotions","seller-packages"] as const,
+  shop:["promotions","shop"] as const,
+  entitlements:["promotions","entitlements"] as const,
+  listingOptions:["promotions","listing-options"] as const,
 }
+export function usePromotionShop(){return useQuery({queryKey:promotionKeys.shop,queryFn:getPromotionShop})}
+export function useMyEntitlements(){return useQuery({queryKey:promotionKeys.entitlements,queryFn:getMyEntitlements})}
+export function usePromotionListingOptions(){return useQuery({queryKey:promotionKeys.listingOptions,queryFn:getPromotionListingOptions})}
+export function useRemoveAutoBumpListing(){return useMutation({mutationFn:({subscriptionId,listingId}:{subscriptionId:number;listingId:number})=>removeAutoBumpListing(subscriptionId,listingId)})}
+export function useActivatePromotionShop(){return useMutation({mutationFn:(p:ActivatePromotionShopPayload)=>activatePromotionShop(p)})}
+export function useSavePromotionPlan(){return useMutation({mutationFn:({packageId,planId,payload}:{packageId:number;planId?:number;payload:UpsertPromotionPackagePlanPayload})=>savePromotionPlan(packageId,planId,payload)})}
+export function useArchivePromotionPlan(){return useMutation({mutationFn:({packageId,planId}:{packageId:number;planId:number})=>archivePromotionPlan(packageId,planId)})}
+export function useMySellerPackages(){return useQuery({queryKey:promotionKeys.mySellerPackages,queryFn:getMySellerPackages})}
+export function useAdminSellerPackages(){return useQuery({queryKey:promotionKeys.adminSellerPackages,queryFn:getAdminSellerPackages})}
+export function useActivateSellerPackage(){return useMutation({mutationFn:(p:ActivateSellerPackagePayload)=>activateSellerPackage(p)})}
+export function useChangeSellerPackage(){return useMutation({mutationFn:({id,operation,reason}:{id:number;operation:"cancel"|"suspend"|"resume";reason:string})=>changeSellerPackage(id,operation,reason)})}
 export function useMyAutoBumps(){return useQuery({queryKey:promotionKeys.myAutoBumps,queryFn:getMyAutoBumps})}
 export function useAdminAutoBumps(){return useQuery({queryKey:promotionKeys.adminAutoBumps,queryFn:getAdminAutoBumps})}
 export function useAutoBumpRuns(){return useQuery({queryKey:promotionKeys.autoBumpRuns,queryFn:getAutoBumpRuns})}

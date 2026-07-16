@@ -1,121 +1,28 @@
 "use client"
-
 import { useState } from "react"
-import { Plus, Save, X } from "lucide-react"
+import { Archive, ChevronDown, ChevronUp, Pencil, Plus, Save, X } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useCurrencies } from "@/features/public-catalog/hooks"
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card"
+import { promotionKeys,useAdminPromotionPackages,useArchivePromotionPlan,useSavePromotionPlan,useUpdatePromotionPackage } from "@/features/promotions/hooks"
+import type { PromotionPackage,PromotionPackagePlan,UpsertPromotionPackagePlanPayload,UpsertPromotionPackagePayload } from "@/features/promotions/types"
 import { getApiErrorMessage } from "@/lib/api-client"
-import { formatMoney } from "@/lib/format"
-import { promotionKeys, useAdminPromotionPackages, useChangePromotionPackageStatus, useCreatePromotionPackage, useUpdatePromotionPackage } from "@/features/promotions/hooks"
-import type { PromotionPackage, UpsertPromotionPackagePayload } from "@/features/promotions/types"
 
-const packageTypes = ["ManualBump", "AutoBump", "Vip", "Premium", "Featured", "SearchBoost", "StorePremium", "SellerPlan"]
-const targets = ["listing", "seller", "store"]
+export default function PromotionPackagesPage(){const packages=useAdminPromotionPackages(),qc=useQueryClient(),updatePackage=useUpdatePromotionPackage(),savePlan=useSavePromotionPlan(),archivePlan=useArchivePromotionPlan();const [open,setOpen]=useState<number|null>(null),[editingPackage,setEditingPackage]=useState<PromotionPackage|null>(null),[planEditor,setPlanEditor]=useState<{package:PromotionPackage;plan?:PromotionPackagePlan}|null>(null)
+ async function refresh(){await Promise.all([qc.invalidateQueries({queryKey:promotionKeys.adminPackages}),qc.invalidateQueries({queryKey:promotionKeys.shop})])}
+ async function saveProduct(name:string,description:string){if(!editingPackage)return;const p=editingPackage;const payload:UpsertPromotionPackagePayload={code:p.code??"",name,description,packageType:p.packageType??"Featured",targetType:p.targetType??"listing",price:0,isFreeCurrently:p.isFreeCurrently??true,currencyId:p.currencyId??1,durationDays:null,manualBumpCreditAmount:null,autoBumpIntervalMinutes:null,autoBumpMaxCount:null,enablesVip:p.enablesVip??false,enablesPremium:p.enablesPremium??false,enablesSearchBoost:p.enablesSearchBoost??false,makesFeatured:p.makesFeatured??false,highlightsListing:p.highlightsListing??false,movesToTop:p.movesToTop??false,displayPriority:p.displayPriority??0,allowedSellerType:p.allowedSellerType??undefined,notes:description,isActive:p.isActive??true};try{await updatePackage.mutateAsync({id:p.id,payload});await refresh();setEditingPackage(null);toast.success("Paket yeniləndi.")}catch(e){toast.error(getApiErrorMessage(e))}}
+ async function savePlanValue(payload:UpsertPromotionPackagePlanPayload){if(!planEditor)return;try{await savePlan.mutateAsync({packageId:planEditor.package.id,planId:planEditor.plan?.id,payload});await refresh();setPlanEditor(null);toast.success("Plan saxlanıldı.")}catch(e){toast.error(getApiErrorMessage(e))}}
+ async function archive(packageId:number,planId:number){try{await archivePlan.mutateAsync({packageId,planId});await refresh();toast.success("Plan arxivləndi.")}catch(e){toast.error(getApiErrorMessage(e))}}
+ return <div className="space-y-5"><header className="rounded-lg border bg-white p-5"><p className="text-xs font-bold uppercase text-blue-700">Itemzo-style paket sistemi</p><h1 className="mt-1 text-2xl font-bold">Paketlər və planlar</h1><p className="mt-2 text-sm text-slate-600">Paket məhsuldur; satıcının seçdiyi qiymət, müddət və haqq isə onun planıdır.</p></header>
+  <div className="grid gap-4">{packages.data?.map(p=><Card key={p.code}><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><CardTitle>{p.name}</CardTitle><Badge className={p.isActive?"bg-emerald-100 text-emerald-800":"bg-slate-100 text-slate-700"}>{p.isActive?"Aktiv":"Passiv"}</Badge></div><p className="mt-2 text-sm text-slate-600">{p.description}</p></div><div className="flex gap-2"><Button variant="outline" onClick={()=>setEditingPackage(p)}><Pencil className="size-4"/>Paketi redaktə et</Button><Button variant="outline" onClick={()=>setOpen(open===p.id?null:p.id)}>{p.plans?.length??0} plan {open===p.id?<ChevronUp className="size-4"/>:<ChevronDown className="size-4"/>}</Button></div></div></CardHeader>{open===p.id?<CardContent className="space-y-3"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{p.plans?.map(plan=><Plan key={plan.id} plan={plan} edit={()=>setPlanEditor({package:p,plan})} archive={()=>archive(p.id,plan.id)}/>)}</div><Button onClick={()=>setPlanEditor({package:p})}><Plus className="size-4"/>Plan əlavə et</Button></CardContent>:null}</Card>)}{packages.isLoading?<p>Yüklənir...</p>:null}</div>
+  {editingPackage?<ProductEditor p={editingPackage} close={()=>setEditingPackage(null)} save={saveProduct}/>:null}{planEditor?<PlanEditor package={planEditor.package} plan={planEditor.plan} close={()=>setPlanEditor(null)} save={savePlanValue}/>:null}
+ </div>}
 
-const emptyForm: UpsertPromotionPackagePayload = {
-  code: "", name: "", packageType: "ManualBump", targetType: "listing", price: 0,
-  futurePrice: null, isFreeCurrently: true, currencyId: 0, durationDays: null,
-  manualBumpCreditAmount: null, autoBumpIntervalMinutes: null, autoBumpMaxCount: null,
-  enablesVip: false, enablesPremium: false, enablesSearchBoost: false, makesFeatured: false,
-  highlightsListing: false, movesToTop: false, displayPriority: 0, isActive: true,
-}
-
-export default function PromotionPackagesPage() {
-  const queryClient = useQueryClient()
-  const packagesQuery = useAdminPromotionPackages()
-  const currenciesQuery = useCurrencies()
-  const create = useCreatePromotionPackage()
-  const update = useUpdatePromotionPackage()
-  const status = useChangePromotionPackageStatus()
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState(emptyForm)
-  const currencies = currenciesQuery.data ?? []
-
-  function edit(item: PromotionPackage) {
-    setEditingId(item.id); setShowForm(true)
-    setForm({
-      code: item.code ?? "", name: item.name, description: item.description ?? "",
-      packageType: item.packageType ?? item.promotionTypeCode ?? "Featured", targetType: normalizeTarget(item.targetType),
-      price: item.price ?? 0, futurePrice: item.futurePrice ?? null, isFreeCurrently: item.isFreeCurrently ?? true,
-      currencyId: item.currencyId ?? currencies[0]?.id ?? 0, durationDays: item.durationDays ?? null,
-      manualBumpCreditAmount: item.manualBumpCreditAmount ?? null, autoBumpIntervalMinutes: item.autoBumpIntervalMinutes ?? null,
-      autoBumpMaxCount: item.autoBumpMaxCount ?? null, enablesVip: item.enablesVip ?? item.makesVip ?? false,
-      enablesPremium: item.enablesPremium ?? false, enablesSearchBoost: item.enablesSearchBoost ?? item.movesToTop ?? false,
-      makesFeatured: item.makesFeatured ?? false, highlightsListing: item.highlightsListing ?? false,
-      movesToTop: item.movesToTop ?? false, displayPriority: item.displayPriority ?? 0,
-      allowedSellerType: item.allowedSellerType ?? "", notes: item.notes ?? "", isActive: item.isActive ?? true,
-    })
-  }
-
-  async function save() {
-    try {
-      if (editingId) await update.mutateAsync({ id: editingId, payload: form })
-      else await create.mutateAsync(form)
-      await queryClient.invalidateQueries({ queryKey: promotionKeys.adminPackages })
-      await queryClient.invalidateQueries({ queryKey: promotionKeys.packages })
-      toast.success(editingId ? "Paket yeniləndi." : "Paket yaradıldı.")
-      closeForm()
-    } catch (error) { toast.error(getApiErrorMessage(error) || "Paket saxlanmadı.") }
-  }
-
-  async function toggle(item: PromotionPackage) {
-    try {
-      await status.mutateAsync({ id: item.id, isActive: !(item.isActive ?? true) })
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: promotionKeys.adminPackages }),
-        queryClient.invalidateQueries({ queryKey: promotionKeys.packages }),
-      ])
-      toast.success("Paket statusu yeniləndi.")
-    } catch (error) { toast.error(getApiErrorMessage(error) || "Status dəyişmədi.") }
-  }
-
-  function closeForm() { setEditingId(null); setShowForm(false); setForm({ ...emptyForm, currencyId: currencies.find((x) => x.isDefault)?.id ?? currencies[0]?.id ?? 0 }) }
-
-  return <div className="space-y-5">
-    <section className="flex flex-col gap-3 rounded-lg border bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-      <div><p className="text-xs font-bold uppercase text-blue-700">Promotion Pro-2</p><h1 className="mt-1 text-2xl font-bold">Promotion paketləri</h1><p className="mt-1 text-sm text-slate-500">Paket kataloqu və gələcək kredit/auto-bump parametrləri.</p></div>
-      <Button onClick={() => { closeForm(); setShowForm(true) }}><Plus className="size-4" /> Yeni paket</Button>
-    </section>
-
-    {showForm ? <PackageForm form={form} setForm={setForm} editing={Boolean(editingId)} busy={create.isPending || update.isPending} onSave={save} onClose={closeForm} /> : null}
-
-    <Card><CardHeader><CardTitle>Paket kataloqu</CardTitle></CardHeader><CardContent className="space-y-3">
-      {packagesQuery.isLoading ? <p className="text-sm text-slate-500">Yüklənir...</p> : packagesQuery.isError ? <p className="text-sm text-rose-700">Paketlər yüklənmədi.</p> : (packagesQuery.data ?? []).map((item) =>
-        <article key={item.id} className="grid gap-3 rounded-lg border p-4 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div className="min-w-0 space-y-2"><div className="flex flex-wrap items-center gap-2"><h2 className="font-bold">{item.name}</h2><Badge>{item.packageType ?? item.promotionTypeCode}</Badge><Badge variant="outline">{normalizeTarget(item.targetType)}</Badge><Badge className={item.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}>{item.isActive ? "Aktiv" : "Passiv"}</Badge></div>
-            <p className="font-mono text-xs text-slate-500">{item.code}</p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600"><span>{item.isFreeCurrently ? "Hazırda pulsuz" : formatMoney(item.price, item.currencyCode ?? "AZN")}</span>{item.durationDays ? <span>{item.durationDays} gün</span> : null}{item.manualBumpCreditAmount ? <span>{item.manualBumpCreditAmount} kredit</span> : null}{item.autoBumpIntervalMinutes ? <span>Hər {item.autoBumpIntervalMinutes} dəq. / max {item.autoBumpMaxCount}</span> : null}</div>
-            <div className="flex flex-wrap gap-1">{benefits(item).map((x) => <Badge key={x} variant="outline">{x}</Badge>)}</div>{item.notes ? <p className="text-sm text-slate-500">{item.notes}</p> : null}
-          </div><div className="flex gap-2"><Button variant="outline" onClick={() => edit(item)}>Redaktə</Button><Button variant="outline" disabled={status.isPending} onClick={() => toggle(item)}>{item.isActive ? "Deaktiv et" : "Aktiv et"}</Button></div>
-        </article>)}
-    </CardContent></Card>
-  </div>
-}
-
-function PackageForm({ form, setForm, editing, busy, onSave, onClose }: { form: UpsertPromotionPackagePayload; setForm: React.Dispatch<React.SetStateAction<UpsertPromotionPackagePayload>>; editing: boolean; busy: boolean; onSave: () => void; onClose: () => void }) {
-  const currencies = useCurrencies().data ?? []
-  const set = <K extends keyof UpsertPromotionPackagePayload>(key: K, value: UpsertPromotionPackagePayload[K]) => setForm((x) => ({ ...x, [key]: value }))
-  return <Card><CardHeader className="flex-row items-center justify-between"><CardTitle>{editing ? "Paketi redaktə et" : "Yeni paket"}</CardTitle><Button size="icon" variant="ghost" onClick={onClose}><X className="size-4" /></Button></CardHeader><CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-    <Field label="Ad"><input value={form.name} onChange={(e) => set("name", e.target.value)} /></Field><Field label="Kod"><input value={form.code} onChange={(e) => set("code", e.target.value)} /></Field>
-    <Field label="Paket tipi"><select value={form.packageType} onChange={(e) => set("packageType", e.target.value)}>{packageTypes.map((x) => <option key={x}>{x}</option>)}</select></Field>
-    <Field label="Hədəf"><select value={form.targetType} onChange={(e) => set("targetType", e.target.value)}>{targets.map((x) => <option key={x}>{x}</option>)}</select></Field>
-    <Field label="Valyuta"><select value={form.currencyId} onChange={(e) => set("currencyId", Number(e.target.value))}>{currencies.map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</select></Field>
-    <NumberField label="Qiymət" value={form.price} onChange={(x) => set("price", x ?? 0)} /><NumberField label="Gələcək qiymət" value={form.futurePrice} onChange={(x) => set("futurePrice", x)} />
-    <NumberField label="Müddət (gün)" value={form.durationDays} onChange={(x) => set("durationDays", x)} /><NumberField label="Manual bump krediti" value={form.manualBumpCreditAmount} onChange={(x) => set("manualBumpCreditAmount", x)} />
-    <NumberField label="Auto-bump intervalı (dəq.)" value={form.autoBumpIntervalMinutes} onChange={(x) => set("autoBumpIntervalMinutes", x)} /><NumberField label="Auto-bump max sayı" value={form.autoBumpMaxCount} onChange={(x) => set("autoBumpMaxCount", x)} /><NumberField label="Display priority" value={form.displayPriority} onChange={(x) => set("displayPriority", x ?? 0)} />
-    <Field label="İcazəli seller tipi"><input value={form.allowedSellerType ?? ""} onChange={(e) => set("allowedSellerType", e.target.value)} /></Field>
-    <div className="md:col-span-2 lg:col-span-3 flex flex-wrap gap-4">{([['isFreeCurrently','Hazırda pulsuz'],['enablesVip','VIP'],['enablesPremium','Premium'],['enablesSearchBoost','SearchBoost'],['makesFeatured','Featured'],['highlightsListing','Highlight'],['movesToTop','MovesToTop'],['isActive','Aktiv']] as const).map(([key,label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form[key]} onChange={(e) => set(key, e.target.checked)} />{label}</label>)}</div>
-    <Field label="Qeyd" wide><textarea rows={3} value={form.notes ?? ""} onChange={(e) => set("notes", e.target.value)} /></Field>
-    <div className="md:col-span-2 lg:col-span-3 flex justify-end gap-2"><Button variant="outline" onClick={onClose}>İmtina</Button><Button disabled={busy} onClick={onSave}><Save className="size-4" /> Saxla</Button></div>
-  </CardContent></Card>
-}
-
-function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) { return <label className={`grid gap-1 text-sm font-medium ${wide ? "md:col-span-2 lg:col-span-3" : ""}`}><span>{label}</span><div className="[&_input]:h-10 [&_input]:w-full [&_input]:rounded-md [&_input]:border [&_input]:px-3 [&_select]:h-10 [&_select]:w-full [&_select]:rounded-md [&_select]:border [&_select]:px-3 [&_textarea]:w-full [&_textarea]:rounded-md [&_textarea]:border [&_textarea]:p-3">{children}</div></label> }
-function NumberField({ label, value, onChange }: { label: string; value?: number | null; onChange: (value: number | null) => void }) { return <Field label={label}><input type="number" min="0" value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} /></Field> }
-function normalizeTarget(value?: string | null) { return value?.toLowerCase() === "seller_profile" ? "seller" : value?.toLowerCase() || "listing" }
-function benefits(item: PromotionPackage) { const result: string[] = []; if (item.enablesVip || item.makesVip) result.push("VIP"); if (item.enablesPremium) result.push("Premium"); if (item.enablesSearchBoost || item.movesToTop) result.push("SearchBoost"); if (item.makesFeatured) result.push("Featured"); if (item.highlightsListing) result.push("Highlight"); return result }
+function Plan({plan,edit,archive}:{plan:PromotionPackagePlan;edit:()=>void;archive:()=>void}){return <article className="rounded-lg border bg-slate-50 p-4"><div className="flex items-center justify-between gap-2"><h3 className="font-bold">{plan.label}</h3><div className="flex gap-1">{plan.isPopular?<Badge variant="secondary">Populyar</Badge>:null}{plan.isRecommended?<Badge>Tövsiyə</Badge>:null}</div></div><p className="mt-2 text-lg font-bold">{plan.price} AZN</p><p className="mt-2 text-sm text-slate-600">{plan.manualBumpCreditAmount?`${plan.manualBumpCreditAmount} haqq`:null}{plan.autoBumpIntervalMinutes?`Hər ${plan.autoBumpIntervalMinutes/60} saat · max ${plan.autoBumpMaxCount}`:null}{plan.durationDays&&!plan.autoBumpIntervalMinutes?`${plan.durationDays} gün`:null}</p><p className="mt-1 text-xs text-slate-500">{plan.notes}</p><div className="mt-3 flex gap-2"><Button size="sm" variant="outline" onClick={edit}><Pencil className="size-3"/>Redaktə</Button><Button size="sm" variant="ghost" className="text-rose-700" onClick={archive}><Archive className="size-3"/>Arxivlə</Button></div></article>}
+function ProductEditor({p,close,save}:{p:PromotionPackage;close:()=>void;save:(n:string,d:string)=>void}){const [name,setName]=useState(p.name),[description,setDescription]=useState(p.description??"");return <Modal title="Paketi redaktə et" close={close}><label>Ad<input value={name} onChange={e=>setName(e.target.value)}/></label><label>Təsvir<textarea rows={4} value={description} onChange={e=>setDescription(e.target.value)}/></label><Button onClick={()=>save(name,description)}><Save className="size-4"/>Saxla</Button></Modal>}
+function PlanEditor({package:p,plan,close,save}:{package:PromotionPackage;plan?:PromotionPackagePlan;close:()=>void;save:(x:UpsertPromotionPackagePlanPayload)=>void}){const [v,setV]=useState<UpsertPromotionPackagePlanPayload>(plan?{label:plan.label,code:plan.code,price:plan.price,currencyId:plan.currencyId,durationDays:plan.durationDays,manualBumpCreditAmount:plan.manualBumpCreditAmount,autoBumpIntervalMinutes:plan.autoBumpIntervalMinutes,autoBumpMaxCount:plan.autoBumpMaxCount,enablesVip:plan.enablesVip,enablesPremium:plan.enablesPremium,enablesSearchBoost:plan.enablesSearchBoost,makesFeatured:plan.makesFeatured,highlightsListing:plan.highlightsListing,isPopular:plan.isPopular,isRecommended:plan.isRecommended,displayOrder:plan.displayOrder,isActive:plan.isActive,notes:plan.notes}:{label:"",code:"",price:0,currencyId:p.currencyId??1,durationDays:null,manualBumpCreditAmount:null,autoBumpIntervalMinutes:null,autoBumpMaxCount:null,enablesVip:p.enablesVip??false,enablesPremium:p.enablesPremium??false,enablesSearchBoost:p.enablesSearchBoost??false,makesFeatured:p.makesFeatured??false,highlightsListing:p.highlightsListing??false,isPopular:false,isRecommended:false,displayOrder:(p.plans?.length??0)+1,isActive:true,notes:""});const set=(k:keyof UpsertPromotionPackagePlanPayload,x:unknown)=>setV(o=>({...o,[k]:x}));return <Modal title={`${p.name} · ${plan?"Planı redaktə et":"Yeni plan"}`} close={close}><div className="grid gap-3 sm:grid-cols-2"><label>Plan adı<input value={v.label} onChange={e=>set("label",e.target.value)}/></label><label>Kod<input value={v.code} onChange={e=>set("code",e.target.value)}/></label><Num label="Qiymət" value={v.price} set={x=>set("price",x??0)}/><Num label="Müddət (gün)" value={v.durationDays} set={x=>set("durationDays",x)}/><Num label="Haqq sayı" value={v.manualBumpCreditAmount} set={x=>set("manualBumpCreditAmount",x)}/><Num label="Interval (dəqiqə)" value={v.autoBumpIntervalMinutes} set={x=>set("autoBumpIntervalMinutes",x)}/><Num label="Maksimum qaldırma" value={v.autoBumpMaxCount} set={x=>set("autoBumpMaxCount",x)}/></div><label>Faydalar / qeyd<textarea rows={3} value={v.notes??""} onChange={e=>set("notes",e.target.value)}/></label><div className="flex flex-wrap gap-4"><Check label="Populyar" checked={v.isPopular} set={x=>set("isPopular",x)}/><Check label="Tövsiyə" checked={v.isRecommended} set={x=>set("isRecommended",x)}/><Check label="Aktiv" checked={v.isActive} set={x=>set("isActive",x)}/></div><Button onClick={()=>save(v)}><Save className="size-4"/>Planı saxla</Button></Modal>}
+function Modal({title,close,children}:{title:string;close:()=>void;children:React.ReactNode}){return <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4"><Card className="w-full max-w-2xl"><CardHeader className="flex-row items-center justify-between"><CardTitle>{title}</CardTitle><Button size="icon" variant="ghost" onClick={close}><X className="size-4"/></Button></CardHeader><CardContent className="grid gap-4 [&_input]:h-10 [&_input]:w-full [&_input]:rounded-md [&_input]:border [&_input]:px-3 [&_label]:grid [&_label]:gap-1 [&_label]:text-sm [&_label]:font-semibold [&_textarea]:rounded-md [&_textarea]:border [&_textarea]:p-3">{children}</CardContent></Card></div>}
+function Num({label,value,set}:{label:string;value?:number|null;set:(x:number|null)=>void}){return <label>{label}<input type="number" min="0" value={value??""} onChange={e=>set(e.target.value===""?null:Number(e.target.value))}/></label>}
+function Check({label,checked,set}:{label:string;checked:boolean;set:(x:boolean)=>void}){return <label className="flex! grid-cols-none! items-center gap-2! font-normal!"><input className="size-4!" type="checkbox" checked={checked} onChange={e=>set(e.target.checked)}/>{label}</label>}

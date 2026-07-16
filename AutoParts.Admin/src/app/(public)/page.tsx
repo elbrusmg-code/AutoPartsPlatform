@@ -27,7 +27,7 @@ import { t } from "@/features/language/dictionary"
 import { getLocalizedName } from "@/features/language/helpers"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import { usePartCategories } from "@/features/public-catalog/hooks"
-import { useInfiniteSearchListings, usePromotedListingBlocks } from "@/features/public-listings/hooks"
+import { useInfiniteSearchListings } from "@/features/public-listings/hooks"
 import type { PublicListingCard } from "@/features/public-listings/types"
 import { useCurrentUser } from "@/features/public-auth/hooks"
 import { usePublicPartRequests } from "@/features/public-requests/hooks"
@@ -48,8 +48,9 @@ const popularSearches = [
 export default function PublicHomePage() {
   const language = useCurrentLanguage()
   const categoriesQuery = usePartCategories()
-  const latestListings = useInfiniteSearchListings({ sortBy: "Newest" }, HOME_PAGE_SIZE)
-  const promotedBlocks = usePromotedListingBlocks(8)
+  // The homepage is the default marketplace feed, so use the backend's
+  // promotion-aware order (Premium > VIP > other promoted/bumped > standard).
+  const latestListings = useInfiniteSearchListings({}, HOME_PAGE_SIZE)
   const latestSellers = useLatestSellers(4)
   const latestRequests = usePublicPartRequests({ take: 3 })
   const currentUserQuery = useCurrentUser(true)
@@ -167,12 +168,6 @@ export default function PublicHomePage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-7 px-4 pt-7 sm:px-6 lg:px-8">
-        <PromotedBlock title="Premium elanlar" description="Ən güclü görünürlük paketinə sahib elanlar" listings={promotedBlocks.data?.premiumListings ?? []} tone="premium" />
-        <PromotedBlock title="VIP elanlar" description="VIP olaraq önə çıxarılan elanlar" listings={promotedBlocks.data?.vipListings ?? []} tone="vip" />
-        <PromotedBlock title="Seçilmiş elanlar" description="Alıcılar üçün seçilmiş təkliflər" listings={promotedBlocks.data?.featuredListings ?? []} tone="featured" />
-      </div>
-
       <section className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-8">
         <SectionHeader
           title={t("listings.latest", language)}
@@ -277,12 +272,6 @@ export default function PublicHomePage() {
   )
 }
 
-function PromotedBlock({title,description,listings,tone}:{title:string;description:string;listings:PublicListingCard[];tone:"premium"|"vip"|"featured"}){
-  if(!listings.length)return null
-  const border=tone==="premium"?"border-violet-200 bg-violet-50/40":tone==="vip"?"border-amber-200 bg-amber-50/40":"border-blue-200 bg-blue-50/30"
-  return <section className={`rounded-lg border p-3 sm:p-4 ${border}`}><div className="mb-3 flex items-end justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-950 sm:text-xl">{title}</h2><p className="text-xs text-slate-600 sm:text-sm">{description}</p></div><Link href="/listings" className="shrink-0 text-sm font-semibold text-blue-700">Hamısına bax</Link></div><ListingGrid listings={listings} section={`home-${tone}`} /></section>
-}
-
 function ListingGrid({
   listings,
   section = "home-latest",
@@ -291,7 +280,7 @@ function ListingGrid({
   section?: string
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4 xl:grid-cols-5">
       {listings.map((listing) => (
         <ListingCard key={`${section}-${listing.id}`} listing={listing} />
       ))}

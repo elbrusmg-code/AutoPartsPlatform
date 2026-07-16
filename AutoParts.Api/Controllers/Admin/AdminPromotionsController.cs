@@ -17,6 +17,7 @@ public class AdminPromotionsController : ControllerBase
 {
     private readonly IMonetizationService _monetizationService;
     private readonly IAutoBumpService _autoBumpService;
+    private readonly ISellerPackageService _sellerPackageService;
     private readonly INotificationService _notificationService;
     private readonly IRealtimeNotificationNotifier _notificationNotifier;
     private readonly ILogger<AdminPromotionsController> _logger;
@@ -24,16 +25,27 @@ public class AdminPromotionsController : ControllerBase
     public AdminPromotionsController(
         IMonetizationService monetizationService,
         IAutoBumpService autoBumpService,
+        ISellerPackageService sellerPackageService,
         INotificationService notificationService,
         IRealtimeNotificationNotifier notificationNotifier,
         ILogger<AdminPromotionsController> logger)
     {
         _monetizationService = monetizationService;
         _autoBumpService = autoBumpService;
+        _sellerPackageService = sellerPackageService;
         _notificationService = notificationService;
         _notificationNotifier = notificationNotifier;
         _logger = logger;
     }
+
+    [HttpPost("seller-subscriptions/activate")]
+    public async Task<IActionResult> ActivateSellerSubscription([FromBody] ActivateSellerPackageRequest request,CancellationToken ct){var id=User.GetUserId();if(!id.HasValue)return Unauthorized();request??=new();request.AdminUserId=id.Value;return(await _sellerPackageService.ActivateAsync(request,ct)).ToActionResult(this);}
+    [HttpGet("seller-subscriptions")]
+    public async Task<IActionResult> SellerSubscriptions(CancellationToken ct)=>(await _sellerPackageService.GetAdminAsync(ct)).ToActionResult(this);
+    [HttpGet("seller-subscriptions/{id:int}")]
+    public async Task<IActionResult> SellerSubscription(int id,CancellationToken ct)=>(await _sellerPackageService.GetAsync(id,ct)).ToActionResult(this);
+    [HttpPatch("seller-subscriptions/{id:int}/{operation}")]
+    public async Task<IActionResult> ChangeSellerSubscription(int id,string operation,[FromBody] SellerPackageActionRequest request,CancellationToken ct){var userId=User.GetUserId();if(!userId.HasValue)return Unauthorized();if(operation is not("cancel" or "suspend" or "resume"))return NotFound();request??=new();request.AdminUserId=userId.Value;return(await _sellerPackageService.ChangeStatusAsync(id,operation,request,ct)).ToActionResult(this);}
 
     [HttpPost("auto-bump/activate")]
     public async Task<IActionResult> ActivateAutoBump([FromBody] ActivateAutoBumpRequest request, CancellationToken ct)
@@ -98,6 +110,13 @@ public class AdminPromotionsController : ControllerBase
         request.AdminUserId = adminUserId.Value;
         return (await _monetizationService.ChangePromotionPackageStatusAsync(id, request, cancellationToken)).ToActionResult(this);
     }
+
+    [HttpPost("packages/{packageId:int}/plans")]
+    public async Task<IActionResult> CreatePlan(int packageId,[FromBody] UpsertPromotionPackagePlanRequest request,CancellationToken ct){var id=User.GetUserId();if(!id.HasValue)return Unauthorized();request??=new();request.AdminUserId=id.Value;return(await _monetizationService.SavePromotionPackagePlanAsync(packageId,null,request,ct)).ToActionResult(this);}
+    [HttpPut("packages/{packageId:int}/plans/{planId:int}")]
+    public async Task<IActionResult> UpdatePlan(int packageId,int planId,[FromBody] UpsertPromotionPackagePlanRequest request,CancellationToken ct){var id=User.GetUserId();if(!id.HasValue)return Unauthorized();request??=new();request.AdminUserId=id.Value;return(await _monetizationService.SavePromotionPackagePlanAsync(packageId,planId,request,ct)).ToActionResult(this);}
+    [HttpDelete("packages/{packageId:int}/plans/{planId:int}")]
+    public async Task<IActionResult> ArchivePlan(int packageId,int planId,CancellationToken ct){var id=User.GetUserId();if(!id.HasValue)return Unauthorized();return(await _monetizationService.ArchivePromotionPackagePlanAsync(packageId,planId,id.Value,ct)).ToActionResult(this);}
 
     [HttpPost("credits/grant")]
     public async Task<IActionResult> GrantCredits([FromBody] AdminGrantPromotionCreditsRequest request, CancellationToken cancellationToken)

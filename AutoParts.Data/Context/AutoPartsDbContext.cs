@@ -86,6 +86,7 @@ public class AutoPartsDbContext : DbContext
     public DbSet<ConversationParticipant> ConversationParticipants { get; set; }
 
     public DbSet<PromotionPackage> PromotionPackages { get; set; }
+    public DbSet<PromotionPackagePlan> PromotionPackagePlans { get; set; }
     public DbSet<ListingPromotion> ListingPromotions { get; set; }
     public DbSet<SellerSubscription> SellerSubscriptions { get; set; }
     public DbSet<PromotionPurchase> PromotionPurchases { get; set; }

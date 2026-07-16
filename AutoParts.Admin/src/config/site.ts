@@ -66,9 +66,6 @@ const adminNavGroups: AdminNavGroup[] = [
     title: "Business",
     items: [
       { title: "Promotions", href: "/admin/promotions", icon: Rocket },
-      { title: "Promotion Packages", href: "/admin/promotions/packages", icon: WalletCards },
-      { title: "Promotion Credits", href: "/admin/promotions/credits", icon: WalletCards },
-      { title: "Auto Bump", href: "/admin/promotions/auto-bump", icon: Rocket },
       { title: "Payments", href: "/admin/payments", icon: WalletCards },
     ],
   },

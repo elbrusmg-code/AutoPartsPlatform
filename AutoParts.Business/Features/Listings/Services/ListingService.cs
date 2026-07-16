@@ -1351,6 +1351,10 @@ public class ListingService : IListingService
         var sellers = await _sellerRepository.GetQueryable()
             .Where(seller => sellerProfileIds.Contains(seller.Id))
             .ToDictionaryAsync(seller => seller.Id, cancellationToken);
+        var now = DateTime.UtcNow;
+        var storeBenefits = await _unitOfWork.Repository<SellerSubscription>().Query().AsNoTracking()
+            .Where(x => sellerProfileIds.Contains(x.SellerProfileId) && x.Status == "Active" && x.StartsAt <= now && x.EndsAt > now && x.StoreBadgeEnabled)
+            .OrderByDescending(x => x.DisplayPrioritySnapshot).ToListAsync(cancellationToken);
 
         for (var index = 0; index < cards.Count && index < listings.Count; index++)
         {
@@ -1364,6 +1368,7 @@ public class ListingService : IListingService
 
             var summary = cards[index].Seller ??= new ListingSellerSummaryDto();
             ApplySellerSummary(summary, seller);
+            if (storeBenefits.Any(x => x.SellerProfileId == seller.Id)) { summary.IsStorePremium = true; summary.StoreBadgeLabel = "Premium mağaza"; }
             cards[index].SellerDisplayName = seller.Name;
             cards[index].SellerCityName = seller.City?.Name ?? cards[index].CityName;
         }
@@ -1425,6 +1430,8 @@ public class ListingService : IListingService
 
         var summary = detail.Seller ??= new ListingSellerSummaryDto();
         ApplySellerSummary(summary, seller);
+        var now = DateTime.UtcNow;
+        if (await _unitOfWork.Repository<SellerSubscription>().Query().AsNoTracking().AnyAsync(x => x.SellerProfileId == seller.Id && x.Status == "Active" && x.StartsAt <= now && x.EndsAt > now && x.StoreBadgeEnabled, cancellationToken)) { summary.IsStorePremium = true; summary.StoreBadgeLabel = "Premium mağaza"; }
         ApplyPublicSellerContactMetadata(detail, seller);
     }
 

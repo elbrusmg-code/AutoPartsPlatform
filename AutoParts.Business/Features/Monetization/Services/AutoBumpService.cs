@@ -11,7 +11,7 @@ namespace AutoParts.Business.Features.Monetization.Services;
 
 public sealed class AutoBumpService : IAutoBumpService
 {
-    private static readonly int[] AllowedIntervals = [30, 60, 120, 240, 480, 1440];
+    private static readonly int[] AllowedIntervals = [30, 60, 120, 180, 240, 360, 480, 1440];
     private readonly AutoPartsDbContext _db;
     public AutoBumpService(AutoPartsDbContext db) => _db = db;
 
@@ -21,7 +21,7 @@ public sealed class AutoBumpService : IAutoBumpService
         if (r.DurationDays <= 0 || r.MaxBumpCount <= 0) return ServiceResult<AutoBumpSubscriptionDto>.Failure("Müddət və maksimum bump sayı 0-dan böyük olmalıdır.");
         if (string.IsNullOrWhiteSpace(r.Reason)) return ServiceResult<AutoBumpSubscriptionDto>.Failure("Səbəb tələb olunur.");
         var listing = await _db.Listings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == r.ListingId && !x.IsDeleted, ct);
-        if (listing is null || listing.Status != ListingStatus.Approved || listing.ExpiresAt <= DateTime.UtcNow || !listing.SellerProfileId.HasValue)
+        if (listing is null || listing.Status != ListingStatus.Approved || listing.ExpiresAt <= DateTime.UtcNow || !listing.OwnerUserId.HasValue)
             return ServiceResult<AutoBumpSubscriptionDto>.Failure("Yalnız aktiv, təsdiqlənmiş satıcı elanı üçün Auto Bump aktiv edilə bilər.");
         if (await _db.ListingAutoBumpSubscriptions.AnyAsync(x => x.ListingId == r.ListingId && x.Status == "Active", ct))
             return ServiceResult<AutoBumpSubscriptionDto>.Failure("Bu elan üçün artıq aktiv Auto Bump mövcuddur.");
@@ -34,7 +34,7 @@ public sealed class AutoBumpService : IAutoBumpService
         var now = DateTime.UtcNow;
         var entity = new ListingAutoBumpSubscription
         {
-            ListingId = listing.Id, SellerProfileId = listing.SellerProfileId.Value, PromotionPackageId = r.PackageId,
+            ListingId = listing.Id, OwnerUserId = listing.OwnerUserId, SellerProfileId = listing.SellerProfileId, PromotionPackageId = r.PackageId,
             StartsAt = now, EndsAt = now.AddDays(r.DurationDays), IntervalMinutes = r.IntervalMinutes,
             MaxBumpCount = r.MaxBumpCount, NextRunAt = r.StartImmediately ? now : now.AddMinutes(r.IntervalMinutes), Status = "Active"
         };
@@ -68,7 +68,7 @@ public sealed class AutoBumpService : IAutoBumpService
 
     public async Task<ServiceResult<List<AutoBumpSubscriptionDto>>> GetAdminSubscriptionsAsync(CancellationToken ct = default) => ServiceResult<List<AutoBumpSubscriptionDto>>.Success(await GetDtoQuery().OrderByDescending(x => x.Id).Take(200).ToListAsync(ct));
     public async Task<ServiceResult<List<AutoBumpWorkerRunDto>>> GetWorkerRunsAsync(CancellationToken ct = default) => ServiceResult<List<AutoBumpWorkerRunDto>>.Success(await _db.PromotionWorkerRuns.AsNoTracking().OrderByDescending(x => x.Id).Take(100).Select(x => new AutoBumpWorkerRunDto { Id=x.Id, StartedAt=x.StartedAt, CompletedAt=x.CompletedAt, ClaimedCount=x.ClaimedCount, SucceededCount=x.SucceededCount, SkippedCount=x.SkippedCount, FailedCount=x.FailedCount, HostName=x.HostName, ErrorSummary=x.ErrorSummary }).ToListAsync(ct));
-    public async Task<ServiceResult<List<AutoBumpSubscriptionDto>>> GetMineAsync(int userId, CancellationToken ct = default) => ServiceResult<List<AutoBumpSubscriptionDto>>.Success(await GetDtoQuery().Where(x => _db.SellerProfiles.Any(s => s.Id == x.SellerProfileId && s.OwnerUserId == userId)).OrderByDescending(x => x.Id).ToListAsync(ct));
+    public async Task<ServiceResult<List<AutoBumpSubscriptionDto>>> GetMineAsync(int userId, CancellationToken ct = default) => ServiceResult<List<AutoBumpSubscriptionDto>>.Success(await GetDtoQuery().Where(x => x.OwnerUserId == userId || _db.SellerProfiles.Any(s => s.Id == x.SellerProfileId && s.OwnerUserId == userId)).OrderByDescending(x => x.Id).ToListAsync(ct));
 
     public async Task<AutoBumpRunResultDto> RunDueAsync(CancellationToken ct = default)
     {
@@ -115,5 +115,5 @@ public sealed class AutoBumpService : IAutoBumpService
         return new AutoBumpRunResultDto { WorkerRunId=run.Id, ClaimedCount=run.ClaimedCount, SucceededCount=run.SucceededCount, SkippedCount=run.SkippedCount, FailedCount=run.FailedCount };
     }
 
-    private IQueryable<AutoBumpSubscriptionDto> GetDtoQuery() => _db.ListingAutoBumpSubscriptions.AsNoTracking().Select(x => new AutoBumpSubscriptionDto { Id=x.Id, ListingId=x.ListingId, ListingTitle=x.Listing.Title, ListingSlug=x.Listing.Slug, SellerProfileId=x.SellerProfileId, SellerName=x.SellerProfile.Name, SellerSlug=x.SellerProfile.Slug, PromotionPackageId=x.PromotionPackageId, Status=x.Status, IntervalMinutes=x.IntervalMinutes, MaxBumpCount=x.MaxBumpCount, CompletedBumpCount=x.CompletedBumpCount, StartsAt=x.StartsAt, EndsAt=x.EndsAt, NextRunAt=x.NextRunAt, LastRunAt=x.LastRunAt, LastBumpEventId=x.LastBumpEventId, LastBumpEventSource=x.LastBumpEvent == null ? null : x.LastBumpEvent.Source, FailureCount=x.FailureCount, LastError=x.LastError });
+    private IQueryable<AutoBumpSubscriptionDto> GetDtoQuery() => _db.ListingAutoBumpSubscriptions.AsNoTracking().Select(x => new AutoBumpSubscriptionDto { Id=x.Id, ListingId=x.ListingId, ListingTitle=x.Listing.Title, ListingSlug=x.Listing.Slug, OwnerUserId=x.OwnerUserId, SellerProfileId=x.SellerProfileId, SellerName=x.SellerProfile==null?string.Empty:x.SellerProfile.Name, SellerSlug=x.SellerProfile==null?string.Empty:x.SellerProfile.Slug, PromotionPackageId=x.PromotionPackageId, Status=x.Status, IntervalMinutes=x.IntervalMinutes, MaxBumpCount=x.MaxBumpCount, CompletedBumpCount=x.CompletedBumpCount, StartsAt=x.StartsAt, EndsAt=x.EndsAt, NextRunAt=x.NextRunAt, LastRunAt=x.LastRunAt, LastBumpEventId=x.LastBumpEventId, LastBumpEventSource=x.LastBumpEvent == null ? null : x.LastBumpEvent.Source, FailureCount=x.FailureCount, LastError=x.LastError });
 }

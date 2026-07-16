@@ -324,6 +324,7 @@ function ListingContactCard({
                 {t("contact.verifiedStore", language)}
               </p>
             ) : null}
+            {listing.seller?.isStorePremium?<Badge className="mt-2 bg-violet-700 text-white">{listing.seller.storeBadgeLabel||"Premium mağaza"}</Badge>:null}
           </div>
         </div>
 

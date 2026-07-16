@@ -38,8 +38,11 @@ public static class MonetizationMappingExtensions
             AllowedSellerType = entity.AllowedSellerType,
             Notes = entity.Notes,
             IsActive = entity.IsActive
+            ,Plans = entity.Plans.OrderBy(x=>x.DisplayOrder).Select(x=>x.ToDto()).ToList()
         };
     }
+
+    public static PromotionPackagePlanDto ToDto(this PromotionPackagePlan x)=>new(){Id=x.Id,PromotionPackageId=x.PromotionPackageId,Label=x.Label,Code=x.Code,Price=x.Price,CurrencyId=x.CurrencyId,DurationDays=x.DurationDays,ManualBumpCreditAmount=x.ManualBumpCreditAmount,AutoBumpIntervalMinutes=x.AutoBumpIntervalMinutes,AutoBumpMaxCount=x.AutoBumpMaxCount,EnablesVip=x.EnablesVip,EnablesPremium=x.EnablesPremium,EnablesSearchBoost=x.EnablesSearchBoost,MakesFeatured=x.MakesFeatured,HighlightsListing=x.HighlightsListing,IsPopular=x.IsPopular,IsRecommended=x.IsRecommended,DisplayOrder=x.DisplayOrder,IsActive=x.IsActive,Notes=x.Notes};
 
     public static ListingPromotionDto ToDto(this ListingPromotion entity)
     {
@@ -85,8 +88,8 @@ public static class MonetizationMappingExtensions
             Id = entity.Id,
             SellerProfileId = entity.SellerProfileId,
             PromotionPackageId = entity.PromotionPackageId,
-            PackageName = entity.PromotionPackage?.Name,
-            StatusCode = entity.IsActive ? "active" : entity.PaymentTransactionId.HasValue ? "pending_payment" : "inactive",
+            PackageName = string.IsNullOrWhiteSpace(entity.PackageNameSnapshot) ? entity.PromotionPackage?.Name : entity.PackageNameSnapshot,
+            StatusCode = entity.Status,
             StartsAt = entity.StartsAt,
             EndsAt = entity.EndsAt,
             Amount = entity.PromotionPackage?.Price ?? 0m,

@@ -52,6 +52,7 @@ public class SellerService : ISellerService
             card.ListingsCount = listingCounts.GetValueOrDefault(seller.Id);
             return card;
         }).ToList();
+        await EnrichStoreBenefitsAsync(sellerCards, cancellationToken);
 
         return ServiceResult<List<SellerProfileCardDto>>.Success(
             sellerCards,
@@ -70,8 +71,9 @@ public class SellerService : ISellerService
         if (seller is null)
             return ServiceResult<SellerProfileDetailDto>.Failure(_localizer["Sellers.NotFound"]);
 
+        var dto = seller.ToDetailDto(); await EnrichStoreBenefitAsync(dto, cancellationToken);
         return ServiceResult<SellerProfileDetailDto>.Success(
-            seller.ToDetailDto(),
+            dto,
             _localizer["Sellers.DetailLoaded"]);
     }
 
@@ -87,8 +89,9 @@ public class SellerService : ISellerService
         if (seller is null)
             return ServiceResult<SellerProfileDetailDto>.Failure(_localizer["Sellers.NotFound"]);
 
+        var dto = seller.ToDetailDto(); await EnrichStoreBenefitAsync(dto, cancellationToken);
         return ServiceResult<SellerProfileDetailDto>.Success(
-            seller.ToDetailDto(),
+            dto,
             _localizer["Sellers.DetailLoaded"]);
     }
 
@@ -924,5 +927,17 @@ public class SellerService : ISellerService
             return 12;
 
         return take > 50 ? 50 : take;
+    }
+
+    private async Task EnrichStoreBenefitsAsync(IReadOnlyList<SellerProfileCardDto> cards,CancellationToken ct)
+    {
+        var ids=cards.Select(x=>x.Id).ToArray();var now=DateTime.UtcNow;
+        var benefits=await _unitOfWork.Repository<SellerSubscription>().Query().AsNoTracking().Where(x=>ids.Contains(x.SellerProfileId)&&x.Status=="Active"&&x.StartsAt<=now&&x.EndsAt>now).OrderByDescending(x=>x.DisplayPrioritySnapshot).ToListAsync(ct);
+        foreach(var card in cards){var sub=benefits.FirstOrDefault(x=>x.SellerProfileId==card.Id);if(sub is null)continue;card.IsStorePremium=sub.StoreBadgeEnabled;card.StoreBadgeLabel=sub.StoreBadgeEnabled?"Premium mağaza":null;card.StorePriority=sub.StorePriorityBoostEnabled?sub.DisplayPrioritySnapshot:0;}
+    }
+
+    private async Task EnrichStoreBenefitAsync(SellerProfileDetailDto dto,CancellationToken ct)
+    {
+        var now=DateTime.UtcNow;var sub=await _unitOfWork.Repository<SellerSubscription>().Query().AsNoTracking().Where(x=>x.SellerProfileId==dto.Id&&x.Status=="Active"&&x.StartsAt<=now&&x.EndsAt>now).OrderByDescending(x=>x.DisplayPrioritySnapshot).FirstOrDefaultAsync(ct);if(sub is null){dto.IsPremium=false;return;}dto.IsStorePremium=sub.StoreBadgeEnabled;dto.IsPremium=sub.StoreBadgeEnabled;dto.StoreBadgeLabel=sub.StoreBadgeEnabled?"Premium mağaza":null;dto.StoreFeaturedUntil=sub.StoreFeaturedEnabled?sub.EndsAt:null;dto.StorePriority=sub.StorePriorityBoostEnabled?sub.DisplayPrioritySnapshot:0;dto.ActiveSellerSubscriptionEndsAt=sub.EndsAt;
     }
 }

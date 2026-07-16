@@ -20,7 +20,8 @@ public class AutoBumpSubscriptionDto
     public int ListingId { get; set; }
     public string ListingTitle { get; set; } = string.Empty;
     public string ListingSlug { get; set; } = string.Empty;
-    public int SellerProfileId { get; set; }
+    public int? OwnerUserId { get; set; }
+    public int? SellerProfileId { get; set; }
     public string SellerName { get; set; } = string.Empty;
     public string SellerSlug { get; set; } = string.Empty;
     public int? PromotionPackageId { get; set; }

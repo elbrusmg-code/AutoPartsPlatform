@@ -134,6 +134,7 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
                   </h1>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
                     <Badge variant="secondary">{type}</Badge>
+                    {seller.isStorePremium?<Badge className="bg-violet-700 text-white">{seller.storeBadgeLabel||"Premium mağaza"}</Badge>:null}
                     {seller.cityName ? (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="size-4" />

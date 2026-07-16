@@ -44,6 +44,8 @@ public static class BusinessServiceRegistration
         services.AddScoped<IMessagingService, MessagingService>();
         services.AddScoped<IMonetizationService, MonetizationService>();
         services.AddScoped<IAutoBumpService, AutoBumpService>();
+        services.AddScoped<ISellerPackageService, SellerPackageService>();
+        services.AddScoped<IPromotionShopService, PromotionShopService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ITokenService, TokenService>();

@@ -429,7 +429,7 @@ public partial class DataSeeder : IDataSeeder
             }
         };
 
-        var existingByCode = await _context.PromotionPackages
+        var existingByCode = await _context.PromotionPackages.IgnoreQueryFilters()
             .Where(package => packages.Select(seed => seed.Code).Contains(package.Code))
             .ToDictionaryAsync(package => package.Code, cancellationToken);
 

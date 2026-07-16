@@ -70,7 +70,7 @@ public class MonetizationService : IMonetizationService
         CancellationToken cancellationToken = default)
     {
         var packages = await _unitOfWork.Repository<PromotionPackage>().Query()
-            .AsNoTracking().OrderBy(x => x.DisplayPriority).ThenBy(x => x.DisplayOrder).ThenBy(x => x.Name)
+            .AsNoTracking().Include(x=>x.Plans).OrderBy(x => x.DisplayPriority).ThenBy(x => x.DisplayOrder).ThenBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return ServiceResult<List<PromotionPackageDto>>.Success(packages.Select(x => x.ToDto()).ToList());
     }
@@ -79,6 +79,7 @@ public class MonetizationService : IMonetizationService
         int id, CancellationToken cancellationToken = default)
     {
         var package = await _unitOfWork.Repository<PromotionPackage>().Query().AsNoTracking()
+            .Include(x=>x.Plans)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         return package is null
             ? ServiceResult<PromotionPackageDto>.Failure("Promosiya paketi tapılmadı.")
@@ -105,6 +106,22 @@ public class MonetizationService : IMonetizationService
         await AddPackageAdminLogAsync(package, request.AdminUserId, request.IsActive ? "promotion_package_activated" : "promotion_package_deactivated", cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ServiceResult<PromotionPackageDto>.Success(package.ToDto());
+    }
+
+    public async Task<ServiceResult<PromotionPackagePlanDto>> SavePromotionPackagePlanAsync(int packageId,int? planId,UpsertPromotionPackagePlanRequest r,CancellationToken ct=default)
+    {
+        if(string.IsNullOrWhiteSpace(r.Label)||string.IsNullOrWhiteSpace(r.Code)||r.Price<0||r.CurrencyId<=0)return ServiceResult<PromotionPackagePlanDto>.Failure("Plan adı, kodu və valyutası düzgün qeyd olunmalıdır.");
+        if(await _dbContext.PromotionPackagePlans.AsNoTracking().AnyAsync(x=>x.Code==r.Code.Trim().ToLowerInvariant()&&(!planId.HasValue||x.Id!=planId),ct))return ServiceResult<PromotionPackagePlanDto>.Failure("Plan kodu artıq mövcuddur.");
+        if(!await _dbContext.PromotionPackages.AnyAsync(x=>x.Id==packageId&&x.IsActive,ct))return ServiceResult<PromotionPackagePlanDto>.Failure("Paket tapılmadı.");
+        var plan=planId.HasValue?await _dbContext.PromotionPackagePlans.FirstOrDefaultAsync(x=>x.Id==planId&&x.PromotionPackageId==packageId,ct):new PromotionPackagePlan{PromotionPackageId=packageId};
+        if(plan is null)return ServiceResult<PromotionPackagePlanDto>.Failure("Plan tapılmadı.");
+        plan.Label=r.Label.Trim();plan.Code=r.Code.Trim().ToLowerInvariant();plan.Price=r.Price;plan.CurrencyId=r.CurrencyId;plan.DurationDays=r.DurationDays;plan.ManualBumpCreditAmount=r.ManualBumpCreditAmount;plan.AutoBumpIntervalMinutes=r.AutoBumpIntervalMinutes;plan.AutoBumpMaxCount=r.AutoBumpMaxCount;plan.EnablesVip=r.EnablesVip;plan.EnablesPremium=r.EnablesPremium;plan.EnablesSearchBoost=r.EnablesSearchBoost;plan.MakesFeatured=r.MakesFeatured;plan.HighlightsListing=r.HighlightsListing;plan.IsPopular=r.IsPopular;plan.IsRecommended=r.IsRecommended;plan.DisplayOrder=r.DisplayOrder;plan.IsActive=r.IsActive;plan.Notes=r.Notes?.Trim();plan.UpdatedByUserId=r.AdminUserId;
+        if(!planId.HasValue)_dbContext.PromotionPackagePlans.Add(plan);await _dbContext.SaveChangesAsync(ct);return ServiceResult<PromotionPackagePlanDto>.Success(plan.ToDto());
+    }
+
+    public async Task<ServiceResult<PromotionPackagePlanDto>> ArchivePromotionPackagePlanAsync(int packageId,int planId,int adminUserId,CancellationToken ct=default)
+    {
+        var plan=await _dbContext.PromotionPackagePlans.FirstOrDefaultAsync(x=>x.Id==planId&&x.PromotionPackageId==packageId,ct);if(plan is null)return ServiceResult<PromotionPackagePlanDto>.Failure("Plan tapılmadı.");plan.IsActive=false;plan.IsDeleted=true;plan.DeletedAt=DateTime.UtcNow;plan.DeletedByUserId=adminUserId;await _dbContext.SaveChangesAsync(ct);return ServiceResult<PromotionPackagePlanDto>.Success(plan.ToDto());
     }
 
     private async Task<ServiceResult<PromotionPackageDto>> SavePromotionPackageAsync(
@@ -184,9 +201,8 @@ public class MonetizationService : IMonetizationService
         if (!allowedTargets.Contains(target)) errors.Add("Hədəf tipi yanlışdır.");
         if (request.Price < 0 || request.FuturePrice < 0) errors.Add("Qiymət mənfi ola bilməz.");
         if (request.CurrencyId <= 0) errors.Add("Valyuta tələb olunur.");
-        if (type == "ManualBump" && request.ManualBumpCreditAmount is not > 0) errors.Add("ManualBump paketi üçün kredit sayı 0-dan böyük olmalıdır.");
-        if (type == "AutoBump" && (request.AutoBumpIntervalMinutes is not > 0 || request.AutoBumpMaxCount is not > 0)) errors.Add("AutoBump paketi üçün interval və maksimum bump sayı tələb olunur.");
-        if ((type is "Vip" or "Premium") && request.DurationDays is not > 0) errors.Add("VIP/Premium paketi üçün müddət tələb olunur.");
+        // Purchasable values belong to PromotionPackagePlan. Legacy package
+        // fields remain optional only for backward-compatible reads.
         if (type is "ManualBump" or "AutoBump" or "Vip" or "Premium" or "Featured" or "SearchBoost" && target != "listing") errors.Add("Bu paket tipi yalnız Listing hədəfi üçün istifadə edilə bilər.");
         if (type == "StorePremium" && target != "store") errors.Add("StorePremium paketi Store hədəfi tələb edir.");
         if (type == "SellerPlan" && target != "seller") errors.Add("SellerPlan paketi Seller hədəfi tələb edir.");
@@ -759,7 +775,17 @@ public class MonetizationService : IMonetizationService
                 PromotionPackageId = request.PromotionPackageId,
                 StartsAt = now,
                 EndsAt = now.AddDays(package.DurationDays ?? 1),
-                IsActive = package.Price <= 0
+                IsActive = package.Price <= 0,
+                Status = package.Price <= 0 ? "Active" : "PendingPayment",
+                PackageCodeSnapshot = package.Code,
+                PackageNameSnapshot = package.Name,
+                PackageTypeSnapshot = package.PackageType,
+                DurationDaysSnapshot = package.DurationDays,
+                StoreBadgeEnabled = package.EnablesPremium,
+                StoreFeaturedEnabled = package.MakesFeatured,
+                StorePriorityBoostEnabled = package.EnablesPremium,
+                MonthlyManualBumpCreditsSnapshot = package.ManualBumpCreditAmount,
+                DisplayPrioritySnapshot = package.DisplayPriority
             };
 
             if (package.Price > 0)

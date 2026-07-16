@@ -6,6 +6,7 @@ using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
 using AutoParts.Core.Entities.Parts;
 using AutoParts.Core.Entities.Payments;
+using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Requests;
 using AutoParts.Core.Entities.Sellers;
 using AutoParts.Core.Entities.Vehicle;
@@ -72,6 +73,8 @@ public class DemoSeedService : IDemoSeedService
 
         if (_options.IncludeListings)
             await EnsureDemoListingsAsync(context, cancellationToken);
+
+        await EnsurePromotionPackagesAsync(context, cancellationToken);
 
         if (_options.IncludePartRequests)
             await EnsureDemoPartRequestsAndOffersAsync(context, cancellationToken);
@@ -178,39 +181,10 @@ public class DemoSeedService : IDemoSeedService
         DemoSeedContext context,
         CancellationToken cancellationToken)
     {
-        var sellers = new[]
-        {
-            new DemoSeller(
-                "Baku Auto Parts",
-                "baku-auto-parts",
-                "store",
-                ModerationStatus.Approved,
-                true,
-                true,
-                context.Baku.Id,
-                "+994501110001",
-                "Original and aftermarket body, lighting, and engine parts in Baku."),
-            new DemoSeller(
-                "German Parts Center",
-                "german-parts-center",
-                "salvage_yard",
-                ModerationStatus.Pending,
-                false,
-                false,
-                context.Baku.Id,
-                "+994501110002",
-                "BMW and Mercedes-Benz used original parts for moderation testing."),
-            new DemoSeller(
-                "Japan Auto Service",
-                "japan-auto-service",
-                "auto_service",
-                ModerationStatus.Approved,
-                true,
-                false,
-                context.Ganja.Id,
-                "+994501110003",
-                "Toyota, Hyundai, and Kia service parts with delivery options.")
-        };
+        var sellers = new[] { new DemoSeller(
+            "AutoParts Demo Store", "demo-parts-store", "store",
+            ModerationStatus.Approved, true, false, context.Baku.Id,
+            "+994501110001", "OEM və alternativ ehtiyat hissələri üçün demo mağaza.") };
 
         foreach (var seller in sellers)
         {
@@ -261,16 +235,9 @@ public class DemoSeedService : IDemoSeedService
     {
         var listings = new[]
         {
-            new DemoListing("BMW F30 LED fara sol teref", "demo-bmw-f30-led-fara-sol", "BMW F30 LED fara sol teref", "bmw", "baku-auto-parts", ListingStatus.Approved, 280m, true, false),
-            new DemoListing("Mercedes W211 radiator", "demo-mercedes-w211-radiator", "Mercedes W211 radiator", "mercedes-benz", "german-parts-center", ListingStatus.Approved, 190m, false, true),
-            new DemoListing("Toyota Prius hybrid battery module", "demo-toyota-prius-hybrid-battery-module", "Prius hybrid battery module", "toyota", "japan-auto-service", ListingStatus.Approved, 420m, true, true),
-            new DemoListing("Hyundai Sonata on bufer", "demo-hyundai-sonata-on-bufer", "Hyundai Sonata on bufer", "hyundai", "japan-auto-service", ListingStatus.Approved, 160m, false, false),
-            new DemoListing("Kia Sportage sag guzgu", "demo-kia-sportage-sag-guzgu", "Kia Sportage sag guzgu", "kia", "japan-auto-service", ListingStatus.Approved, 135m, false, false),
-            new DemoListing("BMW E60 kapot", "demo-bmw-e60-kapot", "BMW E60 kapot", "bmw", "german-parts-center", ListingStatus.PendingApproval, 320m, false, false),
-            new DemoListing("Mercedes C-Class arxa stop", "demo-mercedes-c-class-arxa-stop", "Mercedes C-Class arxa stop", "mercedes-benz", "german-parts-center", ListingStatus.PendingApproval, 145m, false, false),
-            new DemoListing("Toyota Corolla amortizator", "demo-toyota-corolla-amortizator", "Toyota Corolla amortizator", "toyota", "baku-auto-parts", ListingStatus.Approved, 95m, false, false),
-            new DemoListing("Hyundai Elantra starter", "demo-hyundai-elantra-starter", "Hyundai Elantra starter", "hyundai", "baku-auto-parts", ListingStatus.Rejected, 120m, false, false),
-            new DemoListing("Kia Rio ABS blok", "demo-kia-rio-abs-blok", "Kia Rio ABS blok", "kia", "baku-auto-parts", ListingStatus.Blocked, 210m, false, false)
+            new DemoListing("BMW E60/E61 N54 su nasosu", "demo-bmw-e60-water-pump", "Elektrik su nasosu", "bmw", "demo-parts-store", ListingStatus.Approved, 280m, false, false),
+            new DemoListing("BMW F30 sol LED fara", "demo-bmw-f30-led-headlight", "Sol LED fara", "bmw", "demo-parts-store", ListingStatus.Approved, 650m, true, false),
+            new DemoListing("Mercedes W211 radiator", "demo-mercedes-w211-radiator", "Radiator", "mercedes-benz", "demo-parts-store", ListingStatus.Approved, 190m, false, true)
         };
 
         foreach (var demo in listings)
@@ -321,6 +288,8 @@ public class DemoSeedService : IDemoSeedService
             await EnsureListingContactAsync(listing, cancellationToken);
             await EnsureListingImageAsync(listing, demo.Slug, cancellationToken);
         }
+
+        await EnsureListingCompatibilityDemoAsync(context, cancellationToken);
     }
 
     private async Task EnsureDemoPartRequestsAndOffersAsync(
@@ -380,6 +349,89 @@ public class DemoSeedService : IDemoSeedService
                 await EnsureSellerOfferAsync(request, context, cancellationToken);
         }
     }
+
+    private async Task EnsureListingCompatibilityDemoAsync(DemoSeedContext context, CancellationToken ct)
+    {
+        var bmw = context.Brands["bmw"];
+        var model = await _unitOfWork.Repository<CarModel>().Query().FirstAsync(x => x.BrandId == bmw.Id && x.Name == "5 Series", ct);
+        var generation = await _unitOfWork.Repository<CarGeneration>().Query().FirstAsync(x => x.CarModelId == model.Id && x.Name == "E60/E61", ct);
+        var bodies = await _unitOfWork.Repository<BodyCode>().Query().Where(x => x.CarGenerationId == generation.Id && (x.Code == "E60" || x.Code == "E61")).ToListAsync(ct);
+        var engine = await _unitOfWork.Repository<EngineCode>().Query().FirstAsync(x => x.CarModelId == model.Id && x.Code == "N54", ct);
+        var listing = context.Listings["demo-bmw-e60-water-pump"];
+        listing.BrandId=bmw.Id; listing.CarModelId=model.Id; listing.CarGenerationId=generation.Id;
+        listing.BodyCodeId=bodies.First(x=>x.Code=="E60").Id; listing.EngineCodeId=engine.Id;
+        listing.YearFrom=2004; listing.YearTo=2010;
+        listing.OemCode="11517586925, 11517632426";
+        listing.AlternativeCode="PIERBURG-7.02851.20.0, WP-BMW-N54";
+        _unitOfWork.Repository<Listing>().Update(listing);
+        await _unitOfWork.SaveChangesAsync(ct);
+        foreach(var body in bodies)
+        {
+            if(await _unitOfWork.Repository<ListingFitment>().AnyAsync(x=>x.ListingId==listing.Id&&x.BodyCodeId==body.Id,ct))continue;
+            await _unitOfWork.Repository<ListingFitment>().AddAsync(new ListingFitment{ListingId=listing.Id,BrandId=bmw.Id,CarModelId=model.Id,CarGenerationId=generation.Id,BodyCodeId=body.Id,EngineCodeId=engine.Id,YearFrom=2004,YearTo=body.Code=="E60"?2009:2010,IsPrimary=body.Code=="E60"},ct);
+        }
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    private async Task EnsurePromotionPackagesAsync(DemoSeedContext context, CancellationToken ct)
+    {
+        var products = new[]
+        {
+            new PromotionProductSeed("manual_bump","Elanı yuxarı çək","Hər istifadə 1 haqq çıxır və elan yuxarı qalxır.","ManualBump","listing",false,false,false,false),
+            new PromotionProductSeed("auto_bump","Avtomatik yuxarı çəkmə","Elanı seçilmiş interval üzrə avtomatik yuxarı qaldırır.","AutoBump","listing",false,false,false,false),
+            new PromotionProductSeed("vip_listing","VIP elan","VIP nişanı və VIP elan blokunda görünmə.","Vip","listing",true,false,false,false),
+            new PromotionProductSeed("premium_listing","Premium elan","Premium nişanı, Premium blok və axtarış üstünlüyü.","Premium","listing",true,true,true,true),
+            new PromotionProductSeed("premium_store","Premium mağaza","Premium mağaza nişanı, prioritet görünmə və bump haqları.","StorePremium","seller_profile",false,true,false,true)
+        };
+        var plans = new List<PromotionPlanSeed>
+        {
+            new("manual_bump","manual_30","30 haqq",15m,null,30,null,null,false,false,false,false),
+            new("manual_bump","manual_40","40 haqq",20m,null,40,null,null,false,false,false,false),
+            new("manual_bump","manual_50","50 haqq",25m,null,50,null,null,false,false,false,false),
+            new("manual_bump","manual_75","75 haqq",37.50m,null,75,null,null,false,false,false,false)
+        };
+        foreach(var days in new[]{1,3,7,15,30}){var interval=days<=3?180:360;plans.Add(new("auto_bump",$"auto_{days}d",$"{days} gün",days*5m,days,null,interval,days*(1440/interval),false,false,false,false));}
+        foreach(var days in new[]{1,5,15,30})plans.Add(new("vip_listing",$"vip_plan_{days}d",$"{days} gün",days*2m,days,null,null,null,true,false,false,false));
+        foreach(var days in new[]{1,5,15,30})plans.Add(new("premium_listing",$"premium_plan_{days}d",$"{days} gün",days*3m,days,null,null,null,true,true,true,true));
+        plans.Add(new("premium_store","store_plan_30d","30 gün",30m,30,30,null,null,false,true,false,true));
+        var cleanCodes=products.Select(x=>x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var legacyPackages=await _unitOfWork.Repository<PromotionPackage>().Query().Where(x=>!cleanCodes.Contains(x.Code)&&x.IsActive).ToListAsync(ct);
+        foreach(var legacy in legacyPackages){legacy.IsActive=false;legacy.IsDeleted=true;legacy.DeletedAt=DateTime.UtcNow;_unitOfWork.Repository<PromotionPackage>().Update(legacy);}
+        var order=1;
+        var packageMap=new Dictionary<string,PromotionPackage>(StringComparer.OrdinalIgnoreCase);
+        foreach(var product in products)
+        {
+            var existing=await _unitOfWork.Repository<PromotionPackage>().Query().FirstOrDefaultAsync(x=>x.Code==product.Code,ct);
+            var isNew=existing is null;
+            if(isNew){existing=new PromotionPackage{Code=product.Code};await _unitOfWork.Repository<PromotionPackage>().AddAsync(existing,ct);}
+            var package=existing!;
+            package.Name=product.Name;package.Description=product.Description;package.PackageType=product.PackageType;package.TargetType=product.TargetType;package.PromotionTypeCode=product.PackageType;
+            package.Price=0;package.IsFreeCurrently=true;package.CurrencyId=context.Currency.Id;package.DurationDays=null;package.ManualBumpCreditAmount=null;package.AutoBumpIntervalMinutes=null;package.AutoBumpMaxCount=null;
+            package.EnablesVip=product.Vip;package.MakesVip=product.Vip;package.EnablesPremium=product.Premium;package.EnablesSearchBoost=product.SearchBoost;package.MakesFeatured=product.Featured;package.HighlightsListing=product.Premium;
+            package.DisplayOrder=order++;package.DisplayPriority=product.Premium?10:product.Vip?5:1;package.Notes=product.Description;package.IsActive=true;
+            if(!isNew)_unitOfWork.Repository<PromotionPackage>().Update(package);
+            await _unitOfWork.SaveChangesAsync(ct);packageMap[product.Code]=package;
+        }
+        var planOrder=new Dictionary<string,int>();
+        foreach(var seed in plans)
+        {
+            var existing=await _unitOfWork.Repository<PromotionPackagePlan>().Query().FirstOrDefaultAsync(x=>x.Code==seed.Code,ct);var isNew=existing is null;
+            if(isNew){existing=new PromotionPackagePlan{Code=seed.Code};await _unitOfWork.Repository<PromotionPackagePlan>().AddAsync(existing,ct);}var plan=existing!;var product=products.Single(x=>x.Code==seed.PackageCode);
+            plan.PromotionPackageId=packageMap[seed.PackageCode].Id;plan.Label=seed.Label;plan.Price=seed.Price;plan.CurrencyId=context.Currency.Id;plan.DurationDays=seed.DurationDays;plan.ManualBumpCreditAmount=seed.Credits;
+            plan.AutoBumpIntervalMinutes=seed.Interval;plan.AutoBumpMaxCount=seed.MaxCount;plan.EnablesVip=seed.Vip;plan.EnablesPremium=seed.Premium;plan.EnablesSearchBoost=seed.SearchBoost;plan.MakesFeatured=seed.Featured;plan.HighlightsListing=seed.Premium;
+            plan.IsPopular=seed.Label is "7 gün" or "50 haqq";plan.IsRecommended=seed.Label is "30 gün" or "40 haqq";plan.DisplayOrder=planOrder[seed.PackageCode]=planOrder.GetValueOrDefault(seed.PackageCode)+1;plan.IsActive=true;plan.Notes=BuildBenefitText(product,seed);
+            if(!isNew)_unitOfWork.Repository<PromotionPackagePlan>().Update(plan);
+        }
+        var configuredPlanCodes=plans.Select(x=>x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var obsoletePlans=await _unitOfWork.Repository<PromotionPackagePlan>().Query().Where(x=>!configuredPlanCodes.Contains(x.Code)&&packageMap.Values.Select(p=>p.Id).Contains(x.PromotionPackageId)&&x.IsActive).ToListAsync(ct);
+        foreach(var obsolete in obsoletePlans){obsolete.IsActive=false;obsolete.IsDeleted=true;obsolete.DeletedAt=DateTime.UtcNow;_unitOfWork.Repository<PromotionPackagePlan>().Update(obsolete);}
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    private static string BuildBenefitText(PromotionProductSeed product,PromotionPlanSeed p)=>product.PackageType switch{"ManualBump"=>$"{p.Credits} elan qaldırma haqqı","AutoBump"=>$"Hər {p.Interval/60} saat · maksimum {p.MaxCount} dəfə","Vip"=>"VIP nişanı və VIP elan bloku","Premium"=>"Premium nişanı · Premium blok · axtarış üstünlüyü","StorePremium"=>$"Premium mağaza · prioritet görünmə · {p.Credits} bump haqqı",_=>p.Label};
+
+    private sealed record PromotionProductSeed(string Code,string Name,string Description,string PackageType,string TargetType,bool Vip,bool Premium,bool SearchBoost,bool Featured);
+    private sealed record PromotionPlanSeed(string PackageCode,string Code,string Label,decimal Price,int? DurationDays,int? Credits,int? Interval,int? MaxCount,bool Vip,bool Premium,bool SearchBoost,bool Featured);
 
     private async Task EnsureDemoPaymentsAsync(
         DemoSeedContext context,

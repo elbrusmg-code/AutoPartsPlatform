@@ -10,7 +10,7 @@ public class ListingAutoBumpSubscriptionConfiguration : IEntityTypeConfiguration
     {
         b.ToTable("ListingAutoBumpSubscriptions", t =>
         {
-            t.HasCheckConstraint("CK_AutoBump_Interval", "\"IntervalMinutes\" IN (30,60,120,240,480,1440)");
+            t.HasCheckConstraint("CK_AutoBump_Interval", "\"IntervalMinutes\" IN (30,60,120,180,240,360,480,1440)");
             t.HasCheckConstraint("CK_AutoBump_Counts", "\"MaxBumpCount\" > 0 AND \"CompletedBumpCount\" >= 0");
             t.HasCheckConstraint("CK_AutoBump_Dates", "\"EndsAt\" > \"StartsAt\"");
         });
@@ -20,6 +20,7 @@ public class ListingAutoBumpSubscriptionConfiguration : IEntityTypeConfiguration
         b.Property(x => x.LeaseToken).HasMaxLength(100);
         b.Property(x => x.CancelReason).HasMaxLength(500);
         b.HasIndex(x => new { x.Status, x.NextRunAt });
+        b.HasIndex(x => x.OwnerUserId);
         b.HasIndex(x => x.ListingId).IsUnique().HasFilter("\"Status\" = 'Active'");
         b.HasOne(x => x.Listing).WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.SellerProfile).WithMany().HasForeignKey(x => x.SellerProfileId).OnDelete(DeleteBehavior.Restrict);
