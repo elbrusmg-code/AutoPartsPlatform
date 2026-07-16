@@ -90,6 +90,7 @@ public static class ListingMappingExtensions
             AlternativePartNumbers = SplitPartCodes(listing.AlternativeCode),
             ViewCount = listing.ViewCount,
             CreatedAt = listing.CreatedAt,
+            LastBumpedAt = listing.LastBumpedAt,
             Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null,
             SellerType = GetSellerType(listing),
             SellerDisplayName = listing.SellerProfileId.HasValue
@@ -146,6 +147,7 @@ public static class ListingMappingExtensions
             Compatibilities = BuildCompatibilities(listing),
             ViewCount = listing.ViewCount,
             CreatedAt = listing.CreatedAt,
+            LastBumpedAt = listing.LastBumpedAt,
             Seller = listing.SellerProfileId.HasValue ? listing.ToSellerSummaryDto() : null,
             Contact = listing.Contact?.ToContactDto(),
             SellerType = GetSellerType(listing),

@@ -24,6 +24,9 @@ import {
   promotionKeys,
   useCreateListingPromotion,
   usePromotionPackages,
+  useMyPromotionCredits,
+  useManualBumpListing,
+  useMyAutoBumps,
 } from "@/features/promotions/hooks"
 import type { PromotionPackage } from "@/features/promotions/types"
 import { sellerDashboardKeys } from "@/features/seller-dashboard/hooks"
@@ -49,6 +52,9 @@ export function ListingPromotePanel({
   const listingQuery = useMyListingDetail(listingId, Number.isFinite(listingId))
   const packagesQuery = usePromotionPackages()
   const createPromotion = useCreateListingPromotion()
+  const creditsQuery = useMyPromotionCredits()
+  const manualBump = useManualBumpListing()
+  const autoBumps = useMyAutoBumps()
 
   const listing = listingQuery.data
   const packages = useMemo(
@@ -63,6 +69,21 @@ export function ListingPromotePanel({
     isBlockingPromotionStatus(promotion.status)
   )
   const canCreatePromotion = !blockingPromotion
+  const bumpBalance = creditsQuery.data?.manualListingBumpBalance ?? 0
+  const autoBump = autoBumps.data?.find((item) => item.listingId === listingId && ["Active", "Suspended"].includes(item.status))
+
+  async function bumpListing() {
+    try {
+      const result = await manualBump.mutateAsync({ listingId, idempotencyKey: crypto.randomUUID() })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: promotionKeys.credits }),
+        queryClient.invalidateQueries({ queryKey: listingManagementKeys.detail(listingId) }),
+        queryClient.invalidateQueries({ queryKey: sellerDashboardKeys.listings({ take: 100 }) }),
+        queryClient.invalidateQueries({ queryKey: ["public-listings"] }),
+      ])
+      toast.success(`Elan irəli çəkildi. Qalıq balans: ${result?.remainingBalance ?? bumpBalance - 1}`)
+    } catch (error) { toast.error(getApiErrorMessage(error) || "Elanı irəli çəkmək mümkün olmadı.") }
+  }
 
   async function submitRequest() {
     if (!selectedPackageId) {
@@ -152,6 +173,16 @@ export function ListingPromotePanel({
           </AlertDescription>
         </Alert>
       ) : null}
+
+      <Card className="rounded-lg border-blue-200 bg-blue-50/50 shadow-sm">
+        <CardHeader><CardTitle className="flex items-center justify-between gap-3 text-lg"><span>Manual irəli çəkmə</span><Badge className="bg-blue-600 text-white">{bumpBalance} kredit</Badge></CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-sm text-slate-700">1 kredit istifadə edərək elanı ən yeni elanlar sırasında yuxarı çəkin.</p>{listing.lastBumpedAt ? <p className="mt-1 text-xs text-slate-500">Son irəli çəkmə: {formatDate(listing.lastBumpedAt)}</p> : null}{!creditsQuery.isLoading && bumpBalance <= 0 ? <p className="mt-1 text-sm font-medium text-amber-700">İrəli çəkmə haqqınız yoxdur. Paket alın və ya admin test krediti əlavə etsin.</p> : null}</div>
+          <Button className="h-11 bg-blue-600 text-white hover:bg-blue-700" disabled={!canPromote || bumpBalance <= 0 || manualBump.isPending || creditsQuery.isLoading} onClick={bumpListing}>{manualBump.isPending ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}Elanı irəli çək</Button>
+        </CardContent>
+      </Card>
+
+      {autoBump ? <Card className="rounded-lg border-indigo-200 bg-indigo-50/40 shadow-sm"><CardHeader><CardTitle className="flex items-center justify-between gap-3 text-lg"><span>Auto Bump</span><Badge variant="outline">{autoBump.status}</Badge></CardTitle></CardHeader><CardContent className="grid gap-2 text-sm sm:grid-cols-3"><p>Növbəti bump: <b>{formatDate(autoBump.nextRunAt)}</b></p><p>İcra: <b>{autoBump.completedBumpCount}/{autoBump.maxBumpCount}</b></p><p>Bitir: <b>{formatDate(autoBump.endsAt)}</b></p>{autoBump.lastError?<p className="text-red-700 sm:col-span-3">{autoBump.lastError}</p>:null}</CardContent></Card>:null}
 
       {listing.activePromotions?.length ? (
         <Card className="rounded-lg border-slate-200 bg-white shadow-sm">

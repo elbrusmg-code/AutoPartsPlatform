@@ -2,6 +2,7 @@ export type PromotionPackage = {
   id: number
   code?: string | null
   name: string
+  packageType?: string | null
   type?: string | null
   promotionTypeCode?: string | null
   description?: string | null
@@ -13,12 +14,31 @@ export type PromotionPackage = {
   currencySymbol?: string | null
   targetType?: string | null
   durationDays?: number | null
+  manualBumpCreditAmount?: number | null
+  autoBumpIntervalMinutes?: number | null
+  autoBumpMaxCount?: number | null
   placement?: string | null
   isActive?: boolean | null
   makesVip?: boolean | null
+  enablesVip?: boolean | null
+  enablesPremium?: boolean | null
+  enablesSearchBoost?: boolean | null
   makesFeatured?: boolean | null
   movesToTop?: boolean | null
   highlightsListing?: boolean | null
+  displayPriority?: number | null
+  allowedSellerType?: string | null
+  notes?: string | null
+}
+
+export type UpsertPromotionPackagePayload = {
+  code: string; name: string; description?: string; packageType: string; targetType: string
+  price: number; futurePrice?: number | null; isFreeCurrently: boolean; currencyId: number
+  durationDays?: number | null; manualBumpCreditAmount?: number | null
+  autoBumpIntervalMinutes?: number | null; autoBumpMaxCount?: number | null
+  enablesVip: boolean; enablesPremium: boolean; enablesSearchBoost: boolean
+  makesFeatured: boolean; highlightsListing: boolean; movesToTop: boolean
+  displayPriority: number; allowedSellerType?: string; notes?: string; isActive: boolean
 }
 
 export type ListingPromotion = {
@@ -64,3 +84,12 @@ export type CreateListingPromotionPayload = {
 export type RejectListingPromotionPayload = {
   reason: string
 }
+
+export type PromotionCreditLedgerEntry = { id: number; entryType: string; quantitySigned: number; balanceAfter: number; listingId?: number | null; reason?: string | null; createdAt: string }
+export type PromotionCredits = { manualListingBumpBalance: number; recentLedgerEntries: PromotionCreditLedgerEntry[] }
+export type ManualBumpResult = { listingId: number; remainingBalance: number; lastBumpedAt: string; bumpEventId: number; wasIdempotentReplay: boolean }
+export type AdminGrantCreditsPayload = { userId?: number; sellerProfileId?: number; creditType: "ManualListingBump"; quantity: number; reason: string; idempotencyKey?: string }
+export type PromotionCreditGrantResult = { accountId: number; balance: number; ledgerEntryId: number; wasIdempotentReplay: boolean }
+export type AutoBumpSubscription = { id:number; listingId:number; listingTitle:string; listingSlug:string; sellerProfileId:number; sellerName:string; sellerSlug:string; promotionPackageId?:number|null; status:string; intervalMinutes:number; maxBumpCount:number; completedBumpCount:number; startsAt:string; endsAt:string; nextRunAt:string; lastRunAt?:string|null; lastBumpEventId?:number|null; lastBumpEventSource?:string|null; failureCount:number; lastError?:string|null }
+export type AutoBumpWorkerRun = { id:number; startedAt:string; completedAt?:string|null; claimedCount:number; succeededCount:number; skippedCount:number; failedCount:number; hostName?:string|null; errorSummary?:string|null }
+export type ActivateAutoBumpPayload = { listingId:number; packageId?:number; intervalMinutes:number; durationDays:number; maxBumpCount:number; reason:string; startImmediately:boolean }

@@ -758,14 +758,16 @@ public class ListingService : IListingService
         int take = 12,
         CancellationToken cancellationToken = default)
     {
+        var normalizedTake = NormalizeTake(take);
         var listings = await _listingRepository.GetFeaturedListingsAsync(
-            NormalizeTake(take),
+            64,
             cancellationToken);
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
         await EnrichIndividualSellerSummariesAsync(cards, listings, cancellationToken);
         await EnrichPromotionSummariesAsync(cards, listings, includePending: false, cancellationToken);
+        cards = RotatePromoted(cards, normalizedTake);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
@@ -776,18 +778,49 @@ public class ListingService : IListingService
         int take = 12,
         CancellationToken cancellationToken = default)
     {
+        var normalizedTake = NormalizeTake(take);
         var listings = await _listingRepository.GetVipListingsAsync(
-            NormalizeTake(take),
+            64,
             cancellationToken);
 
         var cards = listings.Select(listing => listing.ToCardDto()).ToList();
         await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
         await EnrichIndividualSellerSummariesAsync(cards, listings, cancellationToken);
         await EnrichPromotionSummariesAsync(cards, listings, includePending: false, cancellationToken);
+        cards = RotatePromoted(cards, normalizedTake);
 
         return ServiceResult<List<ListingCardDto>>.Success(
             cards,
             _localizer["Listings.VipLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ListingCardDto>>> GetPremiumAsync(int take = 8, CancellationToken cancellationToken = default)
+    {
+        var normalizedTake = NormalizeTake(take);
+        var listings = await _listingRepository.GetPremiumListingsAsync(64, cancellationToken);
+        var cards = listings.Select(x => x.ToCardDto()).ToList();
+        await EnrichSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichIndividualSellerSummariesAsync(cards, listings, cancellationToken);
+        await EnrichPromotionSummariesAsync(cards, listings, false, cancellationToken);
+        return ServiceResult<List<ListingCardDto>>.Success(RotatePromoted(cards, normalizedTake));
+    }
+
+    public async Task<ServiceResult<PromotedListingBlocksDto>> GetPromotedBlocksAsync(int take = 8, CancellationToken cancellationToken = default)
+    {
+        var premium = await GetPremiumAsync(take, cancellationToken);
+        var vip = await GetVipAsync(take, cancellationToken);
+        var featured = await GetFeaturedAsync(take, cancellationToken);
+        return ServiceResult<PromotedListingBlocksDto>.Success(new PromotedListingBlocksDto
+        {
+            PremiumListings = premium.Data ?? [], VipListings = vip.Data ?? [], FeaturedListings = featured.Data ?? [],
+            RotationBucket = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 1800
+        });
+    }
+
+    private static List<ListingCardDto> RotatePromoted(IEnumerable<ListingCardDto> cards, int take)
+    {
+        var bucket = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 1800;
+        return cards.DistinctBy(x => x.Id).OrderBy(x => unchecked((uint)(x.Id * 1103515245L + bucket * 2654435761L))).Take(take).ToList();
     }
 
     public async Task<ServiceResult<List<ListingCardDto>>> GetRelatedAsync(
@@ -1645,6 +1678,7 @@ public class ListingService : IListingService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         card.IsVip = card.ActivePromotionTypes.Contains("VIP");
+        card.IsPremium = card.ActivePromotionTypes.Contains("Premium");
         card.IsFeatured = card.ActivePromotionTypes.Any(type =>
             type is "Featured" or "Homepage" or "SearchBoost");
     }
@@ -1660,6 +1694,7 @@ public class ListingService : IListingService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         detail.IsVip = detail.ActivePromotionTypes.Contains("VIP");
+        detail.IsPremium = detail.ActivePromotionTypes.Contains("Premium");
         detail.IsFeatured = detail.ActivePromotionTypes.Any(type =>
             type is "Featured" or "Homepage" or "SearchBoost");
     }
@@ -1679,13 +1714,16 @@ public class ListingService : IListingService
         if (package is null)
             return "Featured";
 
-        if (package.MakesVip)
+        if (package.EnablesPremium)
+            return "Premium";
+
+        if (package.EnablesVip || package.MakesVip)
             return "VIP";
 
         if (package.MakesFeatured && package.Code.Contains("home", StringComparison.OrdinalIgnoreCase))
             return "Homepage";
 
-        if (package.MovesToTop)
+        if (package.EnablesSearchBoost || package.MovesToTop)
             return "SearchBoost";
 
         if (package.MakesFeatured || package.HighlightsListing)

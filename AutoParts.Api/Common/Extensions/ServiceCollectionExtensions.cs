@@ -76,6 +76,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRealtimeMessagingNotifier, SignalRRealtimeMessagingNotifier>();
         services.AddScoped<IRealtimeNotificationNotifier, SignalRRealtimeNotificationNotifier>();
         services.AddHostedService<PromotionExpiryHostedService>();
+        services.AddHostedService<AutoBumpHostedService>();
 
         var storageProvider = configuration["FileStorage:Provider"];
         if (string.Equals(storageProvider, "S3", StringComparison.OrdinalIgnoreCase) ||
@@ -125,6 +126,7 @@ public static class ServiceCollectionExtensions
                         "Authorization",
                         "X-Language",
                         "X-XSRF-TOKEN",
+                        "Idempotency-Key",
                         "X-Correlation-ID",
                         "X-Requested-With",
                         "X-SignalR-User-Agent")

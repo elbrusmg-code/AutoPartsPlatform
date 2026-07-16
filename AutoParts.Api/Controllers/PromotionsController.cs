@@ -17,6 +17,7 @@ public class PromotionsController : ControllerBase
         _monetizationService = monetizationService;
     }
 
+
     [HttpGet("packages")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

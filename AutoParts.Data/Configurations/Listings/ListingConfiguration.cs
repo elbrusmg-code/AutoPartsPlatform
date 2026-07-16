@@ -58,6 +58,7 @@ public class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.HasIndex(x => x.SellerProfileId);
         builder.HasIndex(x => x.CreatedByUserId);
         builder.HasIndex(x => x.CreatedAt);
+        builder.HasIndex(x => x.LastBumpedAt);
         builder.HasIndex(x => x.Price);
         builder.HasIndex(x => x.IsVip);
         builder.HasIndex(x => x.IsFeatured);

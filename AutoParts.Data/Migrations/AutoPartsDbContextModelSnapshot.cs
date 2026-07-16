@@ -1065,6 +1065,9 @@ namespace AutoParts.Data.Migrations
                     b.Property<bool>("IsVip")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("LastBumpedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("OemCode")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -1157,6 +1160,8 @@ namespace AutoParts.Data.Migrations
                     b.HasIndex("IsFeatured");
 
                     b.HasIndex("IsVip");
+
+                    b.HasIndex("LastBumpedAt");
 
                     b.HasIndex("PartCategoryId");
 
@@ -3028,6 +3033,119 @@ namespace AutoParts.Data.Migrations
                     b.ToTable("AdPlacements", (string)null);
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.ListingAutoBumpSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CompletedBumpCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FailureCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IntervalMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LastBumpEventId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("LastRunAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("LastWorkerRunId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LeaseToken")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxBumpCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("NextRunAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("PromotionPackageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PromotionPurchaseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastBumpEventId");
+
+                    b.HasIndex("LastWorkerRunId");
+
+                    b.HasIndex("ListingId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Active'");
+
+                    b.HasIndex("PromotionPackageId");
+
+                    b.HasIndex("PromotionPurchaseId");
+
+                    b.HasIndex("SellerProfileId");
+
+                    b.HasIndex("Status", "NextRunAt");
+
+                    b.ToTable("ListingAutoBumpSubscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AutoBump_Counts", "\"MaxBumpCount\" > 0 AND \"CompletedBumpCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_AutoBump_Dates", "\"EndsAt\" > \"StartsAt\"");
+
+                            t.HasCheckConstraint("CK_AutoBump_Interval", "\"IntervalMinutes\" IN (30,60,120,240,480,1440)");
+                        });
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Promotions.ListingPromotion", b =>
                 {
                     b.Property<int>("Id")
@@ -3129,6 +3247,214 @@ namespace AutoParts.Data.Migrations
                     b.ToTable("ListingPromotions", (string)null);
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionBumpEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AutoBumpSubscriptionId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("BumpedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("NewLastBumpedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("PreviousLastBumpedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("PromotionCreditAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PromotionCreditLedgerEntryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PromotionPurchaseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("SellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("WorkerRunId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutoBumpSubscriptionId");
+
+                    b.HasIndex("BumpedAt");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+                    b.HasIndex("ListingId");
+
+                    b.HasIndex("PromotionCreditAccountId");
+
+                    b.HasIndex("PromotionCreditLedgerEntryId");
+
+                    b.HasIndex("PromotionPurchaseId");
+
+                    b.HasIndex("Source");
+
+                    b.HasIndex("WorkerRunId");
+
+                    b.ToTable("PromotionBumpEvents", (string)null);
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionCreditAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Balance")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CreditType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("OwnerUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "CreditType")
+                        .IsUnique()
+                        .HasFilter("\"OwnerUserId\" IS NOT NULL AND \"SellerProfileId\" IS NULL");
+
+                    b.HasIndex("SellerProfileId", "CreditType")
+                        .IsUnique()
+                        .HasFilter("\"SellerProfileId\" IS NOT NULL");
+
+                    b.ToTable("PromotionCreditAccounts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PromotionCreditAccounts_Balance", "\"Balance\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionCreditLedgerEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AdminUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BalanceAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("ListingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PromotionCreditAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PromotionPurchaseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("QuantitySigned")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("ReversalOfEntryId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+                    b.HasIndex("ListingId");
+
+                    b.HasIndex("PromotionPurchaseId");
+
+                    b.HasIndex("ReversalOfEntryId");
+
+                    b.HasIndex("PromotionCreditAccountId", "CreatedAt");
+
+                    b.ToTable("PromotionCreditLedgerEntries", (string)null);
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionPackage", b =>
                 {
                     b.Property<int>("Id")
@@ -3137,11 +3463,21 @@ namespace AutoParts.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AllowedSellerType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<bool>("AllowsPartRequestOffers")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("AllowsStatistics")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("AutoBumpIntervalMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AutoBumpMaxCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -3170,8 +3506,20 @@ namespace AutoParts.Data.Migrations
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");
 
-                    b.Property<int>("DurationDays")
+                    b.Property<int>("DisplayPriority")
                         .HasColumnType("integer");
+
+                    b.Property<int?>("DurationDays")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EnablesPremium")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnablesSearchBoost")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnablesVip")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal?>("FuturePrice")
                         .HasPrecision(18, 2)
@@ -3198,6 +3546,9 @@ namespace AutoParts.Data.Migrations
                     b.Property<bool>("MakesVip")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("ManualBumpCreditAmount")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("MovesToTop")
                         .HasColumnType("boolean");
 
@@ -3205,6 +3556,15 @@ namespace AutoParts.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PackageType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
@@ -3257,11 +3617,213 @@ namespace AutoParts.Data.Migrations
 
                     b.HasIndex("MovesToTop");
 
+                    b.HasIndex("PackageType");
+
                     b.HasIndex("PromotionTypeCode");
 
                     b.HasIndex("TargetType");
 
                     b.ToTable("PromotionPackages", (string)null);
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionPurchase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int?>("AutoBumpIntervalMinutesSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AutoBumpMaxCountSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CurrencySnapshot")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int?>("DurationDaysSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EnablesPremiumSnapshot")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnablesSearchBoostSnapshot")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnablesVipSnapshot")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("FulfilledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HighlightsListingSnapshot")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("MakesFeaturedSnapshot")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ManualBumpCreditAmountSnapshot")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("MovesToTopSnapshot")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PackageCodeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PackageNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PackageTypeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("PaymentTransactionId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PriceSnapshot")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("PromotionPackageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PurchaserUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("SellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("TargetListingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetSellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TargetStoreSellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("TargetTypeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+                    b.HasIndex("PaymentTransactionId");
+
+                    b.HasIndex("PromotionPackageId");
+
+                    b.HasIndex("PurchaserUserId");
+
+                    b.HasIndex("SellerProfileId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("PromotionPurchases", (string)null);
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionWorkerRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClaimedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorSummary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HostName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SkippedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SucceededCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("WorkerType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkerType", "StartedAt");
+
+                    b.ToTable("PromotionWorkerRuns", (string)null);
                 });
 
             modelBuilder.Entity("AutoParts.Core.Entities.Promotions.SellerSubscription", b =>
@@ -5001,6 +5563,53 @@ namespace AutoParts.Data.Migrations
                     b.Navigation("AdPlacement");
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.ListingAutoBumpSubscription", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionBumpEvent", "LastBumpEvent")
+                        .WithMany()
+                        .HasForeignKey("LastBumpEventId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionWorkerRun", "LastWorkerRun")
+                        .WithMany()
+                        .HasForeignKey("LastWorkerRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Listings.Listing", "Listing")
+                        .WithMany()
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionPackage", "PromotionPackage")
+                        .WithMany()
+                        .HasForeignKey("PromotionPackageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionPurchase", "PromotionPurchase")
+                        .WithMany()
+                        .HasForeignKey("PromotionPurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Sellers.SellerProfile", "SellerProfile")
+                        .WithMany()
+                        .HasForeignKey("SellerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("LastBumpEvent");
+
+                    b.Navigation("LastWorkerRun");
+
+                    b.Navigation("Listing");
+
+                    b.Navigation("PromotionPackage");
+
+                    b.Navigation("PromotionPurchase");
+
+                    b.Navigation("SellerProfile");
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Promotions.ListingPromotion", b =>
                 {
                     b.HasOne("AutoParts.Core.Entities.Listings.Listing", "Listing")
@@ -5016,6 +5625,88 @@ namespace AutoParts.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Listing");
+
+                    b.Navigation("PromotionPackage");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionBumpEvent", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Promotions.ListingAutoBumpSubscription", "AutoBumpSubscription")
+                        .WithMany()
+                        .HasForeignKey("AutoBumpSubscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Listings.Listing", "Listing")
+                        .WithMany()
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionCreditAccount", "PromotionCreditAccount")
+                        .WithMany()
+                        .HasForeignKey("PromotionCreditAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionCreditLedgerEntry", "PromotionCreditLedgerEntry")
+                        .WithMany()
+                        .HasForeignKey("PromotionCreditLedgerEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionPurchase", "PromotionPurchase")
+                        .WithMany()
+                        .HasForeignKey("PromotionPurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionWorkerRun", "WorkerRun")
+                        .WithMany()
+                        .HasForeignKey("WorkerRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AutoBumpSubscription");
+
+                    b.Navigation("Listing");
+
+                    b.Navigation("PromotionCreditAccount");
+
+                    b.Navigation("PromotionCreditLedgerEntry");
+
+                    b.Navigation("PromotionPurchase");
+
+                    b.Navigation("WorkerRun");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionCreditLedgerEntry", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionCreditAccount", "PromotionCreditAccount")
+                        .WithMany("LedgerEntries")
+                        .HasForeignKey("PromotionCreditAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionPurchase", "PromotionPurchase")
+                        .WithMany()
+                        .HasForeignKey("PromotionPurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionCreditLedgerEntry", "ReversalOfEntry")
+                        .WithMany()
+                        .HasForeignKey("ReversalOfEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PromotionCreditAccount");
+
+                    b.Navigation("PromotionPurchase");
+
+                    b.Navigation("ReversalOfEntry");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionPurchase", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Promotions.PromotionPackage", "PromotionPackage")
+                        .WithMany()
+                        .HasForeignKey("PromotionPackageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("PromotionPackage");
                 });
@@ -5381,6 +6072,11 @@ namespace AutoParts.Data.Migrations
             modelBuilder.Entity("AutoParts.Core.Entities.Promotions.AdPlacement", b =>
                 {
                     b.Navigation("Campaigns");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionCreditAccount", b =>
+                {
+                    b.Navigation("LedgerEntries");
                 });
 
             modelBuilder.Entity("AutoParts.Core.Entities.Promotions.PromotionPackage", b =>

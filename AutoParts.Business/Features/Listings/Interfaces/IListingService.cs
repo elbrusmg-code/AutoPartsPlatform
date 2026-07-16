@@ -87,6 +87,8 @@ public interface IListingService
     Task<ServiceResult<List<ListingCardDto>>> GetVipAsync(
         int take = 12,
         CancellationToken cancellationToken = default);
+    Task<ServiceResult<List<ListingCardDto>>> GetPremiumAsync(int take = 8, CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotedListingBlocksDto>> GetPromotedBlocksAsync(int take = 8, CancellationToken cancellationToken = default);
 
     Task<ServiceResult<List<ListingCardDto>>> GetRelatedAsync(
         int listingId,

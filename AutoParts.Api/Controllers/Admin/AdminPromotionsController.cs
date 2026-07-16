@@ -16,20 +16,97 @@ namespace AutoParts.Api.Controllers.Admin;
 public class AdminPromotionsController : ControllerBase
 {
     private readonly IMonetizationService _monetizationService;
+    private readonly IAutoBumpService _autoBumpService;
     private readonly INotificationService _notificationService;
     private readonly IRealtimeNotificationNotifier _notificationNotifier;
     private readonly ILogger<AdminPromotionsController> _logger;
 
     public AdminPromotionsController(
         IMonetizationService monetizationService,
+        IAutoBumpService autoBumpService,
         INotificationService notificationService,
         IRealtimeNotificationNotifier notificationNotifier,
         ILogger<AdminPromotionsController> logger)
     {
         _monetizationService = monetizationService;
+        _autoBumpService = autoBumpService;
         _notificationService = notificationService;
         _notificationNotifier = notificationNotifier;
         _logger = logger;
+    }
+
+    [HttpPost("auto-bump/activate")]
+    public async Task<IActionResult> ActivateAutoBump([FromBody] ActivateAutoBumpRequest request, CancellationToken ct)
+    {
+        var id = User.GetUserId(); if (!id.HasValue) return Unauthorized();
+        request ??= new ActivateAutoBumpRequest(); request.AdminUserId = id.Value;
+        return (await _autoBumpService.ActivateAsync(request, ct)).ToActionResult(this);
+    }
+
+    [HttpPatch("auto-bump/{id:int}/{operation}")]
+    public async Task<IActionResult> ChangeAutoBump(int id, string operation, [FromBody] AutoBumpActionRequest request, CancellationToken ct)
+    {
+        var userId = User.GetUserId(); if (!userId.HasValue) return Unauthorized();
+        if (operation is not ("cancel" or "suspend" or "resume")) return NotFound();
+        request ??= new AutoBumpActionRequest(); request.AdminUserId = userId.Value;
+        return (await _autoBumpService.ChangeStatusAsync(id, operation, request, ct)).ToActionResult(this);
+    }
+
+    [HttpGet("auto-bump/subscriptions")]
+    public async Task<IActionResult> GetAutoBumps(CancellationToken ct) => (await _autoBumpService.GetAdminSubscriptionsAsync(ct)).ToActionResult(this);
+
+    [HttpGet("auto-bump/worker-runs")]
+    public async Task<IActionResult> GetAutoBumpRuns(CancellationToken ct) => (await _autoBumpService.GetWorkerRunsAsync(ct)).ToActionResult(this);
+
+    [HttpPost("auto-bump/run-once")]
+    public async Task<IActionResult> RunAutoBumpOnce(CancellationToken ct) => Ok(await _autoBumpService.RunDueAsync(ct));
+
+    [HttpGet("packages")]
+    public async Task<IActionResult> GetPackages(CancellationToken cancellationToken) =>
+        (await _monetizationService.GetAdminPromotionPackagesAsync(cancellationToken)).ToActionResult(this);
+
+    [HttpGet("packages/{id:int}")]
+    public async Task<IActionResult> GetPackage(int id, CancellationToken cancellationToken) =>
+        (await _monetizationService.GetAdminPromotionPackageAsync(id, cancellationToken)).ToActionResult(this);
+
+    [HttpPost("packages")]
+    public async Task<IActionResult> CreatePackage([FromBody] UpsertPromotionPackageRequest request, CancellationToken cancellationToken)
+    {
+        var adminUserId = User.GetUserId();
+        if (!adminUserId.HasValue) return Unauthorized();
+        request ??= new UpsertPromotionPackageRequest();
+        request.AdminUserId = adminUserId.Value;
+        return (await _monetizationService.CreatePromotionPackageAsync(request, cancellationToken)).ToActionResult(this);
+    }
+
+    [HttpPut("packages/{id:int}")]
+    public async Task<IActionResult> UpdatePackage(int id, [FromBody] UpsertPromotionPackageRequest request, CancellationToken cancellationToken)
+    {
+        var adminUserId = User.GetUserId();
+        if (!adminUserId.HasValue) return Unauthorized();
+        request ??= new UpsertPromotionPackageRequest();
+        request.AdminUserId = adminUserId.Value;
+        return (await _monetizationService.UpdatePromotionPackageAsync(id, request, cancellationToken)).ToActionResult(this);
+    }
+
+    [HttpPatch("packages/{id:int}/status")]
+    public async Task<IActionResult> ChangePackageStatus(int id, [FromBody] ChangePromotionPackageStatusRequest request, CancellationToken cancellationToken)
+    {
+        var adminUserId = User.GetUserId();
+        if (!adminUserId.HasValue) return Unauthorized();
+        request ??= new ChangePromotionPackageStatusRequest();
+        request.AdminUserId = adminUserId.Value;
+        return (await _monetizationService.ChangePromotionPackageStatusAsync(id, request, cancellationToken)).ToActionResult(this);
+    }
+
+    [HttpPost("credits/grant")]
+    public async Task<IActionResult> GrantCredits([FromBody] AdminGrantPromotionCreditsRequest request, CancellationToken cancellationToken)
+    {
+        var adminUserId = User.GetUserId();
+        if (!adminUserId.HasValue) return Unauthorized();
+        request ??= new AdminGrantPromotionCreditsRequest();
+        request.AdminUserId = adminUserId.Value;
+        return (await _monetizationService.GrantPromotionCreditsAsync(request, cancellationToken)).ToActionResult(this);
     }
 
     [HttpGet]

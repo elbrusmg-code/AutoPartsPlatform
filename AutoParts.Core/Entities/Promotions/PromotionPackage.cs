@@ -4,6 +4,7 @@ namespace AutoParts.Core.Entities.Promotions;
 
 public class PromotionPackage : SoftDeleteEntity
 {
+    public string PackageType { get; set; } = "Featured";
     // Example: listing_vip_7_days, listing_boost_3_days, store_premium_monthly
     public string Code { get; set; } = null!;
 
@@ -29,7 +30,15 @@ public class PromotionPackage : SoftDeleteEntity
     public int CurrencyId { get; set; }
 
     // Duration in days. Example: 3, 7, 14, 30.
-    public int DurationDays { get; set; }
+    public int? DurationDays { get; set; }
+
+    public int? ManualBumpCreditAmount { get; set; }
+    public int? AutoBumpIntervalMinutes { get; set; }
+    public int? AutoBumpMaxCount { get; set; }
+
+    public bool EnablesVip { get; set; }
+    public bool EnablesPremium { get; set; }
+    public bool EnablesSearchBoost { get; set; }
 
     public bool MakesVip { get; set; }
     public bool MakesFeatured { get; set; }
@@ -42,6 +51,9 @@ public class PromotionPackage : SoftDeleteEntity
     public bool AllowsPartRequestOffers { get; set; }
 
     public int DisplayOrder { get; set; }
+    public int DisplayPriority { get; set; }
+    public string? AllowedSellerType { get; set; }
+    public string? Notes { get; set; }
     public bool IsActive { get; set; } = true;
 
     public ICollection<ListingPromotion> ListingPromotions { get; set; } = new List<ListingPromotion>();

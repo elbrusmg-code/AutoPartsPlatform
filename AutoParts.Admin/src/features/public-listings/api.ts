@@ -5,6 +5,7 @@ import type {
   PublicListingDetail,
   PublicListingSearchParams,
   PublicListingCard,
+  PromotedListingBlocks,
 } from "./types"
 
 export async function getLatestListings(take = 8) {
@@ -16,6 +17,8 @@ export async function getLatestListings(take = 8) {
 
   return unwrapApiResponse<PublicListingCard[]>(response.data) ?? []
 }
+
+export async function getPromotedListingBlocks(take=8){const response=await apiClient.get<PromotedListingBlocks|{data:PromotedListingBlocks}>("/api/listings/promoted-blocks",{params:{take}});return unwrapApiResponse<PromotedListingBlocks>(response.data)}
 
 export async function getFeaturedListings(take = 4) {
   const response = await apiClient.get<

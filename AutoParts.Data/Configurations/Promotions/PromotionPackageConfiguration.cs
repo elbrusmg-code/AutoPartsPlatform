@@ -23,6 +23,8 @@ public class PromotionPackageConfiguration : IEntityTypeConfiguration<PromotionP
         builder.Property(x => x.Description)
             .HasMaxLength(2000);
 
+        builder.Property(x => x.PackageType).IsRequired().HasMaxLength(50);
+
         builder.Property(x => x.TargetType)
             .IsRequired()
             .HasMaxLength(80);
@@ -38,10 +40,14 @@ public class PromotionPackageConfiguration : IEntityTypeConfiguration<PromotionP
         builder.Property(x => x.FuturePrice)
             .HasPrecision(18, 2);
 
+        builder.Property(x => x.AllowedSellerType).HasMaxLength(50);
+        builder.Property(x => x.Notes).HasMaxLength(2000);
+
         builder.HasIndex(x => x.Code)
             .IsUnique();
 
         builder.HasIndex(x => x.TargetType);
+        builder.HasIndex(x => x.PackageType);
         builder.HasIndex(x => x.PromotionTypeCode);
         builder.HasIndex(x => x.CurrencyId);
         builder.HasIndex(x => x.DurationDays);

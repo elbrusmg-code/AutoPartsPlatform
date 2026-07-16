@@ -439,33 +439,13 @@ public class ListingRepository : IListingRepository
                 .ThenBy(listing => listing.CreatedAt)
                 .ThenBy(listing => listing.Id),
             ListingSearchSortOption.PriceLowToHigh => listings
-                .OrderByDescending(listing =>
-                    _context.ListingPromotions.Any(promotion =>
-                        promotion.ListingId == listing.Id &&
-                        promotion.IsActive &&
-                        promotion.PromotionStatus == "Active" &&
-                        promotion.StartsAt <= sortUtcNow &&
-                        promotion.EndsAt > sortUtcNow &&
-                        (promotion.PromotionPackage.MakesVip ||
-                            promotion.PromotionPackage.MakesFeatured ||
-                            promotion.PromotionPackage.HighlightsListing ||
-                            promotion.PromotionPackage.MovesToTop)))
-                .ThenBy(listing => listing.Price)
+                .OrderBy(listing => listing.Price)
+                .ThenByDescending(listing => _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= sortUtcNow && p.EndsAt > sortUtcNow && p.PromotionPackage.EnablesPremium))
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.PriceHighToLow => listings
-                .OrderByDescending(listing =>
-                    _context.ListingPromotions.Any(promotion =>
-                        promotion.ListingId == listing.Id &&
-                        promotion.IsActive &&
-                        promotion.PromotionStatus == "Active" &&
-                        promotion.StartsAt <= sortUtcNow &&
-                        promotion.EndsAt > sortUtcNow &&
-                        (promotion.PromotionPackage.MakesVip ||
-                            promotion.PromotionPackage.MakesFeatured ||
-                            promotion.PromotionPackage.HighlightsListing ||
-                            promotion.PromotionPackage.MovesToTop)))
-                .ThenByDescending(listing => listing.Price)
+                .OrderByDescending(listing => listing.Price)
+                .ThenByDescending(listing => _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= sortUtcNow && p.EndsAt > sortUtcNow && p.PromotionPackage.EnablesPremium))
                 .ThenByDescending(listing => listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id),
             ListingSearchSortOption.VipFirst => listings
@@ -527,17 +507,19 @@ public class ListingRepository : IListingRepository
                 .ThenByDescending(listing => listing.Id),
             _ => listings
                 .OrderByDescending(listing =>
+                    _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= sortUtcNow && p.EndsAt > sortUtcNow && p.PromotionPackage.EnablesPremium))
+                .ThenByDescending(listing =>
                     _context.ListingPromotions.Any(promotion =>
                         promotion.ListingId == listing.Id &&
                         promotion.IsActive &&
                         promotion.PromotionStatus == "Active" &&
                         promotion.StartsAt <= sortUtcNow &&
                         promotion.EndsAt > sortUtcNow &&
-                        (promotion.PromotionPackage.MakesVip ||
-                            promotion.PromotionPackage.MakesFeatured ||
-                            promotion.PromotionPackage.HighlightsListing ||
-                            promotion.PromotionPackage.MovesToTop)))
-                .ThenByDescending(listing => listing.CreatedAt)
+                        !promotion.PromotionPackage.EnablesPremium &&
+                        (promotion.PromotionPackage.EnablesVip || promotion.PromotionPackage.MakesVip)))
+                .ThenByDescending(listing =>
+                    _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= sortUtcNow && p.EndsAt > sortUtcNow && !p.PromotionPackage.EnablesPremium && !p.PromotionPackage.EnablesVip && !p.PromotionPackage.MakesVip && (p.PromotionPackage.EnablesSearchBoost || p.PromotionPackage.MakesFeatured || p.PromotionPackage.HighlightsListing || p.PromotionPackage.MovesToTop)))
+                .ThenByDescending(listing => listing.LastBumpedAt ?? listing.CreatedAt)
                 .ThenByDescending(listing => listing.Id)
         };
     }
@@ -577,17 +559,19 @@ public class ListingRepository : IListingRepository
 
         return await ActiveListingsQuery()
             .OrderByDescending(listing =>
+                _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= utcNow && p.EndsAt > utcNow && p.PromotionPackage.EnablesPremium))
+            .ThenByDescending(listing =>
                 _context.ListingPromotions.Any(promotion =>
                     promotion.ListingId == listing.Id &&
                     promotion.IsActive &&
                     promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
-                    (promotion.PromotionPackage.MakesVip ||
-                        promotion.PromotionPackage.MakesFeatured ||
-                        promotion.PromotionPackage.HighlightsListing ||
-                        promotion.PromotionPackage.MovesToTop)))
-            .ThenByDescending(listing => listing.CreatedAt)
+                    !promotion.PromotionPackage.EnablesPremium &&
+                    (promotion.PromotionPackage.EnablesVip || promotion.PromotionPackage.MakesVip)))
+            .ThenByDescending(listing =>
+                _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= utcNow && p.EndsAt > utcNow && !p.PromotionPackage.EnablesPremium && !p.PromotionPackage.EnablesVip && !p.PromotionPackage.MakesVip && (p.PromotionPackage.EnablesSearchBoost || p.PromotionPackage.MakesFeatured || p.PromotionPackage.HighlightsListing || p.PromotionPackage.MovesToTop)))
+            .ThenByDescending(listing => listing.LastBumpedAt ?? listing.CreatedAt)
             .ThenByDescending(listing => listing.Id)
             .Take(take)
             .ToListAsync(cancellationToken);
@@ -605,11 +589,14 @@ public class ListingRepository : IListingRepository
                     promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
+                    !promotion.PromotionPackage.EnablesPremium &&
+                    !promotion.PromotionPackage.EnablesVip &&
+                    !promotion.PromotionPackage.MakesVip &&
                     (promotion.PromotionPackage.MakesFeatured ||
                         promotion.PromotionPackage.HighlightsListing ||
                         promotion.PromotionPackage.MovesToTop)))
-            .OrderByDescending(listing => listing.CreatedAt)
-            .Take(take)
+            .OrderByDescending(listing => listing.Id)
+            .Take(Math.Min(Math.Max(take, 1), 64))
             .ToListAsync(cancellationToken);
     }
 
@@ -625,9 +612,20 @@ public class ListingRepository : IListingRepository
                     promotion.PromotionStatus == "Active" &&
                     promotion.StartsAt <= utcNow &&
                     promotion.EndsAt > utcNow &&
-                    promotion.PromotionPackage.MakesVip))
-            .OrderByDescending(listing => listing.CreatedAt)
-            .Take(take)
+                    !promotion.PromotionPackage.EnablesPremium &&
+                    (promotion.PromotionPackage.EnablesVip || promotion.PromotionPackage.MakesVip)))
+            .OrderByDescending(listing => listing.Id)
+            .Take(Math.Min(Math.Max(take, 1), 64))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Listing>> GetPremiumListingsAsync(int take, CancellationToken cancellationToken = default)
+    {
+        var utcNow = DateTime.UtcNow;
+        return await ActiveListingsQuery()
+            .Where(listing => _context.ListingPromotions.Any(p => p.ListingId == listing.Id && p.IsActive && p.PromotionStatus == "Active" && p.StartsAt <= utcNow && p.EndsAt > utcNow && p.PromotionPackage.EnablesPremium))
+            .OrderByDescending(listing => listing.Id)
+            .Take(Math.Min(Math.Max(take, 1), 64))
             .ToListAsync(cancellationToken);
     }
 

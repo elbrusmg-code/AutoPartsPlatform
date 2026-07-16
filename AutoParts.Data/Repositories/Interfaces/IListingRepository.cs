@@ -22,6 +22,7 @@ public interface IListingRepository
     Task<List<Listing>> GetFeaturedListingsAsync(int take, CancellationToken cancellationToken = default);
 
     Task<List<Listing>> GetVipListingsAsync(int take, CancellationToken cancellationToken = default);
+    Task<List<Listing>> GetPremiumListingsAsync(int take, CancellationToken cancellationToken = default);
 
     Task<List<Listing>> GetListingsBySellerAsync(int sellerProfileId, int take, CancellationToken cancellationToken = default);
 

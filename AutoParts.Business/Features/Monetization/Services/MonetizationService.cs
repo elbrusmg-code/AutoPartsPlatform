@@ -4,10 +4,12 @@ using AutoParts.Business.Features.Monetization.Dtos;
 using AutoParts.Business.Features.Monetization.Interfaces;
 using AutoParts.Business.Features.Monetization.Mappings;
 using AutoParts.Core.Entities.Common;
+using AutoParts.Core.Entities.Admin;
 using AutoParts.Core.Entities.Payments;
 using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Enums;
 using AutoParts.Data.Repositories.Interfaces;
+using AutoParts.Data.Context;
 using AutoParts.Data.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +17,7 @@ namespace AutoParts.Business.Features.Monetization.Services;
 
 public class MonetizationService : IMonetizationService
 {
+    private const string ManualBumpCreditType = "ManualListingBump";
     private const string PaidPromotionsUnavailableMessage =
         "Bu promosiya paketi hələ ödəniş sistemi aktiv olmadığı üçün əlçatan deyil.";
 
@@ -33,6 +36,7 @@ public class MonetizationService : IMonetizationService
     private readonly ISellerRepository _sellerRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IBusinessLocalizer _localizer;
+    private readonly AutoPartsDbContext _dbContext;
 
     public MonetizationService(
         IPromotionRepository promotionRepository,
@@ -40,7 +44,8 @@ public class MonetizationService : IMonetizationService
         IListingRepository listingRepository,
         ISellerRepository sellerRepository,
         IUnitOfWork unitOfWork,
-        IBusinessLocalizer localizer)
+        IBusinessLocalizer localizer,
+        AutoPartsDbContext dbContext)
     {
         _promotionRepository = promotionRepository;
         _paymentRepository = paymentRepository;
@@ -48,6 +53,7 @@ public class MonetizationService : IMonetizationService
         _sellerRepository = sellerRepository;
         _unitOfWork = unitOfWork;
         _localizer = localizer;
+        _dbContext = dbContext;
     }
 
     public async Task<ServiceResult<List<PromotionPackageDto>>> GetPromotionPackagesAsync(
@@ -58,6 +64,304 @@ public class MonetizationService : IMonetizationService
         return ServiceResult<List<PromotionPackageDto>>.Success(
             packages.Select(package => package.ToDto()).ToList(),
             _localizer["PromotionPackages.Loaded"]);
+    }
+
+    public async Task<ServiceResult<List<PromotionPackageDto>>> GetAdminPromotionPackagesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var packages = await _unitOfWork.Repository<PromotionPackage>().Query()
+            .AsNoTracking().OrderBy(x => x.DisplayPriority).ThenBy(x => x.DisplayOrder).ThenBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+        return ServiceResult<List<PromotionPackageDto>>.Success(packages.Select(x => x.ToDto()).ToList());
+    }
+
+    public async Task<ServiceResult<PromotionPackageDto>> GetAdminPromotionPackageAsync(
+        int id, CancellationToken cancellationToken = default)
+    {
+        var package = await _unitOfWork.Repository<PromotionPackage>().Query().AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        return package is null
+            ? ServiceResult<PromotionPackageDto>.Failure("Promosiya paketi tapılmadı.")
+            : ServiceResult<PromotionPackageDto>.Success(package.ToDto());
+    }
+
+    public Task<ServiceResult<PromotionPackageDto>> CreatePromotionPackageAsync(
+        UpsertPromotionPackageRequest request, CancellationToken cancellationToken = default) =>
+        SavePromotionPackageAsync(null, request, cancellationToken);
+
+    public Task<ServiceResult<PromotionPackageDto>> UpdatePromotionPackageAsync(
+        int id, UpsertPromotionPackageRequest request, CancellationToken cancellationToken = default) =>
+        SavePromotionPackageAsync(id, request, cancellationToken);
+
+    public async Task<ServiceResult<PromotionPackageDto>> ChangePromotionPackageStatusAsync(
+        int id, ChangePromotionPackageStatusRequest request, CancellationToken cancellationToken = default)
+    {
+        var package = await _unitOfWork.Repository<PromotionPackage>().Query()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (package is null) return ServiceResult<PromotionPackageDto>.Failure("Promosiya paketi tapılmadı.");
+        package.IsActive = request.IsActive;
+        package.UpdatedByUserId = request.AdminUserId;
+        _unitOfWork.Repository<PromotionPackage>().Update(package);
+        await AddPackageAdminLogAsync(package, request.AdminUserId, request.IsActive ? "promotion_package_activated" : "promotion_package_deactivated", cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return ServiceResult<PromotionPackageDto>.Success(package.ToDto());
+    }
+
+    private async Task<ServiceResult<PromotionPackageDto>> SavePromotionPackageAsync(
+        int? id, UpsertPromotionPackageRequest request, CancellationToken cancellationToken)
+    {
+        var errors = ValidatePromotionPackage(request);
+        if (errors.Count > 0) return ServiceResult<PromotionPackageDto>.Failure(errors);
+
+        var code = request.Code.Trim().ToLowerInvariant();
+        var duplicate = await _unitOfWork.Repository<PromotionPackage>().Query().AsNoTracking()
+            .AnyAsync(x => x.Code == code && (!id.HasValue || x.Id != id.Value), cancellationToken);
+        if (duplicate) return ServiceResult<PromotionPackageDto>.Failure("Paket kodu artıq mövcuddur.");
+
+        var package = id.HasValue
+            ? await _unitOfWork.Repository<PromotionPackage>().Query().FirstOrDefaultAsync(x => x.Id == id.Value, cancellationToken)
+            : new PromotionPackage();
+        if (package is null) return ServiceResult<PromotionPackageDto>.Failure("Promosiya paketi tapılmadı.");
+
+        package.Code = code;
+        package.Name = request.Name.Trim();
+        package.Description = request.Description?.Trim();
+        package.PackageType = NormalizePackageType(request.PackageType);
+        package.PromotionTypeCode = package.PackageType;
+        package.TargetType = NormalizeTargetType(request.TargetType);
+        package.Price = request.Price;
+        package.FuturePrice = request.FuturePrice;
+        package.IsFreeCurrently = request.IsFreeCurrently;
+        package.CurrencyId = request.CurrencyId;
+        package.DurationDays = request.DurationDays;
+        package.ManualBumpCreditAmount = request.ManualBumpCreditAmount;
+        package.AutoBumpIntervalMinutes = request.AutoBumpIntervalMinutes;
+        package.AutoBumpMaxCount = request.AutoBumpMaxCount;
+        package.EnablesVip = request.EnablesVip;
+        package.EnablesPremium = request.EnablesPremium;
+        package.EnablesSearchBoost = request.EnablesSearchBoost;
+        package.MakesVip = request.EnablesVip;
+        package.MakesFeatured = request.MakesFeatured;
+        package.HighlightsListing = request.HighlightsListing;
+        package.MovesToTop = request.MovesToTop || request.EnablesSearchBoost;
+        package.DisplayPriority = request.DisplayPriority;
+        package.DisplayOrder = request.DisplayPriority;
+        package.AllowedSellerType = request.AllowedSellerType?.Trim();
+        package.Notes = request.Notes?.Trim();
+        package.IsActive = request.IsActive;
+        package.UpdatedByUserId = request.AdminUserId;
+
+        if (!id.HasValue) await _unitOfWork.Repository<PromotionPackage>().AddAsync(package, cancellationToken);
+        else _unitOfWork.Repository<PromotionPackage>().Update(package);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await AddPackageAdminLogAsync(package, request.AdminUserId, id.HasValue ? "promotion_package_updated" : "promotion_package_created", cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return ServiceResult<PromotionPackageDto>.Success(package.ToDto());
+    }
+
+    private async Task AddPackageAdminLogAsync(PromotionPackage package, int adminUserId, string action, CancellationToken cancellationToken)
+    {
+        await _unitOfWork.Repository<AdminActionLog>().AddAsync(new AdminActionLog
+        {
+            AdminUserId = adminUserId,
+            ActionCode = action,
+            TargetEntityName = nameof(PromotionPackage),
+            TargetEntityId = package.Id,
+            Description = $"{package.Code} ({package.Name})"
+        }, cancellationToken);
+    }
+
+    private static List<string> ValidatePromotionPackage(UpsertPromotionPackageRequest request)
+    {
+        var errors = new List<string>();
+        var type = NormalizePackageType(request.PackageType);
+        var target = NormalizeTargetType(request.TargetType);
+        var allowedTypes = new[] { "ManualBump", "AutoBump", "Vip", "Premium", "Featured", "SearchBoost", "StorePremium", "SellerPlan" };
+        var allowedTargets = new[] { "listing", "seller", "store" };
+        if (string.IsNullOrWhiteSpace(request.Code) || request.Code.Trim().Length > 100) errors.Add("Paket kodu tələb olunur və 100 simvoldan uzun ola bilməz.");
+        if (string.IsNullOrWhiteSpace(request.Name)) errors.Add("Paket adı tələb olunur.");
+        if (!allowedTypes.Contains(type)) errors.Add("Paket tipi yanlışdır.");
+        if (!allowedTargets.Contains(target)) errors.Add("Hədəf tipi yanlışdır.");
+        if (request.Price < 0 || request.FuturePrice < 0) errors.Add("Qiymət mənfi ola bilməz.");
+        if (request.CurrencyId <= 0) errors.Add("Valyuta tələb olunur.");
+        if (type == "ManualBump" && request.ManualBumpCreditAmount is not > 0) errors.Add("ManualBump paketi üçün kredit sayı 0-dan böyük olmalıdır.");
+        if (type == "AutoBump" && (request.AutoBumpIntervalMinutes is not > 0 || request.AutoBumpMaxCount is not > 0)) errors.Add("AutoBump paketi üçün interval və maksimum bump sayı tələb olunur.");
+        if ((type is "Vip" or "Premium") && request.DurationDays is not > 0) errors.Add("VIP/Premium paketi üçün müddət tələb olunur.");
+        if (type is "ManualBump" or "AutoBump" or "Vip" or "Premium" or "Featured" or "SearchBoost" && target != "listing") errors.Add("Bu paket tipi yalnız Listing hədəfi üçün istifadə edilə bilər.");
+        if (type == "StorePremium" && target != "store") errors.Add("StorePremium paketi Store hədəfi tələb edir.");
+        if (type == "SellerPlan" && target != "seller") errors.Add("SellerPlan paketi Seller hədəfi tələb edir.");
+        return errors;
+    }
+
+    private static string NormalizePackageType(string value) => value.Trim().ToLowerInvariant() switch
+    {
+        "manualbump" => "ManualBump", "autobump" => "AutoBump", "vip" => "Vip", "premium" => "Premium",
+        "featured" => "Featured", "searchboost" => "SearchBoost", "storepremium" => "StorePremium", "sellerplan" => "SellerPlan", _ => value.Trim()
+    };
+
+    private static string NormalizeTargetType(string value) => value.Trim().ToLowerInvariant() switch
+    { "listing" => "listing", "seller" or "seller_profile" => "seller", "store" => "store", _ => value.Trim().ToLowerInvariant() };
+
+    public async Task<ServiceResult<PromotionCreditsDto>> GetMyPromotionCreditsAsync(
+        int userId, CancellationToken cancellationToken = default)
+    {
+        var sellerIds = await _dbContext.SellerProfiles.AsNoTracking()
+            .Where(x => x.OwnerUserId == userId).Select(x => x.Id).ToListAsync(cancellationToken);
+        var accounts = await _dbContext.PromotionCreditAccounts.AsNoTracking()
+            .Where(x => x.CreditType == "ManualListingBump" &&
+                (x.OwnerUserId == userId || (x.SellerProfileId.HasValue && sellerIds.Contains(x.SellerProfileId.Value))))
+            .ToListAsync(cancellationToken);
+        var accountIds = accounts.Select(x => x.Id).ToArray();
+        var recent = await _dbContext.PromotionCreditLedgerEntries.AsNoTracking()
+            .Where(x => accountIds.Contains(x.PromotionCreditAccountId))
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(20)
+            .Select(x => new PromotionCreditLedgerEntryDto
+            {
+                Id = x.Id, EntryType = x.EntryType, QuantitySigned = x.QuantitySigned,
+                BalanceAfter = x.BalanceAfter, ListingId = x.ListingId, Reason = x.Reason, CreatedAt = x.CreatedAt
+            }).ToListAsync(cancellationToken);
+        return ServiceResult<PromotionCreditsDto>.Success(new PromotionCreditsDto
+        {
+            ManualListingBumpBalance = accounts.Sum(x => x.Balance), RecentLedgerEntries = recent
+        });
+    }
+
+    public async Task<ServiceResult<ManualBumpResultDto>> ManualBumpListingAsync(
+        int listingId, int userId, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Trim().Length > 150)
+            return ServiceResult<ManualBumpResultDto>.Failure("Etibarlı Idempotency-Key tələb olunur.");
+        idempotencyKey = idempotencyKey.Trim();
+
+        var replay = await GetManualBumpReplayAsync(listingId, userId, idempotencyKey, cancellationToken);
+        if (replay is not null) return ServiceResult<ManualBumpResultDto>.Success(replay);
+        if (await _dbContext.PromotionBumpEvents.AsNoTracking().AnyAsync(x => x.IdempotencyKey == idempotencyKey, cancellationToken))
+            return ServiceResult<ManualBumpResultDto>.Failure("Idempotency-Key başqa əməliyyat üçün artıq istifadə olunub.");
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var listing = await _dbContext.Listings.FirstOrDefaultAsync(x => x.Id == listingId, cancellationToken);
+        if (listing is null || listing.OwnerUserId != userId)
+            return ServiceResult<ManualBumpResultDto>.Failure("Elan tapılmadı.");
+        var now = DateTime.UtcNow;
+        if (listing.Status != ListingStatus.Approved || (listing.ExpiresAt.HasValue && listing.ExpiresAt <= now))
+            return ServiceResult<ManualBumpResultDto>.Failure("Yalnız aktiv və təsdiqlənmiş elan irəli çəkilə bilər.");
+
+        PromotionCreditAccount? account;
+        if (listing.SellerProfileId.HasValue)
+        {
+            account = await _dbContext.PromotionCreditAccounts
+                .FromSqlInterpolated($"SELECT *, xmin FROM \"PromotionCreditAccounts\" WHERE \"SellerProfileId\" = {listing.SellerProfileId.Value} AND \"CreditType\" = {ManualBumpCreditType} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        else
+        {
+            account = await _dbContext.PromotionCreditAccounts
+                .FromSqlInterpolated($"SELECT *, xmin FROM \"PromotionCreditAccounts\" WHERE \"OwnerUserId\" = {userId} AND \"SellerProfileId\" IS NULL AND \"CreditType\" = {ManualBumpCreditType} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        replay = await GetManualBumpReplayAsync(listingId, userId, idempotencyKey, cancellationToken);
+        if (replay is not null) return ServiceResult<ManualBumpResultDto>.Success(replay);
+        if (await _dbContext.PromotionBumpEvents.AsNoTracking().AnyAsync(x => x.IdempotencyKey == idempotencyKey, cancellationToken))
+            return ServiceResult<ManualBumpResultDto>.Failure("Idempotency-Key başqa əməliyyat üçün artıq istifadə olunub.");
+        if (account is null || account.Balance <= 0)
+            return ServiceResult<ManualBumpResultDto>.Failure("İrəli çəkmə haqqınız yoxdur. Paket alın və ya admin test krediti əlavə etsin.");
+
+        var previous = listing.LastBumpedAt;
+        account.Balance--;
+        var ledger = new PromotionCreditLedgerEntry
+        {
+            PromotionCreditAccountId = account.Id, EntryType = "Consume", QuantitySigned = -1,
+            BalanceAfter = account.Balance, ListingId = listing.Id, IdempotencyKey = idempotencyKey,
+            ActorUserId = userId, Reason = "Manual listing bump", CreatedAt = now
+        };
+        _dbContext.PromotionCreditLedgerEntries.Add(ledger);
+        listing.LastBumpedAt = now;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        var bumpEvent = new PromotionBumpEvent
+        {
+            ListingId = listing.Id, PromotionCreditAccountId = account.Id,
+            PromotionCreditLedgerEntryId = ledger.Id, Source = "Manual", BumpedAt = now,
+            PreviousLastBumpedAt = previous, NewLastBumpedAt = now, IdempotencyKey = idempotencyKey,
+            ActorUserId = userId, SellerProfileId = listing.SellerProfileId, Outcome = "Succeeded", CreatedAt = now
+        };
+        _dbContext.PromotionBumpEvents.Add(bumpEvent);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ServiceResult<ManualBumpResultDto>.Success(new ManualBumpResultDto
+        {
+            ListingId = listing.Id, RemainingBalance = account.Balance, LastBumpedAt = now, BumpEventId = bumpEvent.Id
+        });
+    }
+
+    public async Task<ServiceResult<PromotionCreditGrantResultDto>> GrantPromotionCreditsAsync(
+        AdminGrantPromotionCreditsRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request.Quantity <= 0) return ServiceResult<PromotionCreditGrantResultDto>.Failure("Kredit sayı 0-dan böyük olmalıdır.");
+        if (request.CreditType != "ManualListingBump") return ServiceResult<PromotionCreditGrantResultDto>.Failure("Kredit tipi yanlışdır.");
+        if (request.UserId.HasValue == request.SellerProfileId.HasValue) return ServiceResult<PromotionCreditGrantResultDto>.Failure("Yalnız userId və ya sellerProfileId-dən biri verilməlidir.");
+        if (string.IsNullOrWhiteSpace(request.Reason)) return ServiceResult<PromotionCreditGrantResultDto>.Failure("Səbəb tələb olunur.");
+        var key = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
+        if (key?.Length > 150) return ServiceResult<PromotionCreditGrantResultDto>.Failure("Idempotency key çox uzundur.");
+
+        if (key is not null)
+        {
+            var prior = await _dbContext.PromotionCreditLedgerEntries.AsNoTracking().Include(x => x.PromotionCreditAccount).FirstOrDefaultAsync(x => x.IdempotencyKey == key, cancellationToken);
+            if (prior is not null)
+            {
+                var sameTarget = prior.EntryType == "Grant" && prior.PromotionCreditAccount.OwnerUserId == request.UserId && prior.PromotionCreditAccount.SellerProfileId == request.SellerProfileId;
+                if (!sameTarget) return ServiceResult<PromotionCreditGrantResultDto>.Failure("Idempotency key başqa kredit əməliyyatı üçün istifadə olunub.");
+                return ServiceResult<PromotionCreditGrantResultDto>.Success(new PromotionCreditGrantResultDto { AccountId = prior.PromotionCreditAccountId, Balance = prior.BalanceAfter, LedgerEntryId = prior.Id, WasIdempotentReplay = true });
+            }
+        }
+        if (request.SellerProfileId.HasValue && !await _dbContext.SellerProfiles.AnyAsync(x => x.Id == request.SellerProfileId.Value, cancellationToken))
+            return ServiceResult<PromotionCreditGrantResultDto>.Failure("Satıcı profili tapılmadı.");
+        if (request.UserId.HasValue && !await _dbContext.AppUsers.AnyAsync(x => x.Id == request.UserId.Value, cancellationToken))
+            return ServiceResult<PromotionCreditGrantResultDto>.Failure("İstifadəçi tapılmadı.");
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        PromotionCreditAccount? account;
+        if (request.SellerProfileId.HasValue)
+            account = await _dbContext.PromotionCreditAccounts.FromSqlInterpolated($"SELECT *, xmin FROM \"PromotionCreditAccounts\" WHERE \"SellerProfileId\" = {request.SellerProfileId.Value} AND \"CreditType\" = {ManualBumpCreditType} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+        else
+            account = await _dbContext.PromotionCreditAccounts.FromSqlInterpolated($"SELECT *, xmin FROM \"PromotionCreditAccounts\" WHERE \"OwnerUserId\" = {request.UserId!.Value} AND \"SellerProfileId\" IS NULL AND \"CreditType\" = {ManualBumpCreditType} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+        if (account is null)
+        {
+            account = new PromotionCreditAccount { OwnerUserId = request.UserId, SellerProfileId = request.SellerProfileId, CreditType = "ManualListingBump", Balance = 0 };
+            _dbContext.PromotionCreditAccounts.Add(account);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        account.Balance += request.Quantity;
+        var ledger = new PromotionCreditLedgerEntry
+        {
+            PromotionCreditAccountId = account.Id, EntryType = "Grant", QuantitySigned = request.Quantity,
+            BalanceAfter = account.Balance, IdempotencyKey = key, ActorUserId = request.AdminUserId,
+            AdminUserId = request.AdminUserId, Reason = request.Reason.Trim(), CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.PromotionCreditLedgerEntries.Add(ledger);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        _dbContext.AdminActionLogs.Add(new AdminActionLog
+        {
+            AdminUserId = request.AdminUserId, ActionCode = "promotion_credits_granted",
+            TargetEntityName = nameof(PromotionCreditAccount), TargetEntityId = account.Id,
+            Description = $"Granted {request.Quantity} ManualListingBump credits. Balance: {account.Balance}.", Reason = request.Reason.Trim()
+        });
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ServiceResult<PromotionCreditGrantResultDto>.Success(new PromotionCreditGrantResultDto { AccountId = account.Id, Balance = account.Balance, LedgerEntryId = ledger.Id });
+    }
+
+    private async Task<ManualBumpResultDto?> GetManualBumpReplayAsync(int listingId, int userId, string key, CancellationToken cancellationToken)
+    {
+        var existing = await _dbContext.PromotionBumpEvents.AsNoTracking()
+            .Include(x => x.PromotionCreditLedgerEntry)
+            .FirstOrDefaultAsync(x => x.IdempotencyKey == key, cancellationToken);
+        if (existing is null || existing.ListingId != listingId || existing.ActorUserId != userId) return null;
+        return new ManualBumpResultDto
+        {
+            ListingId = existing.ListingId, RemainingBalance = existing.PromotionCreditLedgerEntry?.BalanceAfter ?? 0,
+            LastBumpedAt = existing.NewLastBumpedAt, BumpEventId = existing.Id, WasIdempotentReplay = true
+        };
     }
 
     public async Task<ServiceResult<ListingPromotionDto>> CreateListingPromotionAsync(
@@ -357,7 +661,7 @@ public class MonetizationService : IMonetizationService
         var now = DateTime.UtcNow;
         promotion.PromotionStatus = "Active";
         promotion.StartsAt = now;
-        promotion.EndsAt = now.AddDays(Math.Max(1, promotion.PromotionPackage.DurationDays));
+        promotion.EndsAt = now.AddDays(Math.Max(1, promotion.PromotionPackage.DurationDays ?? 1));
         promotion.IsActive = true;
         promotion.ApprovedAt = now;
         promotion.ApprovedByAdminId = adminUserId;
@@ -454,7 +758,7 @@ public class MonetizationService : IMonetizationService
                 SellerProfileId = request.SellerProfileId,
                 PromotionPackageId = request.PromotionPackageId,
                 StartsAt = now,
-                EndsAt = now.AddDays(package.DurationDays),
+                EndsAt = now.AddDays(package.DurationDays ?? 1),
                 IsActive = package.Price <= 0
             };
 
@@ -1044,3 +1348,4 @@ public class MonetizationService : IMonetizationService
         return take > 100 ? 100 : take;
     }
 }
+

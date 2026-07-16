@@ -9,6 +9,7 @@ import {
   getSameSellerListings,
   getVipListings,
   searchListings,
+  getPromotedListingBlocks,
 } from "./api"
 import type { ListingSearchResponse, PublicListingSearchParams } from "./types"
 
@@ -20,6 +21,7 @@ export function useLatestListings(take = 8) {
     gcTime: 10 * 60_000,
   })
 }
+export function usePromotedListingBlocks(take=8){return useQuery({queryKey:["public-listings","promoted-blocks",take],queryFn:()=>getPromotedListingBlocks(take),staleTime:10*60_000,gcTime:30*60_000})}
 
 export function useFeaturedListings(take = 4) {
   return useQuery({

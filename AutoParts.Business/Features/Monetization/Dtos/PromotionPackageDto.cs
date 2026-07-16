@@ -11,7 +11,11 @@ public class PromotionPackageDto
     public string Type { get; set; } = string.Empty;
     public string? PromotionTypeCode { get; set; }
     public string? Placement { get; set; }
-    public int DurationDays { get; set; }
+    public string PackageType { get; set; } = "Featured";
+    public int? DurationDays { get; set; }
+    public int? ManualBumpCreditAmount { get; set; }
+    public int? AutoBumpIntervalMinutes { get; set; }
+    public int? AutoBumpMaxCount { get; set; }
 
     public decimal Price { get; set; }
     public decimal? FuturePrice { get; set; }
@@ -21,6 +25,9 @@ public class PromotionPackageDto
     public string? CurrencySymbol { get; set; }
 
     public bool MakesVip { get; set; }
+    public bool EnablesVip { get; set; }
+    public bool EnablesPremium { get; set; }
+    public bool EnablesSearchBoost { get; set; }
     public bool MakesFeatured { get; set; }
     public bool MovesToTop { get; set; }
     public bool HighlightsListing { get; set; }
@@ -28,5 +35,8 @@ public class PromotionPackageDto
     public bool AllowsPartRequestOffers { get; set; }
 
     public int? ListingLimit { get; set; }
+    public int DisplayPriority { get; set; }
+    public string? AllowedSellerType { get; set; }
+    public string? Notes { get; set; }
     public bool IsActive { get; set; }
 }

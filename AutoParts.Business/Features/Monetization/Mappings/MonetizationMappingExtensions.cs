@@ -14,6 +14,7 @@ public static class MonetizationMappingExtensions
             Code = entity.Code,
             Name = entity.Name,
             Description = entity.Description,
+            PackageType = entity.PackageType,
             TargetType = entity.TargetType,
             Type = ResolvePromotionType(entity),
             PromotionTypeCode = entity.PromotionTypeCode,
@@ -24,12 +25,18 @@ public static class MonetizationMappingExtensions
             IsFreeCurrently = entity.IsFreeCurrently,
             CurrencyId = entity.CurrencyId,
             MakesVip = entity.MakesVip,
+            EnablesVip = entity.EnablesVip,
+            EnablesPremium = entity.EnablesPremium,
+            EnablesSearchBoost = entity.EnablesSearchBoost,
             MakesFeatured = entity.MakesFeatured,
             MovesToTop = entity.MovesToTop,
             HighlightsListing = entity.HighlightsListing,
             AllowsStatistics = entity.AllowsStatistics,
             AllowsPartRequestOffers = entity.AllowsPartRequestOffers,
             ListingLimit = entity.ListingLimit,
+            DisplayPriority = entity.DisplayPriority,
+            AllowedSellerType = entity.AllowedSellerType,
+            Notes = entity.Notes,
             IsActive = entity.IsActive
         };
     }
@@ -164,13 +171,16 @@ public static class MonetizationMappingExtensions
         if (package is null)
             return "Featured";
 
-        if (package.MakesVip)
+        if (package.EnablesPremium)
+            return "Premium";
+
+        if (package.EnablesVip || package.MakesVip)
             return "VIP";
 
         if (package.MakesFeatured && package.Code.Contains("home", StringComparison.OrdinalIgnoreCase))
             return "Homepage";
 
-        if (package.MovesToTop)
+        if (package.EnablesSearchBoost || package.MovesToTop)
             return "SearchBoost";
 
         if (package.MakesFeatured || package.HighlightsListing)

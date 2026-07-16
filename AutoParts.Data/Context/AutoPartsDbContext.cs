@@ -88,6 +88,12 @@ public class AutoPartsDbContext : DbContext
     public DbSet<PromotionPackage> PromotionPackages { get; set; }
     public DbSet<ListingPromotion> ListingPromotions { get; set; }
     public DbSet<SellerSubscription> SellerSubscriptions { get; set; }
+    public DbSet<PromotionPurchase> PromotionPurchases { get; set; }
+    public DbSet<PromotionCreditAccount> PromotionCreditAccounts { get; set; }
+    public DbSet<PromotionCreditLedgerEntry> PromotionCreditLedgerEntries { get; set; }
+    public DbSet<PromotionBumpEvent> PromotionBumpEvents { get; set; }
+    public DbSet<ListingAutoBumpSubscription> ListingAutoBumpSubscriptions { get; set; }
+    public DbSet<PromotionWorkerRun> PromotionWorkerRuns { get; set; }
     public DbSet<AdPlacement> AdPlacements { get; set; }
     public DbSet<AdCampaign> AdCampaigns { get; set; }
 

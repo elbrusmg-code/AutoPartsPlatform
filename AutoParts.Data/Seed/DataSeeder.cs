@@ -322,6 +322,7 @@ public partial class DataSeeder : IDataSeeder
             new PromotionPackage
             {
                 Code = "listing_vip_7_days",
+                PackageType = "Vip",
                 Name = "VIP elan 7 gün",
                 TargetType = "listing",
                 PromotionTypeCode = "Vip",
@@ -331,12 +332,14 @@ public partial class DataSeeder : IDataSeeder
                 CurrencyId = azn.Id,
                 DurationDays = 7,
                 MakesVip = true,
+                EnablesVip = true,
                 DisplayOrder = 1,
                 IsActive = true
             },
             new PromotionPackage
             {
                 Code = "listing_vip_15_days",
+                PackageType = "Vip",
                 Name = "VIP elan 15 gün",
                 TargetType = "listing",
                 PromotionTypeCode = "Vip",
@@ -346,12 +349,14 @@ public partial class DataSeeder : IDataSeeder
                 CurrencyId = azn.Id,
                 DurationDays = 15,
                 MakesVip = true,
+                EnablesVip = true,
                 DisplayOrder = 2,
                 IsActive = true
             },
             new PromotionPackage
             {
                 Code = "listing_boost_3_days",
+                PackageType = "SearchBoost",
                 Name = "Elanı irəli çək 3 gün",
                 TargetType = "listing",
                 PromotionTypeCode = "Bump",
@@ -361,12 +366,14 @@ public partial class DataSeeder : IDataSeeder
                 CurrencyId = azn.Id,
                 DurationDays = 3,
                 MovesToTop = true,
+                EnablesSearchBoost = true,
                 DisplayOrder = 3,
                 IsActive = true
             },
             new PromotionPackage
             {
                 Code = "listing_featured_7_days",
+                PackageType = "Featured",
                 Name = "Seçilmiş elan 7 gün",
                 TargetType = "listing",
                 PromotionTypeCode = "Featured",
@@ -383,6 +390,7 @@ public partial class DataSeeder : IDataSeeder
             new PromotionPackage
             {
                 Code = "listing_premium_7_days",
+                PackageType = "Premium",
                 Name = "Premium elan 7 gün",
                 TargetType = "listing",
                 PromotionTypeCode = "Premium",
@@ -392,6 +400,9 @@ public partial class DataSeeder : IDataSeeder
                 CurrencyId = azn.Id,
                 DurationDays = 7,
                 MakesVip = true,
+                EnablesVip = true,
+                EnablesPremium = true,
+                EnablesSearchBoost = true,
                 MakesFeatured = true,
                 HighlightsListing = true,
                 MovesToTop = true,
@@ -401,6 +412,7 @@ public partial class DataSeeder : IDataSeeder
             new PromotionPackage
             {
                 Code = "store_premium_monthly",
+                PackageType = "StorePremium",
                 Name = "Premium mağaza aylıq",
                 TargetType = "seller_profile",
                 PromotionTypeCode = "Premium",
@@ -430,6 +442,7 @@ public partial class DataSeeder : IDataSeeder
                 // free without duplicating rows or losing existing promotion
                 // history.
                 current.Name = package.Name;
+                current.PackageType = package.PackageType;
                 current.TargetType = package.TargetType;
                 current.PromotionTypeCode = package.PromotionTypeCode;
                 current.Price = package.Price;
@@ -438,6 +451,9 @@ public partial class DataSeeder : IDataSeeder
                 current.CurrencyId = package.CurrencyId;
                 current.DurationDays = package.DurationDays;
                 current.MakesVip = package.MakesVip;
+                current.EnablesVip = package.EnablesVip;
+                current.EnablesPremium = package.EnablesPremium;
+                current.EnablesSearchBoost = package.EnablesSearchBoost;
                 current.MakesFeatured = package.MakesFeatured;
                 current.MovesToTop = package.MovesToTop;
                 current.HighlightsListing = package.HighlightsListing;

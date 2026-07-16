@@ -8,6 +8,15 @@ public interface IMonetizationService
     Task<ServiceResult<List<PromotionPackageDto>>> GetPromotionPackagesAsync(
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<List<PromotionPackageDto>>> GetAdminPromotionPackagesAsync(CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotionPackageDto>> GetAdminPromotionPackageAsync(int id, CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotionPackageDto>> CreatePromotionPackageAsync(UpsertPromotionPackageRequest request, CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotionPackageDto>> UpdatePromotionPackageAsync(int id, UpsertPromotionPackageRequest request, CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotionPackageDto>> ChangePromotionPackageStatusAsync(int id, ChangePromotionPackageStatusRequest request, CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotionCreditsDto>> GetMyPromotionCreditsAsync(int userId, CancellationToken cancellationToken = default);
+    Task<ServiceResult<ManualBumpResultDto>> ManualBumpListingAsync(int listingId, int userId, string idempotencyKey, CancellationToken cancellationToken = default);
+    Task<ServiceResult<PromotionCreditGrantResultDto>> GrantPromotionCreditsAsync(AdminGrantPromotionCreditsRequest request, CancellationToken cancellationToken = default);
+
     Task<ServiceResult<ListingPromotionDto>> CreateListingPromotionAsync(
         CreateListingPromotionRequest request,
         CancellationToken cancellationToken = default);

@@ -43,12 +43,15 @@ export type PublicListingCard = {
   oemNumbers?: string[] | null
   alternativePartNumbers?: string[] | null
   createdAt?: string | null
+  lastBumpedAt?: string | null
   isVip?: boolean
+  isPremium?: boolean
   isFeatured?: boolean
   activePromotionTypes?: string[] | null
   status?: string | null
   isPublic?: boolean | null
 }
+export type PromotedListingBlocks = { premiumListings:PublicListingCard[]; vipListings:PublicListingCard[]; featuredListings:PublicListingCard[]; rotationBucket:number }
 
 export type PublicListingSearchParams = {
   query?: string

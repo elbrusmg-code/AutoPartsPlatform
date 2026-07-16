@@ -80,6 +80,7 @@ public class Listing : SoftDeleteEntity
     public string? RejectionReason { get; set; }
 
     public DateTime? ExpiresAt { get; set; }
+    public DateTime? LastBumpedAt { get; set; }
 
     public ListingContact? Contact { get; set; }
 

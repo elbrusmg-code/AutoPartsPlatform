@@ -936,16 +936,19 @@ function getActivePromotionBadges(listing: PublicListingDetail) {
 
   ;(listing.activePromotionTypes ?? []).forEach((type) => {
     const normalized = type.trim().toLowerCase()
-    if (normalized === "vip") badges.add("VIP")
+    if (normalized === "premium") badges.add("Premium")
+    else if (normalized === "vip") badges.add("VIP")
     else if (normalized === "featured") badges.add("Featured")
     else if (normalized === "searchboost" || normalized === "bump") badges.add("SearchBoost")
   })
 
-  return Array.from(badges).slice(0, 3)
+  return ["Premium", "VIP", "Featured", "SearchBoost"].filter((badge) => badges.has(badge)).filter((badge) => badge !== "VIP" || !badges.has("Premium")).slice(0, 2)
 }
 
 function PromotionBadge({ value }: { value: string }) {
   const language = useCurrentLanguage()
+
+  if (value === "Premium") return <Badge className="bg-violet-700 text-white">Premium</Badge>
 
   if (value === "VIP") {
     return (

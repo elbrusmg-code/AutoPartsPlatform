@@ -72,6 +72,7 @@ export type MyListingDetail = {
   statusLabel?: string | null
   rejectionReason?: string | null
   lastModeratedAt?: string | null
+  lastBumpedAt?: string | null
   isPublic?: boolean | null
   canEdit?: boolean | null
   canResubmit?: boolean | null

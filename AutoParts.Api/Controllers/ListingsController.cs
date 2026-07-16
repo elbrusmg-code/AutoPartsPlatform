@@ -61,6 +61,14 @@ public class ListingsController : ControllerBase
         return result.ToActionResult(this);
     }
 
+    [HttpGet("premium")]
+    public async Task<IActionResult> GetPremium([FromQuery] int take = 8, CancellationToken cancellationToken = default) =>
+        (await _listingService.GetPremiumAsync(take, cancellationToken)).ToActionResult(this);
+
+    [HttpGet("promoted-blocks")]
+    public async Task<IActionResult> GetPromotedBlocks([FromQuery] int take = 8, CancellationToken cancellationToken = default) =>
+        (await _listingService.GetPromotedBlocksAsync(take, cancellationToken)).ToActionResult(this);
+
     [HttpGet("{id:int}/related")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

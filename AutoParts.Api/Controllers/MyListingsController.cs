@@ -24,6 +24,17 @@ public class MyListingsController : ControllerBase
         _monetizationService = monetizationService;
     }
 
+    [HttpPost("{id:int}/manual-bump")]
+    public async Task<IActionResult> ManualBump(int id, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+        var result = await _monetizationService.ManualBumpListingAsync(id, userId.Value, idempotencyKey ?? string.Empty, cancellationToken);
+        if (!result.Succeeded && result.Errors.Any(x => x.Contains("İrəli çəkmə haqqınız yoxdur", StringComparison.Ordinal)))
+            return Conflict(new { message = result.Errors[0], errorCode = "insufficient_promotion_credits" });
+        return result.ToActionResult(this);
+    }
+
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

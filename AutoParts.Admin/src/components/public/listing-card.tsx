@@ -162,21 +162,25 @@ function getPromotionBadges(listing: PublicListingCard) {
   const badges = new Set<string>()
   ;(listing.activePromotionTypes ?? []).forEach((type) => {
     const normalized = type.trim().toLowerCase()
-    if (normalized === "vip") badges.add("VIP")
+    if (normalized === "premium") badges.add("Premium")
+    else if (normalized === "vip") badges.add("VIP")
     else if (normalized === "featured") badges.add("Featured")
     else if (normalized === "searchboost" || normalized === "bump") badges.add("SearchBoost")
   })
 
-  return Array.from(badges).slice(0, 2)
+  const priority = ["Premium", "VIP", "Featured", "SearchBoost"]
+  return priority.filter((badge) => badges.has(badge)).filter((badge) => badge !== "VIP" || !badges.has("Premium")).slice(0, 2)
 }
 
 function formatPromotionBadge(value: string, language: UiLanguage) {
+  if (value === "Premium") return "Premium"
   if (value === "VIP") return t("promotions.vip", language)
   if (value === "SearchBoost") return t("promotions.searchBoost", language)
   return t("promotions.featured", language)
 }
 
 function getPromotionBadgeClass(value: string) {
+  if (value === "Premium") return "bg-violet-700 text-white shadow-sm"
   if (value === "VIP") {
     return "bg-amber-400 text-slate-950 shadow-sm"
   }
