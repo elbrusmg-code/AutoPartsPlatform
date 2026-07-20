@@ -26,6 +26,25 @@ public class AdminRepository : IAdminRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<Report>> GetReportsAsync(
+        ModerationStatus? status,
+        int take,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Reports
+            .AsNoTracking()
+            .Include(report => report.ReportReasonType)
+            .AsQueryable();
+
+        if (status.HasValue)
+            query = query.Where(report => report.Status == status.Value);
+
+        return await query
+            .OrderByDescending(report => report.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Report?> GetReportDetailAsync(int id, CancellationToken cancellationToken = default)
     {
         return await _context.Reports

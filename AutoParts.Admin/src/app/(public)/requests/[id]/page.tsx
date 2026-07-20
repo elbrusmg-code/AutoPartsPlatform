@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import {
@@ -16,10 +16,12 @@ import {
 } from "lucide-react"
 
 import { StatusBadge } from "@/components/public/request-card"
+import { AuthRequiredState } from "@/components/public/public-error-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ReportButton } from "@/features/public-reports/report-button"
 import { resolveApplicationStatus } from "@/features/customer-seller-application/api"
 import { useMySellerProfile } from "@/features/customer-seller-application/hooks"
 import { useCurrentUser } from "@/features/public-auth/hooks"
@@ -35,10 +37,17 @@ import { getApiBaseUrl } from "@/lib/runtime-config"
 export default function PublicRequestDetailPage() {
   const params = useParams<{ id: string }>()
   const requestId = Number(params.id)
-  const query = usePublicPartRequestDetail(requestId)
+  const currentUserQuery = useCurrentUser(true)
+  const isAuthenticated = Boolean(currentUserQuery.data)
+  const query = usePublicPartRequestDetail(requestId, isAuthenticated)
+  const hasMounted = useHasHydrated()
 
-  if (query.isLoading) {
+  if (!hasMounted || currentUserQuery.isLoading || (isAuthenticated && query.isLoading)) {
     return <RequestDetailSkeleton />
+  }
+
+  if (!isAuthenticated) {
+    return <AuthRequiredState />
   }
 
   if (query.isError || !query.data) {
@@ -58,6 +67,14 @@ export default function PublicRequestDetailPage() {
   }
 
   return <RequestDetailView request={query.data} />
+}
+
+function useHasHydrated() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false
+  )
 }
 
 function RequestDetailView({ request }: { request: PublicPartRequestDetail }) {
@@ -215,6 +232,12 @@ function RequestDetailView({ request }: { request: PublicPartRequestDetail }) {
                 )}
               </CardContent>
             </Card>
+            <ReportButton
+              targetType="PartRequest"
+              targetId={request.id}
+              label="Sorğudan şikayət et"
+              className="w-full justify-center"
+            />
           </aside>
         </div>
       </div>

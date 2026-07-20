@@ -11,6 +11,11 @@ public interface IAdminService
         int take = 50,
         CancellationToken cancellationToken = default);
 
+    Task<ServiceResult<List<ReportDto>>> GetReportsAsync(
+        string? status,
+        int take = 50,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<ReportDetailDto>> GetReportDetailAsync(
         int id,
         CancellationToken cancellationToken = default);

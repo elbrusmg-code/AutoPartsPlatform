@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ReportButton } from "@/features/public-reports/report-button"
 import { t } from "@/features/language/dictionary"
 import { useCurrentLanguage } from "@/features/language/hooks"
 import { useInfiniteSearchListings } from "@/features/public-listings/hooks"
@@ -124,12 +125,12 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
                   }
             }
           />
-          <div className="px-5 pb-6 sm:px-6">
-            <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 items-end gap-4">
+          <div className="p-4 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
                 <SellerLogo src={logoUrl} name={name} />
-                <div className="min-w-0 pb-1">
-                  <h1 className="truncate text-3xl font-bold tracking-normal text-slate-950">
+                <div className="min-w-0">
+                  <h1 className="break-words text-2xl font-bold tracking-normal text-slate-950 sm:text-3xl">
                     {name}
                   </h1>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
@@ -150,7 +151,7 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
                   </div>
                 </div>
               </div>
-              <div className="pb-1 text-sm text-slate-500">
+              <div className="shrink-0 text-sm text-slate-500 sm:text-right">
                 {t("sellers.joined", language, {
                   date: formatDate(seller.createdAt),
                 })}
@@ -179,17 +180,6 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
             <SellerWorkingHours
               workingHours={seller.workingHours ?? []}
               language={language}
-            />
-            <SellerListingsSection
-              isLoading={sellerListings.isLoading}
-              isError={sellerListings.isError}
-              listings={listingItems}
-              totalCount={listingsTotalCount}
-              sellerId={seller.id}
-              language={language}
-              hasNextPage={Boolean(sellerListings.hasNextPage)}
-              isFetchingNextPage={sellerListings.isFetchingNextPage}
-              onLoadMore={() => sellerListings.fetchNextPage()}
             />
           </main>
 
@@ -246,10 +236,29 @@ function SellerDetailView({ seller }: { seller: PublicSellerDetail }) {
                     <MessageCircle className="size-4" />
                     {t("sellers.messageUnavailable", language)}
                   </Button>
+                  <ReportButton
+                    targetType="SellerProfile"
+                    targetId={seller.id}
+                    label="Mağazadan şikayət et"
+                    className="h-10 w-full justify-center"
+                  />
                 </div>
               </CardContent>
             </Card>
           </aside>
+        </div>
+        <div className="mt-6">
+          <SellerListingsSection
+            isLoading={sellerListings.isLoading}
+            isError={sellerListings.isError}
+            listings={listingItems}
+            totalCount={listingsTotalCount}
+            sellerId={seller.id}
+            language={language}
+            hasNextPage={Boolean(sellerListings.hasNextPage)}
+            isFetchingNextPage={sellerListings.isFetchingNextPage}
+            onLoadMore={() => sellerListings.fetchNextPage()}
+          />
         </div>
       </div>
     </div>
@@ -286,7 +295,7 @@ function SellerListingsSection({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
               <ListingCardSkeleton key={index} />
             ))}
@@ -330,7 +339,7 @@ function SellerListingsSection({
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           {listings.map((listing) => (
             <ListingCard key={`store-${sellerId}-${listing.id}`} listing={listing} />
           ))}
@@ -547,7 +556,7 @@ function InfoCard({ title, text }: { title: string; text: string }) {
 function SellerLogo({ src, name }: { src?: string | null; name: string }) {
   if (!src) {
     return (
-      <span className="flex size-24 shrink-0 items-center justify-center rounded-lg border-4 border-white bg-blue-50 text-blue-700 shadow-sm">
+      <span className="flex size-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-blue-50 text-blue-700 shadow-sm sm:size-24">
         <Store className="size-10" />
       </span>
     )
@@ -557,7 +566,7 @@ function SellerLogo({ src, name }: { src?: string | null; name: string }) {
     <span
       role="img"
       aria-label={name}
-      className="size-24 shrink-0 rounded-lg border-4 border-white bg-slate-100 bg-cover bg-center shadow-sm"
+      className="size-20 shrink-0 rounded-lg border border-slate-200 bg-slate-100 bg-cover bg-center shadow-sm sm:size-24"
       style={{ backgroundImage: `url("${src}")` }}
     />
   )

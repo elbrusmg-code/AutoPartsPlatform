@@ -16,7 +16,7 @@ export function ListingCardSkeleton() {
 
 export function ListingCardSkeletonGrid({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, index) => (
         <ListingCardSkeleton key={index} />
       ))}

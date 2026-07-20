@@ -2,6 +2,8 @@ using AutoParts.Api.Common.Constants;
 using AutoParts.Api.Common.Extensions;
 using AutoParts.Business.Features.Admin.Dtos;
 using AutoParts.Business.Features.Admin.Interfaces;
+using AutoParts.Business.Features.PlatformSettings.Dtos;
+using AutoParts.Business.Features.PlatformSettings.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,10 +15,24 @@ namespace AutoParts.Api.Controllers.Admin;
 public class AdminSettingsController : ControllerBase
 {
     private readonly IAdminService _adminService;
+    private readonly IPlatformSettingsService _platformSettingsService;
 
-    public AdminSettingsController(IAdminService adminService)
+    public AdminSettingsController(IAdminService adminService, IPlatformSettingsService platformSettingsService)
     {
         _adminService = adminService;
+        _platformSettingsService = platformSettingsService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetSettings(CancellationToken cancellationToken)
+        => (await _platformSettingsService.GetAdminAsync(cancellationToken)).ToActionResult(this);
+
+    [HttpPut]
+    public async Task<IActionResult> UpdateSettings([FromBody] UpdatePlatformSettingsRequest request, CancellationToken cancellationToken)
+    {
+        var adminUserId = User.GetUserId();
+        if (!adminUserId.HasValue) return Unauthorized();
+        return (await _platformSettingsService.UpdateAsync(request, adminUserId.Value, cancellationToken)).ToActionResult(this);
     }
 
     [HttpGet("public")]

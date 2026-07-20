@@ -3,6 +3,8 @@ using AutoParts.Business.Common.Interfaces;
 using AutoParts.Business.Common.Models;
 using AutoParts.Business.Features.Admin.Interfaces;
 using AutoParts.Business.Features.Admin.Services;
+using AutoParts.Business.Features.Reports.Interfaces;
+using AutoParts.Business.Features.Reports.Services;
 using AutoParts.Business.Features.Catalog.Admin.Interfaces;
 using AutoParts.Business.Features.Catalog.Admin.Services;
 using AutoParts.Business.Features.Catalog.Interfaces;
@@ -21,6 +23,9 @@ using AutoParts.Business.Features.Notifications.Interfaces;
 using AutoParts.Business.Features.Notifications.Services;
 using AutoParts.Business.Features.PartRequests.Interfaces;
 using AutoParts.Business.Features.PartRequests.Services;
+using AutoParts.Business.Features.PartCodes;
+using AutoParts.Business.Features.PlatformSettings.Interfaces;
+using AutoParts.Business.Features.PlatformSettings.Services;
 using AutoParts.Business.Features.Sellers.Interfaces;
 using AutoParts.Business.Features.Sellers.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +46,7 @@ public static class BusinessServiceRegistration
         services.AddScoped<SellerSlugService>();
         services.AddScoped<ISellerService, SellerService>();
         services.AddScoped<IPartRequestService, PartRequestService>();
+        services.AddScoped<IPartCodeService, PartCodeService>();
         services.AddScoped<IMessagingService, MessagingService>();
         services.AddScoped<IMonetizationService, MonetizationService>();
         services.AddScoped<IAutoBumpService, AutoBumpService>();
@@ -51,7 +57,9 @@ public static class BusinessServiceRegistration
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ILocalizationService, LocalizationService>();
+        services.AddScoped<IPlatformSettingsService, PlatformSettingsService>();
 
         return services;
     }

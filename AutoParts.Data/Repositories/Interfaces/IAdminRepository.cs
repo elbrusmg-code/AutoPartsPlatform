@@ -1,10 +1,13 @@
 using AutoParts.Core.Entities.Admin;
+using AutoParts.Core.Enums;
 
 namespace AutoParts.Data.Repositories.Interfaces;
 
 public interface IAdminRepository
 {
     Task<List<Report>> GetPendingReportsAsync(int take, CancellationToken cancellationToken = default);
+
+    Task<List<Report>> GetReportsAsync(ModerationStatus? status, int take, CancellationToken cancellationToken = default);
 
     Task<Report?> GetReportDetailAsync(int id, CancellationToken cancellationToken = default);
 

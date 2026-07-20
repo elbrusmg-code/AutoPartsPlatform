@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useState } from "react"
 import { Bell, LogOut, Menu, Search } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -23,6 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { siteConfig } from "@/config/site"
+import { isAdminNavigationItemActive } from "@/config/admin-navigation"
 import { setCurrentAdminSnapshot } from "@/features/auth/auth-store"
 import { useLogoutAdmin } from "@/features/auth/hooks"
 import type { AdminUserDto } from "@/features/auth/types"
@@ -33,6 +35,7 @@ export function AdminHeader({ admin }: { admin?: AdminUserDto | null }) {
   const pathname = usePathname()
   const router = useRouter()
   const logoutMutation = useLogoutAdmin()
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
 
   async function handleLogout() {
     await logoutMutation.mutateAsync("")
@@ -44,42 +47,42 @@ export function AdminHeader({ admin }: { admin?: AdminUserDto | null }) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Sheet>
+        <Sheet open={mobileNavigationOpen} onOpenChange={setMobileNavigationOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" size="icon" className="lg:hidden">
               <Menu className="size-4" />
               <span className="sr-only">Open navigation</span>
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0">
+          <SheetContent side="left" className="flex h-dvh w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden p-0">
             <SheetHeader className="border-b px-5 py-4 text-left">
               <SheetTitle>AutoParts Admin</SheetTitle>
             </SheetHeader>
-            <nav className="space-y-5 px-3 py-4">
+            <nav className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-3 py-4">
               {siteConfig.navGroups.map((group) => (
-                <div key={group.title} className="space-y-1">
+                <div key={group.label} className="space-y-1">
                   <div className="px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                    {group.title}
+                    {group.label}
                   </div>
 
                   {group.items.map((item) => {
                     const Icon = item.icon
-                    const isActive =
-                      pathname === item.href ||
-                      (item.href !== "/admin" && pathname.startsWith(item.href))
+                    const isActive = isAdminNavigationItemActive(pathname, item)
 
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => setMobileNavigationOpen(false)}
                         className={cn(
                           "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950",
                           isActive &&
                             "bg-blue-50 text-blue-700 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.10)]"
                         )}
                       >
-                        <Icon className="size-4" />
-                        {item.title}
+                        <Icon className="size-4 shrink-0" />
+                        <span className="min-w-0 truncate">{item.label}</span>
                       </Link>
                     )
                   })}

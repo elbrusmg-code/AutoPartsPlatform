@@ -47,10 +47,10 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
   const budget = request.budgetMax ?? request.maxBudget
 
   return (
-    <article className="grid min-w-0 grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm transition hover:border-blue-200 hover:shadow-md sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:p-3">
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md">
       <Link
         href={`/requests/${request.id}`}
-        className="aspect-[4/3] overflow-hidden rounded-md border border-amber-100 bg-amber-50"
+        className="aspect-[16/10] overflow-hidden border-b border-amber-100 bg-amber-50"
         aria-label={title}
       >
         {imageUrl ? (
@@ -66,7 +66,7 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
         )}
       </Link>
 
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 flex-1 space-y-2 p-3">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <StatusBadge value={request.status} />
           <Badge variant="outline" className="bg-slate-50 px-1.5 py-0 text-[10px] text-slate-600">
@@ -82,7 +82,7 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
           >
             {title}
           </Link>
-          <p className="mt-1 line-clamp-1 text-xs leading-5 text-slate-500">
+          <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-slate-500">
             {truncateText(request.description, 90)}
           </p>
         </div>
@@ -109,19 +109,19 @@ export function RequestCard({ request, offerHref }: RequestCardProps) {
         </div>
       </div>
 
-      <div className="col-span-2 flex gap-2 sm:col-span-1 sm:w-32 sm:flex-col sm:self-center">
+      <div className="grid grid-cols-2 gap-2 border-t border-slate-100 p-3">
         <Button
           asChild
           variant="outline"
           size="sm"
-          className="h-9 min-w-0 flex-1 border-blue-100 bg-white text-blue-700 hover:bg-blue-50 sm:w-full"
+          className="h-9 min-w-0 border-blue-100 bg-white px-2 text-xs text-blue-700 hover:bg-blue-50"
         >
           <Link href={`/requests/${request.id}`}>{t("common.viewDetails", language)}</Link>
         </Button>
         <Button
           asChild
           size="sm"
-          className="h-9 min-w-0 flex-1 bg-blue-700 text-white hover:bg-blue-800 sm:w-full"
+          className="h-9 min-w-0 bg-blue-700 px-2 text-xs text-white hover:bg-blue-800"
         >
           <Link href={offerHref}>{t("requests.sendOffer", language)}</Link>
         </Button>

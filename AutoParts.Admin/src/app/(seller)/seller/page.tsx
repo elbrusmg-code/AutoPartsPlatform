@@ -349,7 +349,7 @@ function StoreHero({
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div
-        className="h-28 bg-slate-900 bg-cover bg-center sm:h-44"
+        className="h-36 bg-slate-900 bg-cover bg-center md:h-44"
         style={
           coverUrl
             ? { backgroundImage: `url("${coverUrl}")` }
@@ -359,21 +359,21 @@ function StoreHero({
               }
         }
       />
-      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-        <div className="-mt-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex min-w-0 items-end gap-3 sm:gap-4">
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <span
-              className="flex size-16 shrink-0 items-center justify-center rounded-lg border-4 border-white bg-blue-50 bg-cover bg-center text-blue-700 shadow-sm sm:size-20"
+              className="flex size-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-blue-50 bg-cover bg-center text-blue-700 shadow-sm sm:size-20"
               style={logoUrl ? { backgroundImage: `url("${logoUrl}")` } : undefined}
             >
               {logoUrl ? null : <Store className="size-8" />}
             </span>
-            <div className="min-w-0 pb-1">
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase text-blue-700">
                 {t("sellerDashboard.welcomeEyebrow", language)}
               </p>
               <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="min-w-0 truncate text-xl font-bold text-slate-950 sm:text-3xl">
+                <h1 className="min-w-0 break-words text-xl font-bold text-slate-950 sm:text-2xl lg:text-3xl">
                   {t("sellerDashboard.welcomeTitle", language, { name: sellerName })}
                 </h1>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
@@ -385,7 +385,7 @@ function StoreHero({
               </p>
             </div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 md:pb-1">
+          <div className="grid shrink-0 gap-2 sm:grid-cols-2">
             <Button asChild className="h-11 bg-blue-700 text-white hover:bg-blue-800">
               <Link href="/seller/listings/create">
                 <PlusCircle className="size-4" />

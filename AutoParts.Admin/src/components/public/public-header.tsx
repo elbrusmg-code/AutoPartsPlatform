@@ -46,18 +46,20 @@ import {
   useLogoutCustomer,
 } from "@/features/public-auth/hooks"
 import { cn } from "@/lib/utils"
+import type { PublicPlatformSettings } from "@/features/platform-settings/types"
 
 const navItems = [
   { key: "nav.listings" as const, href: "/listings" },
   { key: "nav.requests" as const, href: "/requests" },
   { key: "nav.sellers" as const, href: "/sellers" },
+  { label: "OEM kod yoxla", href: "/part-code-check" },
 ]
 
 const accountListingHref = "/account/listings/create"
 const guestListingHref = "/listings/create"
 const mobileSearchChips = ["Fara", "Əyləc qəlibi", "ABS blok", "Turbo"]
 
-export function PublicHeader() {
+export function PublicHeader({ settings }: { settings?: PublicPlatformSettings }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -95,18 +97,18 @@ export function PublicHeader() {
             <Gauge className="size-5 text-blue-300" />
           </span>
           <span className="truncate text-lg font-bold text-slate-950">
-            AvtoHissə
+            {settings?.site.name || "AvtoHissə"}
           </span>
         </Link>
 
         <nav className="ml-5 hidden items-center gap-1 text-sm font-semibold text-slate-700 lg:flex">
           {navItems.map((item) => (
             <Link
-              key={item.key}
+              key={item.href}
               href={item.href}
               className="rounded-lg px-3 py-2 transition hover:bg-blue-50 hover:text-blue-700"
             >
-              {t(item.key, language)}
+              {"label" in item ? item.label : t(item.key, language)}
             </Link>
           ))}
         </nav>
@@ -171,12 +173,12 @@ export function PublicHeader() {
         <nav className="grid gap-1 text-sm font-semibold text-slate-700">
           {navItems.map((item) => (
             <Link
-              key={item.key}
+              key={item.href}
               href={item.href}
               className="rounded-lg px-3 py-2.5 hover:bg-blue-50 hover:text-blue-700"
               onClick={() => setOpen(false)}
             >
-              {t(item.key, language)}
+              {"label" in item ? item.label : t(item.key, language)}
             </Link>
           ))}
           <div className="my-2 h-px bg-slate-100" />

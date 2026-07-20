@@ -2517,6 +2517,226 @@ namespace AutoParts.Data.Migrations
                     b.ToTable("PartCategories", (string)null);
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AliasType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DeletedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("PartCodeCatalogItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedCode");
+
+                    b.HasIndex("PartCodeCatalogItemId", "NormalizedCode")
+                        .IsUnique();
+
+                    b.ToTable("PartCodeAliases", (string)null);
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeCatalogItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BrandName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ConfidenceScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DeletedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("NormalizedPrimaryCode")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PartName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("PrimaryCode")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("SourceType")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SubCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("VerificationStatus")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("NormalizedPrimaryCode")
+                        .IsUnique();
+
+                    b.HasIndex("SubCategoryId");
+
+                    b.HasIndex("IsActive", "VerificationStatus");
+
+                    b.ToTable("PartCodeCatalogItems", (string)null);
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeFitment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BodyCodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CarGenerationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CarModelId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DeletedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EngineCodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("PartCodeCatalogItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("YearFrom")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("YearTo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodyCodeId");
+
+                    b.HasIndex("CarGenerationId");
+
+                    b.HasIndex("CarModelId");
+
+                    b.HasIndex("EngineCodeId");
+
+                    b.HasIndex("PartCodeCatalogItemId");
+
+                    b.HasIndex("BrandId", "CarModelId", "CarGenerationId", "BodyCodeId", "EngineCodeId");
+
+                    b.ToTable("PartCodeFitments", (string)null);
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCompatibility", b =>
                 {
                     b.Property<int>("Id")
@@ -5671,6 +5891,80 @@ namespace AutoParts.Data.Migrations
                     b.Navigation("PartSubCategory");
                 });
 
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeAlias", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Parts.PartCodeCatalogItem", "PartCodeCatalogItem")
+                        .WithMany("Aliases")
+                        .HasForeignKey("PartCodeCatalogItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PartCodeCatalogItem");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeCatalogItem", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Parts.PartCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Parts.PartSubCategory", "SubCategory")
+                        .WithMany()
+                        .HasForeignKey("SubCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+
+                    b.Navigation("SubCategory");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeFitment", b =>
+                {
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.BodyCode", "BodyCode")
+                        .WithMany()
+                        .HasForeignKey("BodyCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.CarGeneration", "CarGeneration")
+                        .WithMany()
+                        .HasForeignKey("CarGenerationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.CarModel", "CarModel")
+                        .WithMany()
+                        .HasForeignKey("CarModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Vehicle.EngineCode", "EngineCode")
+                        .WithMany()
+                        .HasForeignKey("EngineCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AutoParts.Core.Entities.Parts.PartCodeCatalogItem", "PartCodeCatalogItem")
+                        .WithMany("Fitments")
+                        .HasForeignKey("PartCodeCatalogItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BodyCode");
+
+                    b.Navigation("Brand");
+
+                    b.Navigation("CarGeneration");
+
+                    b.Navigation("CarModel");
+
+                    b.Navigation("EngineCode");
+
+                    b.Navigation("PartCodeCatalogItem");
+                });
+
             modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCompatibility", b =>
                 {
                     b.HasOne("AutoParts.Core.Entities.Vehicle.BodyCode", "BodyCode")
@@ -6280,6 +6574,13 @@ namespace AutoParts.Data.Migrations
                     b.Navigation("Aliases");
 
                     b.Navigation("SubCategories");
+                });
+
+            modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartCodeCatalogItem", b =>
+                {
+                    b.Navigation("Aliases");
+
+                    b.Navigation("Fitments");
                 });
 
             modelBuilder.Entity("AutoParts.Core.Entities.Parts.PartSubCategory", b =>

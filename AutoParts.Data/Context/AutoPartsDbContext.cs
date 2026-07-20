@@ -56,6 +56,9 @@ public class AutoPartsDbContext : DbContext
     public DbSet<OemNumber> OemNumbers { get; set; }
     public DbSet<AlternativePartNumber> AlternativePartNumbers { get; set; }
     public DbSet<PartCompatibility> PartCompatibilities { get; set; }
+    public DbSet<PartCodeCatalogItem> PartCodeCatalogItems { get; set; }
+    public DbSet<PartCodeAlias> PartCodeAliases { get; set; }
+    public DbSet<PartCodeFitment> PartCodeFitments { get; set; }
 
     public DbSet<Listing> Listings { get; set; }
     public DbSet<ListingFitment> ListingFitments { get; set; }

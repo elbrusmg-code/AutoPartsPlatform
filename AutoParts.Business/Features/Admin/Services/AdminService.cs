@@ -10,6 +10,7 @@ using AutoParts.Core.Entities.Identity;
 using AutoParts.Core.Entities.Listings;
 using AutoParts.Core.Entities.Messaging;
 using AutoParts.Core.Entities.Payments;
+using AutoParts.Core.Entities.Parts;
 using AutoParts.Core.Entities.Promotions;
 using AutoParts.Core.Entities.Requests;
 using AutoParts.Core.Entities.Sellers;
@@ -75,6 +76,26 @@ public class AdminService : IAdminService
 
         var reports = await _adminRepository.GetPendingReportsAsync(take, cancellationToken);
 
+        return ServiceResult<List<ReportDto>>.Success(
+            reports.Select(report => report.ToDto()).ToList(),
+            _localizer["Admin.ReportsLoaded"]);
+    }
+
+    public async Task<ServiceResult<List<ReportDto>>> GetReportsAsync(
+        string? status,
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        take = NormalizeTake(take);
+        ModerationStatus? parsedStatus = null;
+        if (!string.IsNullOrWhiteSpace(status) && !status.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!TryParseReportStatus(status, out var value))
+                return ServiceResult<List<ReportDto>>.Failure(_localizer["Admin.InvalidReportStatus"]);
+            parsedStatus = value;
+        }
+
+        var reports = await _adminRepository.GetReportsAsync(parsedStatus, take, cancellationToken);
         return ServiceResult<List<ReportDto>>.Success(
             reports.Select(report => report.ToDto()).ToList(),
             _localizer["Admin.ReportsLoaded"]);
@@ -629,6 +650,8 @@ public class AdminService : IAdminService
     public async Task<ServiceResult<AdminDashboardSummaryDto>> GetDashboardSummaryAsync(
         CancellationToken cancellationToken = default)
     {
+        var now = DateTime.UtcNow;
+        var sevenDaysAgo = now.AddDays(-7);
         var listings = _unitOfWork.Repository<Listing>()
             .Query()
             .AsNoTracking()
@@ -644,131 +667,156 @@ public class AdminService : IAdminService
             .AsNoTracking()
             .Where(request => !request.IsDeleted);
 
-        var payments = _unitOfWork.Repository<PaymentTransaction>()
-            .Query()
-            .AsNoTracking()
-            .Where(payment => !payment.IsDeleted);
-
         var reports = _unitOfWork.Repository<Report>()
             .Query()
             .AsNoTracking()
             .Where(report => !report.IsDeleted);
 
-        var totalListings = await listings.CountAsync(cancellationToken);
-        var pendingListings = await listings.CountAsync(
-            listing => listing.Status == ListingStatus.PendingApproval,
-            cancellationToken);
-        var approvedListings = await listings.CountAsync(
-            listing => listing.Status == ListingStatus.Approved,
-            cancellationToken);
-        var rejectedListings = await listings.CountAsync(
-            listing => listing.Status == ListingStatus.Rejected,
-            cancellationToken);
-        var blockedListings = await listings.CountAsync(
-            listing => listing.Status == ListingStatus.Blocked,
-            cancellationToken);
+        var listingCounts = await listings.GroupBy(_ => 1).Select(group => new
+        {
+            Total = group.Count(),
+            Pending = group.Count(x => x.Status == ListingStatus.PendingApproval),
+            Approved = group.Count(x => x.Status == ListingStatus.Approved),
+            Rejected = group.Count(x => x.Status == ListingStatus.Rejected),
+            Blocked = group.Count(x => x.Status == ListingStatus.Blocked),
+            NewLast7Days = group.Count(x => x.CreatedAt >= sevenDaysAgo)
+        }).FirstOrDefaultAsync(cancellationToken);
 
-        var totalSellers = await sellers.CountAsync(cancellationToken);
-        var pendingSellers = await sellers.CountAsync(
-            seller => seller.Status == ModerationStatus.Pending,
-            cancellationToken);
-        var approvedSellers = await sellers.CountAsync(
-            seller => seller.Status == ModerationStatus.Approved,
-            cancellationToken);
-        var rejectedSellers = await sellers.CountAsync(
-            seller => seller.Status == ModerationStatus.Rejected,
-            cancellationToken);
-        var blockedSellers = await sellers.CountAsync(
-            seller => seller.Status == ModerationStatus.Blocked,
-            cancellationToken);
+        var sellerCounts = await sellers.GroupBy(_ => 1).Select(group => new
+        {
+            Active = group.Count(x => x.Status == ModerationStatus.Approved && x.IsActive),
+            Pending = group.Count(x => x.Status == ModerationStatus.Pending),
+            Approved = group.Count(x => x.Status == ModerationStatus.Approved),
+            Rejected = group.Count(x => x.Status == ModerationStatus.Rejected),
+            Blocked = group.Count(x => x.Status == ModerationStatus.Blocked)
+        }).FirstOrDefaultAsync(cancellationToken);
 
-        var totalPartRequests = await partRequests.CountAsync(cancellationToken);
-        var totalTransactions = await payments.CountAsync(cancellationToken);
-        var pendingPayments = await payments.CountAsync(
-            payment => payment.StatusCode.ToLower() == "pending",
-            cancellationToken);
-        var paidPayments = await payments.CountAsync(
-            payment => payment.StatusCode.ToLower() == "paid",
-            cancellationToken);
-        var failedPayments = await payments.CountAsync(
-            payment => payment.StatusCode.ToLower() == "failed",
-            cancellationToken);
-        var totalPaidAmount = await payments
-            .Where(payment => payment.StatusCode.ToLower() == "paid")
-            .Select(payment => (decimal?)payment.Amount)
-            .SumAsync(cancellationToken) ?? 0m;
+        var userCounts = await _unitOfWork.Repository<AppUser>().Query().AsNoTracking()
+            .Where(user => !user.IsDeleted).GroupBy(_ => 1).Select(group => new
+            {
+                Total = group.Count(),
+                NewLast7Days = group.Count(x => x.CreatedAt >= sevenDaysAgo)
+            }).FirstOrDefaultAsync(cancellationToken);
 
-        var pendingReports = await reports.CountAsync(
-            report => report.Status == ModerationStatus.Pending,
-            cancellationToken);
+        var reportCounts = await reports.GroupBy(_ => 1).Select(group => new
+        {
+            Open = group.Count(x => x.Status == ModerationStatus.Pending),
+            Pending = group.Count(x => x.Status == ModerationStatus.Pending),
+            NewLast7Days = group.Count(x => x.CreatedAt >= sevenDaysAgo)
+        }).FirstOrDefaultAsync(cancellationToken);
+
+        var requestCounts = await partRequests.GroupBy(_ => 1).Select(group => new
+        {
+            Total = group.Count(),
+            Open = group.Count(x => x.Status == PartRequestStatus.Open || x.Status == PartRequestStatus.OfferReceived),
+            NewLast7Days = group.Count(x => x.CreatedAt >= sevenDaysAgo)
+        }).FirstOrDefaultAsync(cancellationToken);
+
+        var paymentCounts = await _unitOfWork.Repository<PaymentTransaction>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).GroupBy(_ => 1).Select(group => new
+            {
+                Total = group.Count(),
+                Pending = group.Count(x => x.StatusCode.ToLower() == "pending"),
+                Paid = group.Count(x => x.StatusCode.ToLower() == "paid"),
+                Failed = group.Count(x => x.StatusCode.ToLower() == "failed"),
+                PaidAmount = group.Where(x => x.StatusCode.ToLower() == "paid").Sum(x => (decimal?)x.Amount) ?? 0m
+            }).FirstOrDefaultAsync(cancellationToken);
+
+        var activePromotionPackages = await _unitOfWork.Repository<PromotionPackage>().Query().AsNoTracking()
+            .CountAsync(x => !x.IsDeleted && x.IsActive, cancellationToken);
+        var pendingPromotionRequests = await _unitOfWork.Repository<ListingPromotion>().Query().AsNoTracking()
+            .CountAsync(x => !x.IsDeleted && x.PromotionStatus == "Pending", cancellationToken);
+        var activePremiumListings = await _unitOfWork.Repository<ListingPromotion>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted && x.IsActive && x.PromotionStatus == "Active" && x.StartsAt <= now && x.EndsAt > now && x.PromotionPackage.EnablesPremium)
+            .Select(x => x.ListingId).Distinct().CountAsync(cancellationToken);
+        var activeVipListings = await _unitOfWork.Repository<ListingPromotion>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted && x.IsActive && x.PromotionStatus == "Active" && x.StartsAt <= now && x.EndsAt > now && (x.PromotionPackage.EnablesVip || x.PromotionPackage.MakesVip))
+            .Select(x => x.ListingId).Distinct().CountAsync(cancellationToken);
+        var activeAutoBumps = await _unitOfWork.Repository<ListingAutoBumpSubscription>().Query().AsNoTracking()
+            .CountAsync(x => x.Status == "Active" && x.StartsAt <= now && x.EndsAt > now, cancellationToken);
+
+        var oemCounts = await _unitOfWork.Repository<PartCodeCatalogItem>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).GroupBy(_ => 1).Select(group => new
+            {
+                Total = group.Count(),
+                Unverified = group.Count(x => x.VerificationStatus == PartCodeVerificationStatus.Unverified)
+            }).FirstOrDefaultAsync(cancellationToken);
+
+        var pendingListings = listingCounts?.Pending ?? 0;
+        var pendingSellers = sellerCounts?.Pending ?? 0;
+        var pendingReports = reportCounts?.Pending ?? 0;
+        var openPartRequests = requestCounts?.Open ?? 0;
+        var unverifiedOem = oemCounts?.Unverified ?? 0;
 
         var summary = new AdminDashboardSummaryDto
         {
             Counts =
             [
-                new AdminDashboardCountCardDto
-                {
-                    Code = "listings_total",
-                    Label = "Total listings",
-                    Count = totalListings
-                },
-                new AdminDashboardCountCardDto
-                {
-                    Code = "listings_pending",
-                    Label = "Pending listings",
-                    Count = pendingListings
-                },
-                new AdminDashboardCountCardDto
-                {
-                    Code = "sellers_total",
-                    Label = "Total sellers",
-                    Count = totalSellers
-                },
-                new AdminDashboardCountCardDto
-                {
-                    Code = "sellers_pending",
-                    Label = "Pending sellers",
-                    Count = pendingSellers
-                },
-                new AdminDashboardCountCardDto
-                {
-                    Code = "part_requests_total",
-                    Label = "Total part requests",
-                    Count = totalPartRequests
-                },
-                new AdminDashboardCountCardDto
-                {
-                    Code = "payments_pending",
-                    Label = "Pending payments",
-                    Count = pendingPayments
-                },
-                new AdminDashboardCountCardDto
-                {
-                    Code = "reports_pending",
-                    Label = "Pending reports",
-                    Count = pendingReports
-                }
+                new() { Code = "listings_total", Label = "Total listings", Count = listingCounts?.Total ?? 0 },
+                new() { Code = "listings_pending", Label = "Pending listings", Count = pendingListings },
+                new() { Code = "sellers_pending", Label = "Pending sellers", Count = pendingSellers },
+                new() { Code = "part_requests_total", Label = "Total part requests", Count = requestCounts?.Total ?? 0 },
+                new() { Code = "payments_pending", Label = "Pending payments", Count = paymentCounts?.Pending ?? 0 },
+                new() { Code = "reports_pending", Label = "Pending reports", Count = pendingReports }
             ],
             Payments = new AdminDashboardPaymentSummaryDto
             {
-                TotalTransactions = totalTransactions,
-                PendingTransactions = pendingPayments,
-                PaidTransactions = paidPayments,
-                FailedTransactions = failedPayments,
-                TotalPaidAmount = totalPaidAmount,
+                TotalTransactions = paymentCounts?.Total ?? 0,
+                PendingTransactions = paymentCounts?.Pending ?? 0,
+                PaidTransactions = paymentCounts?.Paid ?? 0,
+                FailedTransactions = paymentCounts?.Failed ?? 0,
+                TotalPaidAmount = paymentCounts?.PaidAmount ?? 0m,
                 CurrencyCode = "AZN"
             },
             Moderation = new AdminDashboardModerationSummaryDto
             {
                 PendingListings = pendingListings,
-                ApprovedListings = approvedListings,
-                RejectedListings = rejectedListings,
-                BlockedListings = blockedListings,
+                ApprovedListings = listingCounts?.Approved ?? 0,
+                RejectedListings = listingCounts?.Rejected ?? 0,
+                BlockedListings = listingCounts?.Blocked ?? 0,
                 PendingSellers = pendingSellers,
-                ApprovedSellers = approvedSellers,
-                RejectedSellers = rejectedSellers,
-                BlockedSellers = blockedSellers
+                ApprovedSellers = sellerCounts?.Approved ?? 0,
+                RejectedSellers = sellerCounts?.Rejected ?? 0,
+                BlockedSellers = sellerCounts?.Blocked ?? 0
             },
+            Metrics = new AdminDashboardMetricsDto
+            {
+                TotalListings = listingCounts?.Total ?? 0,
+                PendingListings = pendingListings,
+                ApprovedListings = listingCounts?.Approved ?? 0,
+                RejectedListings = listingCounts?.Rejected ?? 0,
+                ActiveSellerProfiles = sellerCounts?.Active ?? 0,
+                PendingSellerProfiles = pendingSellers,
+                TotalUsers = userCounts?.Total ?? 0,
+                NewUsersLast7Days = userCounts?.NewLast7Days ?? 0,
+                OpenReports = reportCounts?.Open ?? 0,
+                ReportsPendingReview = pendingReports,
+                TotalPartRequests = requestCounts?.Total ?? 0,
+                OpenPartRequests = openPartRequests,
+                ActivePromotionPackages = activePromotionPackages,
+                ActivePremiumListings = activePremiumListings,
+                ActiveVipListings = activeVipListings,
+                ActiveAutoBumpSubscriptions = activeAutoBumps,
+                OemCatalogItems = oemCounts?.Total ?? 0,
+                OemCatalogUnverifiedItems = unverifiedOem
+            },
+            Trends = new AdminDashboardTrendsDto
+            {
+                NewListingsLast7Days = listingCounts?.NewLast7Days ?? 0,
+                NewUsersLast7Days = userCounts?.NewLast7Days ?? 0,
+                NewReportsLast7Days = reportCounts?.NewLast7Days ?? 0,
+                NewPartRequestsLast7Days = requestCounts?.NewLast7Days ?? 0
+            },
+            AttentionQueue =
+            [
+                Attention("pending_listings", "Gözləyən elanlar", pendingListings, "/admin/listings?status=pending", "high"),
+                Attention("pending_sellers", "Gözləyən mağazalar", pendingSellers, "/admin/sellers?status=pending", "high"),
+                Attention("pending_reports", "Yoxlanacaq şikayətlər", pendingReports, "/admin/reports?status=pending", "high"),
+                Attention("open_reports", "Açıq şikayətlər", reportCounts?.Open ?? 0, "/admin/reports?status=pending", "medium"),
+                Attention("pending_promotions", "Gözləyən doping sorğuları", pendingPromotionRequests, "/admin/promotions", "medium"),
+                Attention("unverified_oem", "Yoxlanmamış OEM məlumatı", unverifiedOem, "/admin/part-codes?status=unverified", "medium"),
+                Attention("open_part_requests", "Açıq hissə sorğuları", openPartRequests, "/admin/requests", "low")
+            ],
             RecentActivities = await GetRecentDashboardActivitiesAsync(cancellationToken)
         };
 
@@ -1926,51 +1974,64 @@ public class AdminService : IAdminService
     private async Task<List<AdminDashboardRecentActivityDto>> GetRecentDashboardActivitiesAsync(
         CancellationToken cancellationToken)
     {
-        var adminActions = await _unitOfWork.Repository<AdminActionLog>()
-            .Query()
-            .AsNoTracking()
-            .OrderByDescending(log => log.CreatedAt)
-            .ThenByDescending(log => log.Id)
-            .Take(10)
-            .Select(log => new
-            {
-                Type = "admin_action",
-                Title = log.TargetEntityName == null
-                    ? log.ActionCode
-                    : log.ActionCode + " " + log.TargetEntityName,
-                Actor = log.AdminUserId.HasValue ? log.AdminUserId.Value.ToString() : null,
-                log.CreatedAt
-            })
-            .ToListAsync(cancellationToken);
+        const int sourceLimit = 10;
+        var activities = new List<AdminDashboardRecentActivityDto>();
 
-        var auditLogs = await _unitOfWork.Repository<AuditLog>()
-            .Query()
-            .AsNoTracking()
-            .OrderByDescending(log => log.CreatedAt)
-            .ThenByDescending(log => log.Id)
-            .Take(10)
-            .Select(log => new
-            {
-                Type = "audit",
-                Title = log.ActionCode + " " + log.EntityName,
-                Actor = log.UserId.HasValue ? log.UserId.Value.ToString() : null,
-                log.CreatedAt
-            })
-            .ToListAsync(cancellationToken);
+        activities.AddRange(await _unitOfWork.Repository<Listing>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).OrderByDescending(x => x.CreatedAt).Take(sourceLimit)
+            .Select(x => Activity("listing_submitted", x.Title, x.Status.ToString(), "/admin/listings", x.CreatedAt))
+            .ToListAsync(cancellationToken));
 
-        return adminActions
-            .Concat(auditLogs)
-            .OrderByDescending(activity => activity.CreatedAt)
-            .Take(10)
-            .Select(activity => new AdminDashboardRecentActivityDto
-            {
-                Type = activity.Type,
-                Title = activity.Title,
-                Actor = activity.Actor,
-                CreatedAt = activity.CreatedAt
-            })
-            .ToList();
+        activities.AddRange(await _unitOfWork.Repository<ListingStatusHistory>().Query().AsNoTracking()
+            .Where(x => x.NewStatus == ListingStatus.Approved || x.NewStatus == ListingStatus.Rejected)
+            .OrderByDescending(x => x.ChangedAt).Take(sourceLimit)
+            .Select(x => Activity("listing_moderated", x.Listing.Title, x.NewStatus.ToString(), "/admin/listings", x.ChangedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<SellerProfile>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).OrderByDescending(x => x.CreatedAt).Take(sourceLimit)
+            .Select(x => Activity("seller_submitted", x.Name, x.Status.ToString(), "/admin/sellers", x.CreatedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<SellerProfileStatusHistory>().Query().AsNoTracking()
+            .Where(x => x.NewStatus == ModerationStatus.Approved || x.NewStatus == ModerationStatus.Rejected)
+            .OrderByDescending(x => x.ChangedAt).Take(sourceLimit)
+            .Select(x => Activity("seller_moderated", x.SellerProfile.Name, x.NewStatus.ToString(), "/admin/sellers", x.ChangedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<Report>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).OrderByDescending(x => x.CreatedAt).Take(sourceLimit)
+            .Select(x => Activity("report_created", x.ReportReasonType.Name, x.Status.ToString(), "/admin/reports", x.CreatedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<ReportStatusHistory>().Query().AsNoTracking()
+            .OrderByDescending(x => x.ChangedAt).Take(sourceLimit)
+            .Select(x => Activity("report_reviewed", x.Report.ReportReasonType.Name, x.NewStatus.ToString(), "/admin/reports", x.ChangedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<PartRequest>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).OrderByDescending(x => x.CreatedAt).Take(sourceLimit)
+            .Select(x => Activity("part_request_created", x.PartName, x.Status.ToString(), "/admin/requests", x.CreatedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<ListingPromotion>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).OrderByDescending(x => x.UpdatedAt).Take(sourceLimit)
+            .Select(x => Activity("promotion_request", x.PromotionPackage.Name, x.PromotionStatus, "/admin/promotions", x.ApprovedAt ?? x.CreatedAt))
+            .ToListAsync(cancellationToken));
+
+        activities.AddRange(await _unitOfWork.Repository<PartCodeCatalogItem>().Query().AsNoTracking()
+            .Where(x => !x.IsDeleted).OrderByDescending(x => x.UpdatedAt).Take(sourceLimit)
+            .Select(x => Activity("oem_catalog", x.PartName + " · " + x.PrimaryCode, x.VerificationStatus.ToString(), "/admin/part-codes", x.UpdatedAt ?? x.CreatedAt))
+            .ToListAsync(cancellationToken));
+
+        return activities.OrderByDescending(x => x.CreatedAt).Take(20).ToList();
     }
+
+    private static AdminDashboardAttentionItemDto Attention(string type, string title, int count, string adminUrl, string severity) =>
+        new() { Type = type, Title = title, Count = count, AdminUrl = adminUrl, Severity = severity };
+
+    private static AdminDashboardRecentActivityDto Activity(string type, string title, string status, string adminUrl, DateTime createdAt) =>
+        new() { Type = type, Title = title, Status = status, AdminUrl = adminUrl, CreatedAt = createdAt };
 
     private List<string> ValidateBlockedKeywordRequest(CreateBlockedKeywordRequest? request)
     {

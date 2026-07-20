@@ -1,11 +1,12 @@
 "use client"
 
-import { FormEvent, Suspense, useMemo, useState } from "react"
+import { FormEvent, Suspense, useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { PackageSearch, RefreshCcw, SlidersHorizontal, X } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { RequestCard } from "@/components/public/request-card"
+import { AuthRequiredState } from "@/components/public/public-error-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -62,14 +63,24 @@ function PublicRequestsContent() {
     () => readSearchParams(searchParams),
     [searchParams]
   )
-  const requestsQuery = usePublicPartRequests(activeParams)
   const language = useCurrentLanguage()
   const currentUserQuery = useCurrentUser(true)
+  const isAuthenticated = Boolean(currentUserQuery.data)
+  const requestsQuery = usePublicPartRequests(activeParams, isAuthenticated)
   const sellerProfileQuery = useMySellerProfile(Boolean(currentUserQuery.data))
   const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
   const requests = requestsQuery.data ?? []
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const hasMounted = useHasHydrated()
   const activeFilterLabels = getActiveRequestFilterLabels(activeParams, language)
+
+  if (!hasMounted || currentUserQuery.isLoading) {
+    return <RequestsPageSkeleton />
+  }
+
+  if (!isAuthenticated) {
+    return <AuthRequiredState />
+  }
 
   function clearFilters() {
     router.push("/requests")
@@ -141,7 +152,7 @@ function PublicRequestsContent() {
               }
             />
           ) : requests.length > 0 ? (
-            <div className="grid gap-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {requests.map((request) => (
                 <RequestCard
                   key={request.id}
@@ -184,6 +195,14 @@ function PublicRequestsContent() {
         </div>
       </section>
     </div>
+  )
+}
+
+function useHasHydrated() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false
   )
 }
 
@@ -426,22 +445,18 @@ function RequestsPageSkeleton() {
 
 function RequestsSkeleton() {
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       {Array.from({ length: 4 }).map((_, index) => (
         <div
           key={index}
-          className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-[156px_1fr]"
+          className="overflow-hidden rounded-lg border border-slate-200 bg-white"
         >
-          <Skeleton className="aspect-[4/3] rounded-lg" />
-          <div className="space-y-3">
+          <Skeleton className="aspect-[16/10] rounded-none" />
+          <div className="space-y-3 p-3">
             <Skeleton className="h-5 w-2/3" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-4/5" />
-            <div className="grid gap-2 sm:grid-cols-3">
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
-              <Skeleton className="h-12" />
-            </div>
+            <Skeleton className="h-9 w-full" />
           </div>
         </div>
       ))}

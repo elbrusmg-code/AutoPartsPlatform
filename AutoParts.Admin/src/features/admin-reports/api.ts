@@ -12,25 +12,16 @@ export async function getPendingAdminReports(
 ) {
   const response = await apiClient.get<
     AdminReportItem[] | { data: AdminReportItem[] }
-  >("/api/admin/reports/pending", {
+  >("/api/admin/reports", {
     params: {
+      status: params?.status,
       take: params?.take,
     },
   })
 
   const reports = unwrapApiResponse<AdminReportItem[]>(response.data) ?? []
 
-  if (!params?.status || params.status === "all") {
-    return reports
-  }
-
-  const wantedStatus = normalizeReportStatus(params.status)
-
-  return reports.filter((report) => {
-    const reportStatus = normalizeReportStatus(report.statusCode ?? report.status)
-
-    return reportStatus === wantedStatus
-  })
+  return reports
 }
 
 export async function getAdminReportDetail(reportId: number) {

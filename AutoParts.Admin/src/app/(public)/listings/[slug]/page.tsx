@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ExternalLink,
   Eye,
-  Flag,
   ImageIcon,
   MapPin,
   MessageCircle,
@@ -23,6 +22,7 @@ import {
 import { toast } from "sonner"
 
 import { FavoriteButton } from "@/components/public/favorite-button"
+import { ReportButton } from "@/features/public-reports/report-button"
 import { ListingCard } from "@/components/public/listing-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -229,15 +229,12 @@ function ListingDetailView({ listing }: { listing: PublicListingDetail }) {
                     {t("common.share", language)}
                   </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
+                <ReportButton
+                  targetType="Listing"
+                  targetId={listing.id}
+                  label="Şikayət et"
                   className="w-full justify-center"
-                  onClick={() => toast.info(t("reports.reportListing", language))}
-                >
-                  <Flag className="size-4" />
-                  {t("reports.reportListing", language)}
-                </Button>
+                />
                 <div className="grid gap-3 text-sm text-slate-600">
                   <DetailLine icon={MapPin} label={listing.cityName || "-"} />
                   <DetailLine icon={CalendarDays} label={formatDate(listing.createdAt)} />

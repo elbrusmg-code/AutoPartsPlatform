@@ -2,6 +2,7 @@ using AutoParts.Api.Common.Extensions;
 using AutoParts.Api.Hubs;
 using AutoParts.Api.Services.Bootstrap;
 using AutoParts.Business.DependencyInjection;
+using AutoParts.Business.Features.PlatformSettings.Interfaces;
 using AutoParts.Data.Extensions;
 using AutoParts.Data.Seed;
 
@@ -12,6 +13,12 @@ builder.Services.AddBusinessServices();
 builder.Services.AddApiFoundation(builder.Configuration);
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var platformSettings = scope.ServiceProvider.GetRequiredService<IPlatformSettingsService>();
+    await platformSettings.EnsureDefaultsAsync();
+}
 
 // Master/catalog seed: idempotent foundation data only (languages, currencies,
 // cities, vehicle catalog, part catalog, lookup types). It never creates

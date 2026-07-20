@@ -57,21 +57,24 @@ export function useSearchListings(params: PublicListingSearchParams) {
  */
 export function useInfiniteSearchListings(
   params: Omit<PublicListingSearchParams, "page">,
-  pageSize = 4
+  pageSize = 4,
+  initialPageSize = pageSize
 ) {
   return useInfiniteQuery({
-    queryKey: ["public-listings", "search-infinite", params, pageSize],
+    queryKey: ["public-listings", "search-infinite", params, pageSize, initialPageSize],
     queryFn: ({ pageParam }) =>
-      searchListings({ ...params, page: pageParam, pageSize }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage: ListingSearchResponse) => {
-      const page = lastPage.page ?? 1
-      const totalPages = lastPage.totalPages
-      const hasNext =
-        lastPage.hasNextPage ??
-        (typeof totalPages === "number" ? page < totalPages : false)
+      searchListings({ ...params, page: pageParam.page, pageSize: pageParam.pageSize }),
+    initialPageParam: { page: 1, pageSize: initialPageSize },
+    getNextPageParam: (lastPage: ListingSearchResponse, pages) => {
+      const loaded = pages.reduce((count, page) => count + (page.items?.length ?? 0), 0)
+      const total = lastPage.totalCount
+      const hasNext = typeof total === "number"
+        ? loaded < total
+        : Boolean(lastPage.hasNextPage)
 
-      return hasNext ? page + 1 : undefined
+      return hasNext
+        ? { page: Math.floor(loaded / pageSize) + 1, pageSize }
+        : undefined
     },
     staleTime: 60_000,
     gcTime: 5 * 60_000,

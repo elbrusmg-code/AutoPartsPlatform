@@ -34,7 +34,8 @@ import { usePublicPartRequests } from "@/features/public-requests/hooks"
 import { useLatestSellers } from "@/features/public-sellers/hooks"
 import { uniqueById } from "@/lib/utils"
 
-const HOME_PAGE_SIZE = 4
+const HOME_INITIAL_SIZE = 8
+const HOME_LOAD_MORE_SIZE = 4
 
 // Search keywords (alias-driven), not catalog names — safe as static labels.
 const popularSearches = [
@@ -50,10 +51,17 @@ export default function PublicHomePage() {
   const categoriesQuery = usePartCategories()
   // The homepage is the default marketplace feed, so use the backend's
   // promotion-aware order (Premium > VIP > other promoted/bumped > standard).
-  const latestListings = useInfiniteSearchListings({}, HOME_PAGE_SIZE)
+  const latestListings = useInfiniteSearchListings(
+    {},
+    HOME_LOAD_MORE_SIZE,
+    HOME_INITIAL_SIZE
+  )
   const latestSellers = useLatestSellers(4)
-  const latestRequests = usePublicPartRequests({ take: 3 })
   const currentUserQuery = useCurrentUser(true)
+  const latestRequests = usePublicPartRequests(
+    { take: 3 },
+    Boolean(currentUserQuery.data)
+  )
   const sellerProfileQuery = useMySellerProfile(Boolean(currentUserQuery.data))
   const sellerStatus = resolveApplicationStatus(sellerProfileQuery.data)
   const requestCreateHref = currentUserQuery.data
@@ -175,7 +183,7 @@ export default function PublicHomePage() {
           actionLabel={t("listings.viewAll", language)}
         />
         {latestListings.isLoading ? (
-          <ListingCardSkeletonGrid count={HOME_PAGE_SIZE} />
+          <ListingCardSkeletonGrid count={HOME_INITIAL_SIZE} />
         ) : latestListings.isError ? (
           <FriendlyState text={t("listings.loadError", language)} />
         ) : latestItems.length > 0 ? (
@@ -185,7 +193,7 @@ export default function PublicHomePage() {
               hasNextPage={Boolean(latestListings.hasNextPage)}
               isFetchingNextPage={latestListings.isFetchingNextPage}
               onLoadMore={() => latestListings.fetchNextPage()}
-              showEndState={latestItems.length > HOME_PAGE_SIZE}
+              showEndState={latestItems.length > HOME_INITIAL_SIZE}
               autoLoadOnScroll
             />
           </>
@@ -205,7 +213,7 @@ export default function PublicHomePage() {
         ) : latestRequests.isError ? (
           <FriendlyState text={t("requests.loadError", language)} />
         ) : (latestRequests.data?.length ?? 0) > 0 ? (
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {latestRequests.data?.map((request) => (
               <RequestCard
                 key={request.id}
@@ -280,7 +288,7 @@ function ListingGrid({
   section?: string
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
       {listings.map((listing) => (
         <ListingCard key={`${section}-${listing.id}`} listing={listing} />
       ))}

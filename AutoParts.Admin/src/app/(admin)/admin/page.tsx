@@ -1,533 +1,82 @@
 "use client"
 
 import Link from "next/link"
-import {
-  AlertCircle,
-  ArrowRight,
-  Ban,
-  BookOpen,
-  CheckCircle2,
-  Clock3,
-  CreditCard,
-  FileSearch,
-  ListChecks,
-  Logs,
-  Rocket,
-  Settings,
-  ShieldCheck,
-  Store,
-  Users,
-} from "lucide-react"
+import { AlertCircle, ArrowRight, BellRing, ChartNoAxesColumnIncreasing, CircleCheck, Clock3, FileSearch, Gauge, PackageSearch, RefreshCcw, ShieldCheck, Store, Users } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDashboardSummary } from "@/features/dashboard/hooks"
-import type { DashboardRecentActivity } from "@/features/dashboard/types"
+import type { DashboardAttentionItem, DashboardMetrics, DashboardRecentActivity } from "@/features/dashboard/types"
 
-type AttentionItem = {
-  label: string
-  value: number
-  href: string
-  icon: typeof ListChecks
-  tone?: "default" | "warning"
-}
-
-const quickActions = [
-  {
-    title: "Review listings",
-    description: "Gözləyən elanları yoxlayın",
-    href: "/admin/listings",
-    icon: ListChecks,
-  },
-  {
-    title: "Review sellers",
-    description: "Satıcı müraciətlərini yoxlayın",
-    href: "/admin/sellers",
-    icon: Store,
-  },
-  {
-    title: "Review reports",
-    description: "Şikayətləri nəzərdən keçirin",
-    href: "/admin/reports",
-    icon: FileSearch,
-  },
-  {
-    title: "Blocked keywords",
-    description: "Qadağan sözləri idarə edin",
-    href: "/admin/blocked-keywords",
-    icon: Ban,
-  },
-  {
-    title: "Open catalog",
-    description: "Kataloq datasını idarə edin",
-    href: "/admin/catalog",
-    icon: BookOpen,
-  },
-  {
-    title: "Settings",
-    description: "Platform ayarlarına baxın",
-    href: "/admin/settings",
-    icon: Settings,
-  },
-  {
-    title: "Logs",
-    description: "Audit və admin logları",
-    href: "/admin/logs",
-    icon: Logs,
-  },
+const metricCards: { key: keyof DashboardMetrics; label: string; href: string; tone?: "attention" | "good" }[] = [
+  { key: "totalListings", label: "Ümumi elanlar", href: "/admin/listings" },
+  { key: "pendingListings", label: "Gözləyən elanlar", href: "/admin/listings?status=pending", tone: "attention" },
+  { key: "approvedListings", label: "Təsdiqlənmiş elanlar", href: "/admin/listings?status=approved", tone: "good" },
+  { key: "rejectedListings", label: "Rədd edilmiş elanlar", href: "/admin/listings?status=rejected" },
+  { key: "activeSellerProfiles", label: "Aktiv mağazalar", href: "/admin/sellers?status=approved", tone: "good" },
+  { key: "pendingSellerProfiles", label: "Gözləyən mağazalar", href: "/admin/sellers?status=pending", tone: "attention" },
+  { key: "totalUsers", label: "Ümumi istifadəçilər", href: "/admin/users" },
+  { key: "newUsersLast7Days", label: "Son 7 gün istifadəçi", href: "/admin/users", tone: "good" },
+  { key: "openReports", label: "Açıq şikayətlər", href: "/admin/reports?status=pending", tone: "attention" },
+  { key: "reportsPendingReview", label: "Yoxlanacaq şikayətlər", href: "/admin/reports?status=pending", tone: "attention" },
+  { key: "totalPartRequests", label: "Hissə sorğuları", href: "/admin/requests" },
+  { key: "openPartRequests", label: "Açıq sorğular", href: "/admin/requests", tone: "attention" },
+  { key: "activePromotionPackages", label: "Aktiv doping paketləri", href: "/admin/promotions/packages", tone: "good" },
+  { key: "activePremiumListings", label: "Premium elanlar", href: "/admin/promotions", tone: "good" },
+  { key: "activeVipListings", label: "VIP elanlar", href: "/admin/promotions", tone: "good" },
+  { key: "activeAutoBumpSubscriptions", label: "Auto-bump abunəlikləri", href: "/admin/promotions/auto-bump", tone: "good" },
+  { key: "oemCatalogItems", label: "OEM kataloq", href: "/admin/part-codes" },
+  { key: "oemCatalogUnverifiedItems", label: "Yoxlanmamış OEM məlumatı", href: "/admin/part-codes?status=unverified", tone: "attention" },
 ]
 
 export default function AdminDashboardPage() {
-  const dashboardQuery = useDashboardSummary()
-  const summary = dashboardQuery.data
+  const query = useDashboardSummary()
+  if (query.isLoading) return <DashboardSkeleton />
+  if (query.isError || !query.data) return <DashboardError retry={() => void query.refetch()} />
 
-  if (dashboardQuery.isLoading) {
-    return <DashboardSkeleton />
-  }
+  const { metrics, trends, attentionQueue, recentActivities } = query.data
+  const attentionTotal = attentionQueue.reduce((sum, item) => sum + item.count, 0)
 
-  if (dashboardQuery.isError) {
-    return (
-      <Alert variant="destructive" className="max-w-3xl">
-        <AlertCircle className="size-4" />
-        <AlertTitle>Dashboard yüklənmədi</AlertTitle>
-        <AlertDescription>
-          Məlumatları almaq mümkün olmadı. API bağlantısını və admin icazəsini
-          yoxlayın.
-        </AlertDescription>
-      </Alert>
-    )
-  }
+  return <div className="min-w-0 space-y-6 overflow-x-hidden">
+    <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div><Badge className="mb-2 bg-blue-50 text-blue-700 hover:bg-blue-50">Marketplace control center</Badge><h1 className="text-2xl font-semibold text-slate-950">İdarəetmə paneli</h1><p className="mt-1 text-sm text-slate-500">Marketplace vəziyyəti, moderasiya növbəsi və son əməliyyatlar.</p></div>
+      <div className="flex items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm"><BellRing className="size-5 text-amber-600" /><div><p className="text-xs text-slate-500">Diqqət tələb edir</p><p className="text-xl font-semibold text-slate-950">{formatNumber(attentionTotal)}</p></div></div>
+    </header>
 
-  const pendingWork: AttentionItem[] = [
-    {
-      label: "Pending listings",
-      value: summary?.moderation.pendingListings ?? 0,
-      href: "/admin/listings",
-      icon: ListChecks,
-      tone: "warning",
-    },
-    {
-      label: "Pending seller applications",
-      value: summary?.moderation.pendingSellers ?? 0,
-      href: "/admin/sellers",
-      icon: Store,
-      tone: "warning",
-    },
-    {
-      label: "Pending reports",
-      value: getCount(summary?.counts, "reports_pending"),
-      href: "/admin/reports",
-      icon: FileSearch,
-      tone: "warning",
-    },
-    {
-      label: "Pending payments",
-      value: summary?.payments.pendingTransactions ?? 0,
-      href: "/admin/payments",
-      icon: CreditCard,
-    },
-  ]
+    <section aria-labelledby="summary-title"><div className="mb-3 flex items-center gap-2"><Gauge className="size-5 text-blue-700" /><h2 id="summary-title" className="font-semibold text-slate-950">Əsas göstəricilər</h2></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">{metricCards.map((card) => <MetricCard key={card.key} label={card.label} value={metrics[card.key]} href={card.href} tone={card.tone} />)}</div></section>
 
-  const totalPending = pendingWork.reduce((sum, item) => sum + item.value, 0)
+    <section className="grid min-w-0 gap-5 xl:grid-cols-[0.9fr_1.1fr]">
+      <Card className="min-w-0 border-slate-200"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><BellRing className="size-5 text-amber-600" />Diqqət tələb edir</CardTitle></CardHeader><CardContent className="space-y-2">{attentionQueue.length ? attentionQueue.map((item) => <AttentionRow key={item.type} item={item} />) : <EmptyState text="Hazırda diqqət tələb edən növbə yoxdur." />}</CardContent></Card>
+      <Card className="min-w-0 border-slate-200"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Clock3 className="size-5 text-blue-700" />Son aktivlik</CardTitle></CardHeader><CardContent>{recentActivities.length ? <div className="divide-y divide-slate-100">{recentActivities.map((item, index) => <ActivityRow key={`${item.type}-${item.createdAt}-${index}`} item={item} />)}</div> : <EmptyState text="Göstəriləcək aktivlik yoxdur." />}</CardContent></Card>
+    </section>
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-2">
-          <Badge className="w-fit bg-blue-50 text-blue-700 hover:bg-blue-50">
-            Control center
-          </Badge>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal text-slate-950">
-              Admin dashboard
-            </h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-500">
-              Bu gün diqqət tələb edən işlər, moderasiya vəziyyəti və sistem
-              aktivliyi.
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Attention needed
-          </div>
-          <div className="mt-1 text-2xl font-semibold text-slate-950">
-            {formatNumber(totalPending)}
-          </div>
-        </div>
-      </div>
-
-      <section className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <Clock3 className="size-5 text-blue-600" />
-              Pending work
-            </CardTitle>
-            <CardDescription>
-              Adminin indi baxmalı olduğu real queue-lar.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            {pendingWork.map((item) => (
-              <AttentionCard key={item.label} item={item} />
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <Users className="size-5 text-blue-600" />
-              Today / growth
-            </CardTitle>
-            <CardDescription>
-              Mövcud endpoint growth metrikləri qaytarmır.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <MetricUnavailable
-              label="Today new users"
-              href="/admin/users"
-              action="Users səhifəsini aç"
-            />
-            <MetricUnavailable
-              label="Today new listings"
-              href="/admin/listings"
-              action="Listings səhifəsini aç"
-            />
-            <MetricUnavailable
-              label="Today seller applications"
-              href="/admin/sellers"
-              action="Sellers səhifəsini aç"
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-[1fr_0.9fr]">
-        <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <ShieldCheck className="size-5 text-blue-600" />
-              Moderation
-            </CardTitle>
-            <CardDescription>
-              Elan və satıcı statuslarının idarə paneli.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <StatusMetric
-              label="Rejected listings"
-              value={summary?.moderation.rejectedListings ?? 0}
-              href="/admin/listings"
-            />
-            <StatusMetric
-              label="Blocked listings"
-              value={summary?.moderation.blockedListings ?? 0}
-              href="/admin/listings"
-            />
-            <StatusMetric
-              label="Rejected sellers"
-              value={summary?.moderation.rejectedSellers ?? 0}
-              href="/admin/sellers"
-            />
-            <StatusMetric
-              label="Blocked sellers"
-              value={summary?.moderation.blockedSellers ?? 0}
-              href="/admin/sellers"
-            />
-            <MetricUnavailable
-              label="Blocked keyword hits"
-              href="/admin/blocked-keywords"
-              action="Qadağan sözləri aç"
-            />
-            <MetricUnavailable
-              label="Report details"
-              href="/admin/reports"
-              action="Şikayətləri aç"
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <CreditCard className="size-5 text-blue-600" />
-              Business
-            </CardTitle>
-            <CardDescription>Ödəniş icmalı və promotion keçidləri.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Link
-              href="/admin/payments"
-              className="block rounded-lg border border-slate-100 bg-slate-50 p-4 transition-colors hover:border-blue-200 hover:bg-blue-50"
-            >
-              <div className="text-3xl font-semibold text-slate-950">
-                {formatMoney(
-                  summary?.payments.totalPaidAmount ?? 0,
-                  summary?.payments.currencyCode ?? "AZN"
-                )}
-              </div>
-              <p className="mt-1 text-sm text-slate-500">
-                Ümumi ödənilmiş məbləğ
-              </p>
-            </Link>
-            <div className="grid grid-cols-2 gap-3">
-              <StatusMetric
-                label="Transactions"
-                value={summary?.payments.totalTransactions ?? 0}
-                href="/admin/payments"
-              />
-              <StatusMetric
-                label="Paid"
-                value={summary?.payments.paidTransactions ?? 0}
-                href="/admin/payments"
-              />
-              <StatusMetric
-                label="Pending"
-                value={summary?.payments.pendingTransactions ?? 0}
-                href="/admin/payments"
-              />
-              <StatusMetric
-                label="Failed"
-                value={summary?.payments.failedTransactions ?? 0}
-                href="/admin/payments"
-              />
-            </div>
-            <MetricUnavailable
-              label="Active promotions"
-              href="/admin/promotions"
-              action="Promotions səhifəsini aç"
-              icon={Rocket}
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-[1fr_0.9fr]">
-        <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <Logs className="size-5 text-blue-600" />
-              System / audit
-            </CardTitle>
-            <CardDescription>
-              Son admin və audit aktivliyi. Warning/error count endpoint-i yoxdur.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {summary?.recentActivities?.length ? (
-              <div className="divide-y divide-slate-100">
-                {summary.recentActivities.slice(0, 6).map((activity, index) => (
-                  <RecentActivityRow
-                    key={`${activity.type}-${activity.createdAt}-${index}`}
-                    activity={activity}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-dashed border-slate-200 p-6 text-sm text-slate-500">
-                Hələ göstəriləcək aktivlik yoxdur.
-              </div>
-            )}
-            <Link
-              href="/admin/logs"
-              className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-800"
-            >
-              Bütün logları aç
-              <ArrowRight className="size-4" />
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200 bg-white shadow-sm shadow-slate-200/60">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <CheckCircle2 className="size-5 text-blue-600" />
-              Quick actions
-            </CardTitle>
-            <CardDescription>Tez-tez istifadə olunan admin keçidləri.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            {quickActions.map((action) => {
-              const Icon = action.icon
-
-              return (
-                <Link
-                  key={action.href}
-                  href={action.href}
-                  className="group rounded-lg border border-slate-100 bg-slate-50 p-3 transition-colors hover:border-blue-200 hover:bg-blue-50"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-blue-700 ring-1 ring-slate-200 group-hover:ring-blue-200">
-                      <Icon className="size-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-950">
-                        {action.title}
-                      </div>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">
-                        {action.description}
-                      </p>
-                    </div>
-                  </div>
-                </Link>
-              )
-            })}
-          </CardContent>
-        </Card>
-      </section>
-    </div>
-  )
+    <section aria-labelledby="health-title"><div className="mb-3 flex items-center gap-2"><ChartNoAxesColumnIncreasing className="size-5 text-blue-700" /><h2 id="health-title" className="font-semibold text-slate-950">Son 7 gün</h2></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><TrendCard label="Yeni elanlar" value={trends.newListingsLast7Days} icon={PackageSearch} /><TrendCard label="Yeni istifadəçilər" value={trends.newUsersLast7Days} icon={Users} /><TrendCard label="Yeni şikayətlər" value={trends.newReportsLast7Days} icon={FileSearch} /><TrendCard label="Yeni hissə sorğuları" value={trends.newPartRequestsLast7Days} icon={Store} /></div></section>
+  </div>
 }
 
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-7 w-52" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="h-72 rounded-xl" />
-        <Skeleton className="h-72 rounded-xl" />
-      </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Skeleton className="h-96 rounded-xl" />
-        <Skeleton className="h-96 rounded-xl" />
-      </div>
-    </div>
-  )
+function MetricCard({ label, value, href, tone }: { label: string; value: number; href: string; tone?: "attention" | "good" }) {
+  const color = tone === "attention" && value > 0 ? "text-amber-700" : tone === "good" ? "text-emerald-700" : "text-slate-950"
+  return <Link href={href} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow"><p className="truncate text-xs font-medium text-slate-500" title={label}>{label}</p><p className={`mt-2 text-2xl font-semibold ${color}`}>{formatNumber(value)}</p></Link>
 }
 
-function AttentionCard({ item }: { item: AttentionItem }) {
-  const Icon = item.icon
-  const hasWork = item.value > 0
-
-  return (
-    <Link
-      href={item.href}
-      className="block rounded-lg border border-slate-100 bg-slate-50 p-4 transition-colors hover:border-blue-200 hover:bg-blue-50"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm font-medium text-slate-600">{item.label}</div>
-          <div className="mt-2 text-3xl font-semibold text-slate-950">
-            {formatNumber(item.value)}
-          </div>
-        </div>
-        <span
-          className={
-            hasWork
-              ? "flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700"
-              : "flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"
-          }
-        >
-          <Icon className="size-5" />
-        </span>
-      </div>
-    </Link>
-  )
+function AttentionRow({ item }: { item: DashboardAttentionItem }) {
+  const tone = item.severity === "high" ? "bg-red-50 text-red-700" : item.severity === "medium" ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"
+  return <Link href={item.adminUrl} className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-100 p-3 hover:border-blue-200 hover:bg-slate-50"><span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${tone}`}><ShieldCheck className="size-4" /></span><span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{item.title}</span><strong className="text-slate-950">{formatNumber(item.count)}</strong><ArrowRight className="size-4 shrink-0 text-slate-400" /></Link>
 }
 
-function StatusMetric({
-  label,
-  value,
-  href,
-}: {
-  label: string
-  value: number
-  href: string
-}) {
-  return (
-    <Link
-      href={href}
-      className="block rounded-lg border border-slate-100 bg-slate-50 p-3 transition-colors hover:border-blue-200 hover:bg-blue-50"
-    >
-      <div className="text-lg font-semibold text-slate-950">
-        {formatNumber(value)}
-      </div>
-      <div className="mt-1 text-xs text-slate-500">{label}</div>
-    </Link>
-  )
+function ActivityRow({ item }: { item: DashboardRecentActivity }) {
+  const content = <><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><CircleCheck className="size-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-slate-900">{item.title || activityLabel(item.type)}</span><span className="block text-xs text-slate-500">{activityLabel(item.type)}{item.status ? ` · ${statusLabel(item.status)}` : ""} · {formatDate(item.createdAt)}</span></span>{item.adminUrl ? <ArrowRight className="size-4 shrink-0 text-slate-400" /> : null}</>
+  return item.adminUrl ? <Link href={item.adminUrl} className="flex min-w-0 items-center gap-3 py-3 hover:bg-slate-50">{content}</Link> : <div className="flex min-w-0 items-center gap-3 py-3">{content}</div>
 }
 
-function MetricUnavailable({
-  label,
-  href,
-  action,
-  icon: Icon = ArrowRight,
-}: {
-  label: string
-  href: string
-  action: string
-  icon?: typeof ArrowRight
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-sm transition-colors hover:border-blue-200 hover:bg-blue-50"
-    >
-      <div className="min-w-0">
-        <div className="font-medium text-slate-700">{label}</div>
-        <div className="mt-1 text-xs text-slate-500">{action}</div>
-      </div>
-      <Icon className="size-4 shrink-0 text-slate-400" />
-    </Link>
-  )
-}
-
-function RecentActivityRow({
-  activity,
-}: {
-  activity: DashboardRecentActivity
-}) {
-  return (
-    <div className="flex items-center gap-3 py-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-        <CheckCircle2 className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-950">
-          {activity.title ?? activity.type}
-        </p>
-        <p className="truncate text-xs text-slate-500">
-          {activity.actor ?? "System"} · {formatDate(activity.createdAt)}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-function getCount(
-  counts: { code: string; count: number }[] | undefined,
-  code: string
-) {
-  return counts?.find((item) => item.code === code)?.count ?? 0
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("az-AZ").format(value)
-}
-
-function formatMoney(value: number, currency: string) {
-  return new Intl.NumberFormat("az-AZ", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(value)
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("az-AZ", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value))
-}
+function TrendCard({ label, value, icon: Icon }: { label: string; value: number; icon: typeof Users }) { return <Card className="border-slate-200"><CardContent className="flex items-center gap-3 p-4"><span className="flex size-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Icon className="size-5" /></span><div><p className="text-xl font-semibold text-slate-950">{formatNumber(value)}</p><p className="text-xs text-slate-500">{label}</p></div></CardContent></Card> }
+function DashboardSkeleton() { return <div className="space-y-6"><Skeleton className="h-16 w-full max-w-md" /><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">{Array.from({ length: 18 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div><div className="grid gap-5 xl:grid-cols-2"><Skeleton className="h-80 rounded-xl" /><Skeleton className="h-80 rounded-xl" /></div></div> }
+function DashboardError({ retry }: { retry: () => void }) { return <Alert variant="destructive" className="max-w-3xl"><AlertCircle className="size-4" /><AlertTitle>Dashboard yüklənmədi</AlertTitle><AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span>Məlumatları almaq mümkün olmadı. API bağlantısını və admin icazəsini yoxlayın.</span><Button variant="outline" size="sm" onClick={retry}><RefreshCcw className="size-4" />Yenidən yoxla</Button></AlertDescription></Alert> }
+function EmptyState({ text }: { text: string }) { return <div className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-500">{text}</div> }
+function activityLabel(type: string) { return ({ listing_submitted: "Yeni elan", listing_moderated: "Elan moderasiyası", seller_submitted: "Mağaza müraciəti", seller_moderated: "Mağaza moderasiyası", report_created: "Yeni şikayət", report_reviewed: "Şikayət baxışı", part_request_created: "Hissə sorğusu", promotion_request: "Doping sorğusu", oem_catalog: "OEM kataloq" } as Record<string, string>)[type] ?? "Sistem aktivliyi" }
+function statusLabel(status: string) { return ({ PendingApproval: "Gözləyir", Pending: "Gözləyir", Approved: "Təsdiqləndi", Rejected: "Rədd edildi", Active: "Aktiv", Unverified: "Yoxlanmayıb", AdminReviewed: "Admin yoxlayıb", Open: "Açıq", OfferReceived: "Təklif alıb" } as Record<string, string>)[status] ?? status }
+function formatNumber(value: number) { return new Intl.NumberFormat("az-AZ").format(value) }
+function formatDate(value: string) { return new Intl.DateTimeFormat("az-AZ", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) }

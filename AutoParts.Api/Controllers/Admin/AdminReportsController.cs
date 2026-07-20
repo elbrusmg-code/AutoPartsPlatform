@@ -19,6 +19,17 @@ public class AdminReportsController : ControllerBase
         _adminService = adminService;
     }
 
+    [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetReports(
+        [FromQuery] string? status = null,
+        [FromQuery] int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _adminService.GetReportsAsync(status, take, cancellationToken);
+        return result.ToActionResult(this);
+    }
+
     [HttpGet("pending")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

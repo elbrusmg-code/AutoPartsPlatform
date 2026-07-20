@@ -18,7 +18,7 @@ public class PartRequestsController : ControllerBase
     }
 
     [HttpGet("open")]
-    [AllowAnonymous]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOpenRequests(
         [FromQuery] PublicPartRequestQueryRequest request,
@@ -31,7 +31,7 @@ public class PartRequestsController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [AllowAnonymous]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetDetail(
