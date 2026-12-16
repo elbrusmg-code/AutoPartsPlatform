@@ -26,8 +26,8 @@ export function createMessagingConnection() {
     .withUrl(`${getSignalRBaseUrl()}/hubs/messaging`, {
       withCredentials: true,
     })
-    .withAutomaticReconnect()
-    .configureLogging(LogLevel.Warning)
+    .withAutomaticReconnect([1_000, 5_000, 15_000])
+    .configureLogging(LogLevel.None)
     .build()
 }
 

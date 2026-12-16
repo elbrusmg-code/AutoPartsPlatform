@@ -66,6 +66,11 @@ public class AuthCookieService
             CreateCookieOptions(DateTime.UtcNow.AddDays(_options.RefreshTokenDays), httpOnly: false));
     }
 
+    public void RefreshXsrfCookie(HttpResponse response)
+    {
+        SetXsrfCookie(response, GenerateXsrfToken());
+    }
+
     private CookieOptions CreateCookieOptions(DateTime expiresAtUtc, bool httpOnly)
     {
         return new CookieOptions

@@ -13,12 +13,14 @@ export type ApiEnvelope<T> = {
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean
+  _csrfRetry?: boolean
 }
 
 const xsrfCookieName = "XSRF-TOKEN"
 const xsrfHeaderName = "X-XSRF-TOKEN"
 const tooManyAttemptsMessage = "Çox cəhd edildi, bir az sonra yenidən yoxlayın."
 let refreshPromise: Promise<unknown> | null = null
+let csrfPromise: Promise<void> | null = null
 
 export const apiClient = axios.create({
   baseURL: getApiBaseUrl(),
@@ -29,11 +31,21 @@ export const apiClient = axios.create({
   },
 })
 
-apiClient.interceptors.request.use((config) => {
+const csrfClient = axios.create({
+  baseURL: getApiBaseUrl(),
+  withCredentials: true,
+  headers: { Accept: "application/json" },
+})
+
+apiClient.interceptors.request.use(async (config) => {
   clearLegacyTokenStorage()
   config.headers.set("Accept-Language", getLanguageSnapshot())
 
   if (isUnsafeMethod(config.method)) {
+    if (!getCookie(xsrfCookieName) && needsCsrfBootstrap(config.url)) {
+      await refreshCsrfToken()
+    }
+
     const xsrfToken = getCookie(xsrfCookieName)
     if (xsrfToken) {
       config.headers.set(xsrfHeaderName, xsrfToken)
@@ -64,6 +76,25 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiEnvelope<unknown>>) => {
     const originalRequest = error.config as RetryableRequestConfig | undefined
+
+    if (
+      isInvalidCsrfError(error) &&
+      originalRequest &&
+      !originalRequest._csrfRetry
+    ) {
+      originalRequest._csrfRetry = true
+
+      try {
+        await refreshCsrfToken()
+        const xsrfToken = getCookie(xsrfCookieName)
+        if (xsrfToken) {
+          originalRequest.headers.set(xsrfHeaderName, xsrfToken)
+        }
+        return apiClient(originalRequest)
+      } catch {
+        return Promise.reject(error)
+      }
+    }
 
     if (
       error.response?.status === 401 &&
@@ -111,6 +142,10 @@ export function unwrapApiResponse<T>(payload: T | ApiEnvelope<T>): T {
 
 export function getApiErrorMessage(error: unknown) {
   if (axios.isAxiosError<ApiEnvelope<unknown>>(error)) {
+    if (isInvalidCsrfError(error)) {
+      return "Sessiya təhlükəsizlik məlumatı yenilənmədi. Yenidən daxil olun."
+    }
+
     if (error.response?.status === 429) {
       return tooManyAttemptsMessage
     }
@@ -127,6 +162,33 @@ export function getApiErrorMessage(error: unknown) {
   }
 
   return "Sorğu yerinə yetirilə bilmədi."
+}
+
+function needsCsrfBootstrap(url?: string) {
+  return (
+    !url?.includes("/api/auth/login") &&
+    !url?.includes("/api/auth/register") &&
+    !url?.includes("/api/auth/csrf")
+  )
+}
+
+function isInvalidCsrfError(error: AxiosError<ApiEnvelope<unknown>>) {
+  const payload = error.response?.data as ApiEnvelope<unknown> & {
+    errorCode?: string
+  }
+  return (
+    error.response?.status === 400 && payload?.errorCode === "csrf_token_invalid"
+  )
+}
+
+async function refreshCsrfToken() {
+  csrfPromise ??= csrfClient
+    .get("/api/auth/csrf")
+    .then(() => undefined)
+    .finally(() => {
+      csrfPromise = null
+    })
+  await csrfPromise
 }
 
 function isUnsafeMethod(method?: string) {

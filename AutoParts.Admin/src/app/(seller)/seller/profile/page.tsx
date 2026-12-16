@@ -24,6 +24,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { SellerLocationMapPicker } from "@/components/seller/seller-location-map-picker"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -195,14 +196,14 @@ export default function SellerStoreProfilePage() {
             .trim()
             .refine(
               (value) => !value || isCoordinateInRange(value, -90, 90),
-              "En dairəsi -90 və 90 arasında olmalıdır."
+              "Latitude düzgün deyil."
             ),
           longitude: z
             .string()
             .trim()
             .refine(
               (value) => !value || isCoordinateInRange(value, -180, 180),
-              "Uzunluq dairəsi -180 və 180 arasında olmalıdır."
+              "Longitude düzgün deyil."
             ),
           websiteUrl: z.string().trim(),
           instagramUrl: z.string().trim(),
@@ -566,8 +567,22 @@ export default function SellerStoreProfilePage() {
               </CardHeader>
               <CardContent className="grid gap-5 p-5">
                 <p className="text-sm leading-6 text-slate-600">
-                  Google Maps-dən mağazanın koordinatlarını kopyalayıb bura daxil edin.
+                  Xəritədə mağazanın yerini seçin və ya koordinatları əl ilə daxil edin.
                 </p>
+                <SellerLocationMapPicker
+                  latitude={latitude}
+                  longitude={longitude}
+                  onChange={(nextLatitude, nextLongitude) => {
+                    form.setValue("latitude", nextLatitude.toFixed(6), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                    form.setValue("longitude", nextLongitude.toFixed(6), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }}
+                />
                 <div className="grid gap-5 sm:grid-cols-2">
                   <FormField
                     control={form.control}

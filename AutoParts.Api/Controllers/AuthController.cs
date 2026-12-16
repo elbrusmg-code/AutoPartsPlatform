@@ -93,6 +93,14 @@ public class AuthController : ControllerBase
         return result.ToActionResult(this);
     }
 
+    [HttpGet("csrf")]
+    [AllowAnonymous]
+    public IActionResult RefreshCsrfToken()
+    {
+        _authCookies.RefreshXsrfCookie(Response);
+        return NoContent();
+    }
+
     private int? GetCurrentUserId()
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ??

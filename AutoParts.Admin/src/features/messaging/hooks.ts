@@ -28,6 +28,7 @@ import type {
   SendMessagePayload,
   StartListingConversationPayload,
 } from "./types"
+import { registerRealtimeConnection } from "@/features/realtime/connection-manager"
 
 export const messagingKeys = {
   all: ["messaging"] as const,
@@ -180,22 +181,33 @@ export function useMessagingRealtime(
     }
 
     const connection = createMessagingConnection()
+    const unregisterConnection = registerRealtimeConnection(connection)
+    let disposed = false
     connectionRef.current = connection
     registerMessagingHandlers(connection, handlers)
 
     connection
       .start()
       .then(async () => {
+        if (disposed) {
+          await connection.stop()
+          return
+        }
         setIsConnected(true)
         setIsLimited(false)
         await joinConversation(connection, conversationId)
       })
       .catch(() => {
+        if (disposed) {
+          return
+        }
         setIsConnected(false)
         setIsLimited(true)
       })
 
     return () => {
+      disposed = true
+      unregisterConnection()
       void leaveConversation(connection, conversationId).finally(() => {
         void connection.stop()
       })

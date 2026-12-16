@@ -52,7 +52,8 @@ public class CsrfProtectionMiddleware
         var path = context.Request.Path;
         if (path.StartsWithSegments("/api/auth/login") ||
             path.StartsWithSegments("/api/auth/register") ||
-            path.StartsWithSegments("/hubs/messaging/negotiate"))
+            path.StartsWithSegments("/api/auth/csrf") ||
+            path.StartsWithSegments("/hubs/messaging"))
         {
             return false;
         }

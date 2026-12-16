@@ -16,6 +16,7 @@ import {
   registerNotificationHandlers,
   type NotificationRealtimeHandlers,
 } from "./realtime"
+import { registerRealtimeConnection } from "@/features/realtime/connection-manager"
 
 export const notificationKeys = {
   all: ["notifications"] as const,
@@ -92,6 +93,8 @@ export function useNotificationsRealtime(
     }
 
     const connection = createNotificationConnection()
+    const unregisterConnection = registerRealtimeConnection(connection)
+    let disposed = false
     connectionRef.current = connection
 
     registerNotificationHandlers(connection, {
@@ -108,15 +111,23 @@ export function useNotificationsRealtime(
     connection
       .start()
       .then(() => {
+        if (disposed) {
+          return connection.stop()
+        }
         setIsConnected(connection.state === HubConnectionState.Connected)
         setIsLimited(false)
       })
       .catch(() => {
+        if (disposed) {
+          return
+        }
         setIsConnected(false)
         setIsLimited(true)
       })
 
     return () => {
+      disposed = true
+      unregisterConnection()
       void connection.stop()
       connectionRef.current = null
       setIsConnected(false)
